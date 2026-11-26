@@ -1,5 +1,6 @@
 "use client";
 
+import { autorLiga } from "@/lib/liga";
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
@@ -598,7 +599,7 @@ export default function Estadisticas() {
         doc.setFont("helvetica", "bold");
         doc.setTextColor(20, 50, 100);
         doc.text(
-          "Diseño y desarrollo: Emmi De La Cruz",
+          `Diseño y desarrollo: ${autorLiga(liga.slug)}`,
           pageWidth / 2,
           pageHeight - 7,
           { align: "center" }
@@ -1252,7 +1253,7 @@ export default function Estadisticas() {
         );
 
         doc.text(
-          "Diseño y desarrollo: Emmi De La Cruz",
+          `Diseño y desarrollo: ${autorLiga(liga.slug)}`,
           pageWidth / 2,
           pageHeight - 7,
           {

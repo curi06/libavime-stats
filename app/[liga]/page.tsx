@@ -1,5 +1,6 @@
 "use client";
 
+import { autorLiga } from "@/lib/liga";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -2405,7 +2406,7 @@ const resultadosFinales = resumenesPartidosFinales
     <p className="mt-3 max-w-2xl text-center text-sm font-medium leading-relaxed text-slate-500 sm:text-base">
       © {temporada} {nombreLiga} · Diseñado y desarrollado por{" "}
       <span className="font-black text-blue-900">
-        Emmi De La Cruz
+        {autorLiga(liga.slug)}
       </span>
     </p>
 

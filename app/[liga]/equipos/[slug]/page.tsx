@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
-import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe } from "@/lib/liga";
+import { autorLiga, LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe } from "@/lib/liga";
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
@@ -1327,7 +1327,7 @@ export default async function EquipoPage({
               <p>
                Diseñado y desarrollado por{" "}
                <span className="font-black text-grey-900 text-base">
-               Emmi De La Cruz
+               {autorLiga(liga.slug)}
                </span>
                </p>
             </div>

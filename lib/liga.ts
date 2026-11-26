@@ -18,6 +18,11 @@ export const LIGA_PRINCIPAL =
  */
 export const LIGA_HISTORICA = "libavime";
 
+/** Quién aparece como autor en pies de página y diseños: Emmi en LIBAVIME, la plataforma en las demás. */
+export function autorLiga(slug: string) {
+  return slug === LIGA_HISTORICA ? "Emmi De La Cruz" : "Quinteto Pro";
+}
+
 // Secciones de cada liga. Las direcciones antiguas sin liga (por ejemplo
 // /estadisticas) se redirigen a la liga principal.
 export const SECCIONES_LIGA = [

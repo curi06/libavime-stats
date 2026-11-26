@@ -6,7 +6,7 @@ import { toJpeg, toPng } from "html-to-image";
 import { supabase } from "@/lib/supabase";
 import { construirSerieFinal, type SerieFinal } from "@/lib/finales";
 import RutaFinal from "@/app/components/instagram/RutaFinal";
-import { LIGA_HISTORICA } from "@/lib/liga";
+import { LIGA_HISTORICA, autorLiga } from "@/lib/liga";
 import { colorPorDefecto, coloresEquipoInstagram, temaInstagram } from "@/lib/tema-instagram";
 import { useLiga } from "@/app/components/LigaContext";
 
@@ -3473,7 +3473,7 @@ const ajusteFoto =
   formato === "post" ? "text-[8px]" : "text-[9px]"
 }`}
   >
-    Diseñado y desarrollado por Emmi De La Cruz
+    Diseñado y desarrollado por {autorLiga(liga.slug)}
   </p>
 </footer>
 
