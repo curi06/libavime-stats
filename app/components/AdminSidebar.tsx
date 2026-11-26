@@ -70,10 +70,13 @@ export default function AdminSidebar({
           {e.texto}
         </Link>
       ))}
+      <Link href="/cuenta" className="mt-4 rounded-xl p-3 hover:bg-blue-800">
+        👤 Mi cuenta · cambiar de liga
+      </Link>
       <button
         type="button"
         onClick={() => void cerrarSesion()}
-        className="mt-4 rounded-xl border border-white/30 p-3 text-left font-bold hover:bg-blue-800"
+        className="rounded-xl border border-white/30 p-3 text-left font-bold hover:bg-blue-800"
       >
         🚪 Cerrar sesión
       </button>

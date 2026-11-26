@@ -24,6 +24,8 @@ Orden (cada script imprime ✅/❌):
 11. `tema-instagram.js` → captura cada diseño de Instagram y descarga la imagen
     (LIGA=<slug>, SALIDA=<carpeta>). LIBAVIME debe verse con su azul y dorado; otra
     liga con colores propios, con los suyos.
+12. `cuenta.js` → a dónde lleva el inicio de sesión a cada tipo de usuario
+    (CASOS=<json con correo, clave y ruta esperada>).
 
 `clave.py <correo>` pone una contraseña temporal a un usuario de prueba y la imprime.
 Ejemplo: `NODE_PATH=/tmp/e2e/node_modules CORREO=... CLAVE=$(python3 -I supabase/pruebas/navegador/clave.py ...) node supabase/pruebas/navegador/crear.js`

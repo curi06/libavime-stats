@@ -38,16 +38,18 @@ export default async function LigasPage() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element -- logos de origen variable */}
               <img src={logoLiga(liga)} alt="" className="h-16 w-16 shrink-0 object-contain" />
-              <div>
+              <div className="min-w-0">
                 <p className="text-xl font-black text-slate-900">{nombreCortoLiga(liga)}</p>
-                <p className="text-sm text-slate-500">{liga.ciudad ?? liga.nombre}</p>
+                {(liga.ciudad || (liga.nombre !== nombreCortoLiga(liga) && liga.nombre)) && (
+                  <p className="text-sm text-slate-500">{liga.ciudad || liga.nombre}</p>
+                )}
               </div>
             </Link>
           ))}
         </section>
 
         <div className="mt-12 text-center">
-          <Link href="/registro" className="rounded-xl bg-orange-500 px-6 py-4 font-black text-white shadow-lg hover:bg-orange-600">
+          <Link href="/registro" className="inline-block max-w-full rounded-xl bg-orange-500 px-6 py-4 font-black leading-snug text-white shadow-lg hover:bg-orange-600">
             ¿Organizas una liga? Súmala a Quinteto Pro
           </Link>
         </div>

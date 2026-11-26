@@ -42,7 +42,7 @@ export default function LoginPage() {
         !destinoSolicitado.startsWith("//") &&
         !destinoSolicitado.includes("\\")
           ? destinoSolicitado
-          : "/admin";
+          : "/cuenta"; // lleva a la liga de la persona (o le deja elegir)
 
       router.push(destinoSeguro);
       router.refresh();
