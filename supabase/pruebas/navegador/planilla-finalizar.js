@@ -1,0 +1,22 @@
+const { chromium } = require('playwright-core');
+const B = 'http://localhost:3931', OUT = process.env.SALIDA, PARTIDO = process.env.PARTIDO;
+const check = (d, ok, x = '') => console.log(ok ? '✅' : '❌', d, ok ? '' : '→ ' + String(x).slice(0, 200));
+(async () => {
+  const b = await chromium.launch({ executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' });
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const p = await ctx.newPage(); const err = []; p.on('pageerror', e => err.push(e.message)); p.on('dialog', d => d.accept());
+  await p.goto(B + '/login'); await p.fill('input[type=email]', process.env.CORREO); await p.fill('input[type=password]', process.env.CLAVE);
+  await p.click('button[type=submit]'); await p.waitForTimeout(6000);
+  await p.goto(`${B}/libavime/planilla?partido=${PARTIDO}`); await p.waitForTimeout(8000);
+  await p.addStyleTag({ content: 'nextjs-portal{display:none!important}' });
+  const ancho = await p.locator('select[aria-label=Partido]').evaluate(e => e.getBoundingClientRect().width);
+  check('Celular: el selector usa todo el ancho', ancho > 340, ancho);
+  await p.screenshot({ path: `${OUT}/planilla-celular2.png` });
+  await p.locator('footer button', { hasText: 'Finalizar' }).tap(); await p.waitForTimeout(5000);
+  const pie = await p.locator('footer').innerText();
+  check('Muestra partido finalizado y compartir', pie.includes('Partido finalizado') && pie.includes('WhatsApp'), pie);
+  check('Botones desactivados', await p.locator('li button').first().isDisabled());
+  await p.screenshot({ path: `${OUT}/planilla-finalizada.png` });
+  console.log('errores JS:', err.length ? err : 'ninguno');
+  await b.close();
+})().catch(e => { console.error('FALLO:', e.message); process.exit(1); });

@@ -26,6 +26,10 @@ Orden (cada script imprime ✅/❌):
     liga con colores propios, con los suyos.
 12. `cuenta.js` → a dónde lleva el inicio de sesión a cada tipo de usuario
     (CASOS=<json con correo, clave y ruta esperada>).
+13. `planilla-tablet.js` → planilla en tablet horizontal/vertical y celular: jugadas,
+    tiros automáticos, 5ª falta, deshacer y corregir (PARTIDO=<id sin finalizar>).
+14. `planilla-finalizar.js` → finalizar el partido desde el celular (PARTIDO=<id>).
+    Después, devolver el partido a 'Programado' y borrar sus estadísticas.
 
 `clave.py <correo>` pone una contraseña temporal a un usuario de prueba y la imprime.
 Ejemplo: `NODE_PATH=/tmp/e2e/node_modules CORREO=... CLAVE=$(python3 -I supabase/pruebas/navegador/clave.py ...) node supabase/pruebas/navegador/crear.js`

@@ -6,7 +6,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
   type FormEvent,
 } from "react";
 import { supabase } from "@/lib/supabase";
@@ -45,20 +44,38 @@ type Estadistica = {
   estado: "jugó" | "no_jugo" | "lesionado";
 };
 
+type Campo = keyof Pick<
+  Estadistica,
+  | "puntos"
+  | "rebotes"
+  | "asistencias"
+  | "faltas"
+  | "flagrantes"
+  | "tiros_encestados"
+  | "tiros_fallados"
+>;
+
+/** Una jugada puede cambiar varios campos a la vez (p. ej. +2 = 2 puntos y 1 tiro encestado). */
 type Accion = {
   jugadorId: number;
-  campo: keyof Pick<
-    Estadistica,
-    | "puntos"
-    | "rebotes"
-    | "asistencias"
-    | "faltas"
-    | "flagrantes"
-    | "tiros_encestados"
-    | "tiros_fallados"
-  >;
-  cantidad: number;
+  cambios: Partial<Record<Campo, number>>;
+  etiqueta: string;
 };
+
+/** Botones de cada jugador. Al corregir, cada uno resta lo que su versión normal suma. */
+type Boton = { clave: string; texto: string; cambios: Partial<Record<Campo, number>>; color: string; campo?: Campo };
+const BOTONES: Boton[] = [
+  { clave: "1", texto: "+1", cambios: { puntos: 1 }, color: "bg-blue-600" },
+  { clave: "2", texto: "+2", cambios: { puntos: 2, tiros_encestados: 1 }, color: "bg-blue-600" },
+  { clave: "3", texto: "+3", cambios: { puntos: 3, tiros_encestados: 1 }, color: "bg-blue-700" },
+  { clave: "fallo", texto: "Falló", cambios: { tiros_fallados: 1 }, color: "bg-slate-600", campo: "tiros_fallados" },
+  { clave: "reb", texto: "REB", cambios: { rebotes: 1 }, color: "bg-emerald-600", campo: "rebotes" },
+  { clave: "ast", texto: "AST", cambios: { asistencias: 1 }, color: "bg-orange-500", campo: "asistencias" },
+  { clave: "falta", texto: "F", cambios: { faltas: 1 }, color: "bg-amber-500", campo: "faltas" },
+];
+const FALTAS_ELIMINACION = 5;
+/** "+2" → "−2", "REB" → "−REB" */
+const textoResta = (texto: string) => (texto.startsWith("+") ? texto.replace("+", "−") : `−${texto}`);
 
 const inicial: Omit<Estadistica, "jugador_id"> = {
   puntos: 0,
@@ -95,6 +112,7 @@ export default function PlanillaPage() {
   const [finalizando, setFinalizando] = useState(false);
   const [resultadoFinal, setResultadoFinal] = useState<{ partidoId: number; puntosLocal: number; puntosVisitante: number } | null>(null);
   const [mensaje, setMensaje] = useState("Listo para comenzar.");
+  const [corrigiendo, setCorrigiendo] = useState(false);
   const [error, setError] = useState("");
   const colasGuardado = useRef<Record<number, Promise<void>>>({});
 
@@ -253,6 +271,11 @@ export default function PlanillaPage() {
       } else {
         setPartidos((partidosData ?? []) as Partido[]);
         setJugadores((jugadoresData ?? []) as Jugador[]);
+        // Desde el panel se llega con ?partido=<id>: se abre directo.
+        const pedido = new URLSearchParams(window.location.search).get("partido");
+        if (pedido && (partidosData ?? []).some((p) => String(p.id) === pedido)) {
+          void cargarEstadisticas(pedido);
+        }
       }
 
       setCargando(false);
@@ -560,6 +583,11 @@ export default function PlanillaPage() {
 
 
       setResultadoFinal({ partidoId: partido.id, ...marcador });
+      // La pantalla también pasa a "finalizado": se bloquean los botones y aparece compartir.
+      setPartidos((actual) =>
+        actual.map((item) => (item.id === partido.id ? { ...item, estado: "Finalizado" } : item))
+      );
+      setCorrigiendo(false);
       setMensaje(`🏁 Partido finalizado y sincronizado con las estadísticas de ${nombreLiga}.`);
     } catch (err: any) {
       console.error("Error finalizando partido:", err);
@@ -684,93 +712,56 @@ export default function PlanillaPage() {
 
   function aplicarAccion(
     jugadorId: number,
-    campo: Accion["campo"],
-    cantidad: number
+    cambios: Partial<Record<Campo, number>>,
+    etiqueta: string,
+    registrar = true
   ) {
     if (partido?.estado?.toLowerCase() === "finalizado") {
       setMensaje("🏁 El partido ya está finalizado. No se pueden modificar estadísticas.");
       return;
     }
 
-    const anterior =
-      obtenerEstadistica(jugadorId);
-
-    const valorActual =
-      Number(anterior[campo]) || 0;
-
-    const nuevoValor = Math.max(
-      0,
-      valorActual + cantidad
-    );
-
-    const nueva: Estadistica = {
-      ...anterior,
-      [campo]: nuevoValor,
-    };
-
-    setEstadisticas((actual) => ({
-      ...actual,
-      [jugadorId]: nueva,
-    }));
-
-    if (cantidad !== 0) {
-      setHistorial((actual) => [
-        ...actual,
-        {
-          jugadorId,
-          campo,
-          cantidad,
-        },
-      ]);
+    const anterior = obtenerEstadistica(jugadorId);
+    // Si se corrige por debajo de cero, se registra solo lo que de verdad cambió
+    // para que "Deshacer" no invente valores.
+    const aplicados: Partial<Record<Campo, number>> = {};
+    const nueva: Estadistica = { ...anterior };
+    for (const [campo, cantidad] of Object.entries(cambios) as [Campo, number][]) {
+      const actual = Number(anterior[campo]) || 0;
+      const valor = Math.max(0, actual + cantidad);
+      if (valor !== actual) aplicados[campo] = valor - actual;
+      nueva[campo] = valor;
     }
+    if (Object.keys(aplicados).length === 0) {
+      setMensaje("Nada que corregir: ese valor ya está en cero.");
+      return;
+    }
+    // Quien anota o hace una jugada, jugó (si estaba marcado "no jugó", sus puntos no contaban).
+    if (Object.values(aplicados).some((v) => v > 0)) nueva.estado = "jugó";
 
+    setEstadisticas((actual) => ({ ...actual, [jugadorId]: nueva }));
+    if (registrar) {
+      setHistorial((actual) => [...actual, { jugadorId, cambios: aplicados, etiqueta }]);
+    }
+    setMensaje(etiqueta);
     void guardarFila(jugadorId, nueva);
   }
 
   async function deshacer() {
-    const ultima =
-      historial[historial.length - 1];
-
+    const ultima = historial[historial.length - 1];
     if (!ultima) {
-      setMensaje(
-        "No hay acciones para deshacer."
-      );
+      setMensaje("No hay acciones para deshacer.");
       return;
     }
-
-    const anterior =
-      obtenerEstadistica(
-        ultima.jugadorId
-      );
-
-    const nuevoValor = Math.max(
-      0,
-      Number(anterior[ultima.campo]) -
-        ultima.cantidad
-    );
-
-    const nueva: Estadistica = {
-      ...anterior,
-      [ultima.campo]: nuevoValor,
-    };
-
-    setEstadisticas((actual) => ({
-      ...actual,
-      [ultima.jugadorId]: nueva,
-    }));
-
-    setHistorial((actual) =>
-      actual.slice(0, -1)
-    );
-
-    await guardarFila(
-      ultima.jugadorId,
-      nueva
-    );
-
-    setMensaje(
-      "↩️ Última acción deshecha."
-    );
+    const anterior = obtenerEstadistica(ultima.jugadorId);
+    const nueva: Estadistica = { ...anterior };
+    for (const [campo, cantidad] of Object.entries(ultima.cambios) as [Campo, number][]) {
+      nueva[campo] = Math.max(0, (Number(anterior[campo]) || 0) - cantidad);
+    }
+    setEstadisticas((actual) => ({ ...actual, [ultima.jugadorId]: nueva }));
+    setHistorial((actual) => actual.slice(0, -1));
+    await guardarFila(ultima.jugadorId, nueva);
+    setMensaje(`↩️ Deshecho: ${ultima.etiqueta}`);
   }
 
   const equipos = useMemo(() => {
@@ -957,581 +948,278 @@ export default function PlanillaPage() {
     );
   }
 
-  const equipoMostrado =
-    equipoActivo ||
-    equipos[0] ||
-    "";
+  const equipoMostrado = equipoActivo || equipos[0] || "";
+  const finalizado = partido?.estado?.toLowerCase() === "finalizado";
+  const ultima = historial[historial.length - 1];
+  const faltasEquipo = (nombreEquipo: string) =>
+    jugadoresEquipo(nombreEquipo).reduce((suma, j) => suma + (estadisticas[j.id]?.faltas ?? 0), 0);
+  const pendientes = partidos.filter((p) => p.estado?.toLowerCase() !== "finalizado");
+  const terminados = partidos.filter((p) => p.estado?.toLowerCase() === "finalizado");
 
-  const jugadoresVisibles =
-    equipoMostrado
-      ? jugadoresEquipo(equipoMostrado)
-      : [];
-
-  // La planilla usa el 100% del ancho disponible en cualquier móvil, especialmente en horizontal.
-  // El porcentaje de cada columna evita el ancho fijo de 1545px de las versiones anteriores.
-  const planillaGridStyle: CSSProperties = {
-    gridTemplateColumns:
-      "5% 24% 29% 10% 10% 22%",
-  };
+  function tocar(jugador: Jugador, boton: Boton) {
+    const signo = corrigiendo ? -1 : 1;
+    const cambios = Object.fromEntries(
+      Object.entries(boton.cambios).map(([campo, cantidad]) => [campo, cantidad * signo])
+    ) as Partial<Record<Campo, number>>;
+    const texto = corrigiendo ? `Corrección ${textoResta(boton.texto)}` : boton.texto;
+    aplicarAccion(jugador.id, cambios, `${texto} · ${jugador.nombre}`);
+  }
 
   return (
-    <main className="min-h-screen w-full min-w-0 overflow-x-hidden bg-slate-950 text-white">
-      <div className="w-full min-w-0 px-0.5 py-1">
-        <header className="sticky top-0 z-50 rounded-xl border border-slate-700 bg-slate-900 shadow-2xl">
-          <div className="flex items-center gap-2 px-2 py-1.5">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="text-base">
-                  🏀
-                </span>
-
-                <p className="text-[9px] font-black tracking-[0.18em] text-blue-400">
-                  {nombreLiga}
-                </p>
-
-                <span className="rounded-full bg-red-600 px-2 py-0.5 text-[8px] font-black">
-                  🔴 EN VIVO
-                </span>
-              </div>
-
-              <p className="truncate text-[10px] font-bold text-slate-300">
-                {partido
-                  ? `${partido.equipo_local} vs ${partido.equipo_visitante} · ${fechaPartido(
-                      partido.fecha,
-                      partido.hora
-                    )}`
-                  : "Planilla de anotación"}
-              </p>
-            </div>
-
-            {partido && (
-              <div className="flex shrink-0 items-center gap-2 rounded-lg bg-slate-800 px-3 py-1">
-                <div className="text-center">
-                  <p className="max-w-[100px] truncate text-[8px] font-black text-slate-400">
-                    {partido.equipo_local}
-                  </p>
-
-                  <p className="text-2xl font-black leading-none">
-                    {obtenerMarcadorEquipo(partido.equipo_local ?? "")}
-                  </p>
-                </div>
-
-                <span className="text-[9px] font-black text-slate-500">
-                  VS
-                </span>
-
-                <div className="text-center">
-                  <p className="max-w-[100px] truncate text-[8px] font-black text-slate-400">
-                    {partido.equipo_visitante}
-                  </p>
-
-                  <p className="text-2xl font-black leading-none">
-                    {obtenerMarcadorEquipo(partido.equipo_visitante ?? "")}
-                  </p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          <div className="flex gap-1.5 border-t border-slate-800 p-1.5">
-            <select
-              value={partidoId}
-              onChange={(e) =>
-                void cargarEstadisticas(
-                  e.target.value
-                )
-              }
-              className="min-w-0 flex-1 rounded-lg border border-slate-600 bg-slate-800 px-2 py-1.5 text-[10px] font-black text-white outline-none"
-            >
-              <option value="">
-                Selecciona el partido
-              </option>
-
-              {partidos.map((item) => (
-                <option
-                  key={item.id}
-                  value={item.id}
-                >
-                  {item.equipo_local} vs{" "}
-                  {item.equipo_visitante} ·{" "}
-                  {fechaPartido(
-                    item.fecha,
-                    item.hora
-                  )}
-                </option>
-              ))}
-            </select>
-
-            <div className="flex shrink-0 items-center rounded-lg bg-slate-800 px-2 text-[9px] font-bold text-emerald-400">
-              ●{" "}
-              {guardando !== null
-                ? "GUARDANDO"
-                : "LISTO"}
-            </div>
-          </div>
-
-          {error && (
-            <div className="border-t border-red-900 bg-red-950 px-2 py-1 text-center text-[9px] font-bold text-red-300">
-              ⚠️ {error}
-            </div>
+    <main className="flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-950 text-white">
+      {/* ===== Marcador y partido ===== */}
+      <header className="shrink-0 border-b border-slate-800 bg-slate-900 px-3 py-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-xs font-black tracking-[0.18em] text-blue-400">{nombreLiga}</p>
+          {partido && !finalizado && (
+            <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black">🔴 EN VIVO</span>
           )}
-        </header>
-
-        {!partido && (
-          <section className="mt-3 rounded-xl border border-slate-700 bg-slate-900 p-8 text-center">
-            <div className="text-4xl">
-              📱🏀
-            </div>
-
-            <h2 className="mt-2 text-lg font-black">
-              Selecciona el partido
-            </h2>
-
-            <p className="mt-1 text-xs text-slate-400">
-              Gira el teléfono horizontalmente
-              para aprovechar toda la pantalla.
-            </p>
-          </section>
-        )}
+          {finalizado && (
+            <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-black">🏁 FINALIZADO</span>
+          )}
+          <select
+            value={partidoId}
+            onChange={(e) => void cargarEstadisticas(e.target.value)}
+            aria-label="Partido"
+            className="order-last min-w-0 basis-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-bold text-white outline-none sm:order-none sm:ml-auto sm:max-w-md sm:flex-1 sm:basis-auto"
+          >
+            <option value="">Selecciona el partido…</option>
+            {pendientes.length > 0 && (
+              <optgroup label="Por jugar">
+                {[...pendientes].reverse().map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.equipo_local} vs {item.equipo_visitante} · {fechaPartido(item.fecha, item.hora)}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+            {terminados.length > 0 && (
+              <optgroup label="Finalizados">
+                {terminados.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.equipo_local} {item.puntos_local}-{item.puntos_visitante} {item.equipo_visitante} · {fechaPartido(item.fecha, item.hora)}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+          <span
+            className={`ml-auto shrink-0 rounded-lg px-2 py-2 text-xs font-black sm:ml-0 ${guardando !== null ? "bg-orange-950 text-orange-300" : "bg-slate-800 text-emerald-400"}`}
+          >
+            {guardando !== null ? "● Guardando" : "● Guardado"}
+          </span>
+        </div>
 
         {partido && (
-          <div className="mt-2">
-            <div className="sticky top-[77px] z-40 mb-2 grid grid-cols-2 gap-1 rounded-xl border border-slate-700 bg-slate-950/95 p-1 backdrop-blur">
-              {equipos.map((equipo) => {
-                const activo =
-                  normalizar(equipo) ===
-                  normalizar(equipoMostrado);
-
-                const marcador = obtenerMarcadorEquipo(equipo);
-
-                const totales = obtenerTotalesEquipo(equipo);
-
-
-                return (
-                  <button
-                    key={equipo}
-                    type="button"
-                    onClick={() =>
-                      setEquipoActivo(equipo)
-                    }
-                    className={`flex min-h-10 items-center justify-center gap-2 rounded-lg px-2 py-1 text-[11px] font-black transition active:scale-[0.98] ${
-                      activo
-                        ? "bg-blue-600 text-white shadow-lg"
-                        : "bg-slate-800 text-slate-400"
-                    }`}
-                  >
-
-
-
-<div className="flex shrink-0 items-center gap-3">
-  <div className="flex flex-col items-center leading-tight">
-    <span className="text-[9px] font-black opacity-80">
-      REB
-    </span>
-    <span className="text-sm font-black leading-tight">
-      {totales.rebotes}
-    </span>
-  </div>
-
-  <div className="flex flex-col items-center leading-tight">
-    <span className="text-[9px] font-black opacity-80">
-      AST
-    </span>
-    <span className="text-sm font-black leading-tight">
-      {totales.asistencias}
-    </span>
-  </div>
-</div>
-
-
-
-
-                    <span className="text-base">
-                      {marcador}
-                    </span>
-                  </button>
-                );
-              })}
+          <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+            {[partido.equipo_local ?? "", partido.equipo_visitante ?? ""].map((nombreEquipo, i) => (
+              <div key={nombreEquipo} className={`min-w-0 ${i === 0 ? "order-1 text-right" : "order-3 text-left"}`}>
+                <p className="truncate text-sm font-black uppercase text-slate-300 md:text-base">{nombreEquipo}</p>
+                <p className="text-xs font-bold text-slate-500">
+                  Faltas {faltasEquipo(nombreEquipo)} · REB {obtenerTotalesEquipo(nombreEquipo).rebotes} · AST{" "}
+                  {obtenerTotalesEquipo(nombreEquipo).asistencias}
+                </p>
+              </div>
+            ))}
+            <div className="order-2 flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-1 font-black tabular-nums">
+              <span className="text-4xl md:text-5xl">{obtenerMarcadorEquipo(partido.equipo_local ?? "")}</span>
+              <span className="text-xl text-slate-600">–</span>
+              <span className="text-4xl md:text-5xl">{obtenerMarcadorEquipo(partido.equipo_visitante ?? "")}</span>
             </div>
-
-            <div
-              style={planillaGridStyle}
-              className="mb-1 grid w-full items-center rounded-lg bg-slate-800 px-0.5 py-1 text-center text-[8px] font-black uppercase tracking-wide text-slate-400"
-            >
-              <span>#</span>
-              <span className="text-left">
-                Jugador
-              </span>
-              <span>PTS</span>
-              <span>REB</span>
-              <span>AST</span>
-              <span>Tiros</span>
-            </div>
-
-            <section className="overflow-hidden rounded-xl border border-slate-700 bg-white text-slate-900 shadow-xl">
-              <div className="flex items-center justify-between bg-slate-900 px-2 py-1.5 text-white">
-                <div className="flex min-w-0 items-center gap-2">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-blue-600 text-[10px] font-black">
-                    {normalizar(
-                      equipoMostrado
-                    ) ===
-                    normalizar(
-                      partido.equipo_local
-                    )
-                      ? "L"
-                      : "V"}
-                  </div>
-
-                  <h2 className="truncate text-sm font-black">
-                    {equipoMostrado}
-                  </h2>
-                </div>
-
-                <span className="text-[9px] font-bold text-slate-400">
-                  {jugadoresVisibles.length}{" "}
-                  jugadores
-                </span>
-              </div>
-
-              <div className="divide-y divide-slate-200">
-                {jugadoresVisibles.map(
-                  (jugador) => {
-                    const stats =
-                      obtenerEstadistica(
-                        jugador.id
-                      );
-
-                    const estaGuardando =
-                      guardando === jugador.id;
-
-                    return (
-                      <div
-                        key={jugador.id}
-                        className="px-0.5 py-1.5"
-                      >
-                        <div
-                          style={planillaGridStyle}
-                          className="grid w-full items-center"
-                        >
-                          <div className="mx-auto flex h-11 w-[92%] min-w-0 items-center justify-center rounded-lg bg-slate-900 text-[clamp(12px,2vw,16px)] font-black text-white">
-                            {jugador.numero ??
-                              "—"}
-                          </div>
-
-                          <div className="min-w-0 px-1">
-                            <div className="flex min-w-0 items-center gap-1">
-                              <p
-                                className="min-w-0 flex-1 truncate font-black leading-tight"
-                                style={{
-                                  fontSize:
-                                    "clamp(14px, 2.4vw, 20px)",
-                                }}
-                              >
-                                {jugador.nombre}
-                              </p>
-
-                              <span
-                                className={`shrink-0 text-[10px] font-black ${
-                                  estaGuardando
-                                    ? "text-orange-500"
-                                    : "text-emerald-600"
-                                }`}
-                                title={
-                                  estaGuardando
-                                    ? "Guardando"
-                                    : "Guardado"
-                                }
-                              >
-                                {estaGuardando
-                                  ? "●"
-                                  : "●"}
-                              </span>
-                            </div>
-                          </div>
-
-                          <div className="rounded-lg bg-blue-50 p-1">
-                            <div className="grid grid-cols-2 gap-1.5">
-                              {[1, 2, 3].map(
-                                (valor) => (
-                                  <button
-                                    key={`mas-${valor}`}
-                                    type="button"
-                                    onClick={() =>
-                                      aplicarAccion(
-                                        jugador.id,
-                                        "puntos",
-                                        valor
-                                      )
-                                    }
-                                    className="h-[38px] w-full rounded-md bg-blue-600 px-1 text-[clamp(13px,2.2vw,17px)] font-black text-white shadow-sm active:scale-95"
-                                  >
-                                    +{valor}
-                                  </button>
-                                )
-                              )}
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  aplicarAccion(
-                                    jugador.id,
-                                    "puntos",
-                                    -1
-                                  )
-                                }
-                                className="h-[38px] w-full rounded-md bg-slate-500 px-1 text-[clamp(11px,1.9vw,14px)] font-black text-white shadow-sm active:scale-95"
-                              >
-                                −PTS
-                              </button>
-                            </div>
-
-                            <div className="mt-0.5 text-center text-[clamp(18px,3vw,28px)] font-black leading-6">
-                              {stats.puntos}
-                            </div>
-                          </div>
-
-                          <div className="rounded-lg bg-emerald-50 p-0.5 text-center">
-                            <div className="grid grid-rows-2 gap-1">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  aplicarAccion(
-                                    jugador.id,
-                                    "rebotes",
-                                    1
-                                  )
-                                }
-                                className="h-[34px] w-full rounded-md bg-emerald-600 text-[clamp(12px,2vw,15px)] font-black text-white active:scale-95"
-                              >
-                                +
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  aplicarAccion(
-                                    jugador.id,
-                                    "rebotes",
-                                    -1
-                                  )
-                                }
-                                className="h-[28px] w-full rounded-md bg-slate-500 text-[clamp(11px,1.8vw,14px)] font-black text-white active:scale-95"
-                              >
-                                −
-                              </button>
-                            </div>
-
-                            <div className="my-0.5 text-[clamp(15px,2.5vw,20px)] font-black leading-5">
-                              {stats.rebotes}
-                            </div>
-                          </div>
-
-                          <div className="rounded-lg bg-orange-50 p-0.5 text-center">
-                            <div className="grid grid-rows-2 gap-1">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  aplicarAccion(
-                                    jugador.id,
-                                    "asistencias",
-                                    1
-                                  )
-                                }
-                                className="h-[34px] w-full rounded-md bg-orange-500 text-[clamp(12px,2vw,15px)] font-black text-white active:scale-95"
-                              >
-                                +
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  aplicarAccion(
-                                    jugador.id,
-                                    "asistencias",
-                                    -1
-                                  )
-                                }
-                                className="h-[28px] w-full rounded-md bg-slate-500 text-[clamp(11px,1.8vw,14px)] font-black text-white active:scale-95"
-                              >
-                                −
-                              </button>
-                            </div>
-
-                            <div className="my-0.5 text-[clamp(15px,2.5vw,20px)] font-black leading-5">
-                              {stats.asistencias}
-                            </div>
-                          </div>
-
-                          <div className="rounded-lg bg-violet-50 p-0.5 text-center">
-                            <div className="grid grid-cols-2 gap-2">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  aplicarAccion(
-                                    jugador.id,
-                                    "tiros_encestados",
-                                    1
-                                  )
-                                }
-                                className="h-[38px] w-full rounded-md bg-violet-600 px-1 text-[clamp(10px,1.8vw,13px)] font-black text-white active:scale-95"
-                              >
-                                ENC +
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  aplicarAccion(
-                                    jugador.id,
-                                    "tiros_encestados",
-                                    -1
-                                  )
-                                }
-                                className="h-[38px] w-full rounded-md bg-slate-500 text-[clamp(10px,1.7vw,12px)] font-black text-white active:scale-95"
-                              >
-                                ENC −
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  aplicarAccion(
-                                    jugador.id,
-                                    "tiros_fallados",
-                                    1
-                                  )
-                                }
-                                className="h-[38px] w-full rounded-md bg-slate-700 px-1 text-[clamp(10px,1.7vw,12px)] font-black text-white active:scale-95"
-                              >
-                                FAL +
-                              </button>
-
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  aplicarAccion(
-                                    jugador.id,
-                                    "tiros_fallados",
-                                    -1
-                                  )
-                                }
-                                className="h-[38px] w-full rounded-md bg-slate-500 text-[clamp(10px,1.7vw,12px)] font-black text-white active:scale-95"
-                              >
-                                FAL −
-                              </button>
-                            </div>
-
-                            <div className="mt-0.5 text-[9px] font-black leading-3">
-                              {
-                                stats.tiros_encestados
-                              }{" "}
-                              /{" "}
-                              {
-                                stats.tiros_fallados
-                              }
-                            </div>
-
-                            <div className="text-[8px] font-bold leading-3 text-slate-500">
-                              {stats.tiros_encestados +
-                                stats.tiros_fallados}{" "}
-                              lanzados
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    );
-                  }
-                )}
-              </div>
-            </section>
-
-            <footer className="sticky bottom-1 z-50 mt-2 rounded-xl border border-slate-700 bg-slate-900/95 px-2 py-2 shadow-2xl backdrop-blur">
-              <div className="flex flex-col gap-2">
-                <div className="flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => void deshacer()}
-                    disabled={
-                      historial.length === 0 ||
-                      finalizando ||
-                      partido.estado?.toLowerCase() === "finalizado"
-                    }
-                    className="rounded-lg bg-rose-600 px-3 py-2 text-[10px] font-black text-white active:scale-95 disabled:cursor-not-allowed disabled:opacity-30"
-                  >
-                    ↩️ DESHACER
-                  </button>
-
-                  <p className="min-w-0 flex-1 truncate text-center text-[9px] font-black text-emerald-400">
-                    🟢{" "}
-                    {mensaje ||
-                      "Guardado en tiempo real"}
-                  </p>
-
-                  <div className="shrink-0 rounded-lg border border-slate-700 px-2 py-1 text-center">
-                    <p className="text-[7px] uppercase text-slate-500">
-                      Acciones
-                    </p>
-
-                    <p className="text-sm font-black">
-                      {historial.length}
-                    </p>
-                  </div>
-                </div>
-
-                {partido.estado?.toLowerCase() === "finalizado" ? (
-                  <div className="rounded-lg border border-emerald-700 bg-emerald-950/60 px-3 py-2 text-center text-[10px] font-black text-emerald-300">
-                    🏁 PARTIDO FINALIZADO · DATOS DISPONIBLES EN CLASIFICACIÓN Y ESTADÍSTICAS
-                  </div>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => void finalizarPartido()}
-                    disabled={
-                      finalizando ||
-                      !partido ||
-                      guardando !== null
-                    }
-                    className="w-full rounded-lg bg-red-600 px-4 py-2.5 text-[11px] font-black text-white shadow-lg transition active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {finalizando
-                      ? "⏳ FINALIZANDO PARTIDO..."
-                      : "🏁 FINALIZAR PARTIDO Y ACTUALIZAR CLASIFICACIÓN"}
-                  </button>
-                )}
-
-                {/* Compartir el resultado al terminar (o al abrir un partido terminado). */}
-                {partido &&
-                  (resultadoFinal?.partidoId === partido.id ||
-                    String(partido.estado ?? "").toLowerCase() === "finalizado") && (
-                    <div className="mt-2">
-                      <CompartirResultado
-                        oscuro
-                        titulo={`${partido.equipo_local} vs ${partido.equipo_visitante}`}
-                        texto={textoResultado({
-                          liga: nombreLiga,
-                          local: partido.equipo_local ?? "",
-                          visitante: partido.equipo_visitante ?? "",
-                          puntosLocal: (resultadoFinal?.partidoId === partido.id ? resultadoFinal.puntosLocal : null) ?? Number(partido.puntos_local ?? 0),
-                          puntosVisitante: (resultadoFinal?.partidoId === partido.id ? resultadoFinal.puntosVisitante : null) ?? Number(partido.puntos_visitante ?? 0),
-                          fecha: partido.fecha,
-                          lideres: lideresPorEquipo(
-                            jugadores.map((j) => ({
-                              nombre: j.nombre,
-                              equipo: j.equipo,
-                              puntos: estadisticas[j.id]?.estado === "jugó" ? estadisticas[j.id]?.puntos ?? 0 : 0,
-                            })),
-                            [partido.equipo_local ?? "", partido.equipo_visitante ?? ""]
-                          ),
-                          url: `${typeof window !== "undefined" ? window.location.origin : ""}${ruta(`/resultados/${partido.id}`)}`,
-                        })}
-                      />
-                    </div>
-                  )}
-              </div>
-            </footer>
           </div>
         )}
-      </div>
+
+        {error && (
+          <div className="mt-2 rounded-lg border border-red-900 bg-red-950 px-3 py-1.5 text-center text-sm font-bold text-red-300">
+            ⚠️ {error}
+          </div>
+        )}
+      </header>
+
+      {!partido ? (
+        <section className="m-4 rounded-2xl border border-slate-700 bg-slate-900 p-8 text-center">
+          <div className="text-5xl">🏀</div>
+          <h2 className="mt-3 text-xl font-black">Selecciona el partido</h2>
+          <p className="mt-2 text-sm text-slate-400">
+            En tablet, acuéstala (horizontal) para ver los dos equipos a la vez.
+          </p>
+        </section>
+      ) : (
+        <>
+          {/* Pestañas: solo cuando no caben los dos equipos */}
+          <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-slate-800 p-2 min-[1000px]:hidden">
+            {equipos.map((equipo) => {
+              const activo = normalizar(equipo) === normalizar(equipoMostrado);
+              return (
+                <button
+                  key={equipo}
+                  type="button"
+                  onClick={() => setEquipoActivo(equipo)}
+                  className={`flex min-h-12 items-center justify-between gap-2 rounded-xl px-4 text-base font-black ${
+                    activo ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-400"
+                  }`}
+                >
+                  <span className="truncate">{equipo}</span>
+                  <span className="text-xl tabular-nums">{obtenerMarcadorEquipo(equipo)}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="grid min-h-0 flex-1 gap-2 p-2 min-[1000px]:grid-cols-2">
+            {equipos.map((equipo) => {
+              const visible = normalizar(equipo) === normalizar(equipoMostrado);
+              const lista = jugadoresEquipo(equipo);
+              return (
+                <section
+                  key={equipo}
+                  className={`min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 ${
+                    visible ? "flex" : "hidden min-[1000px]:flex"
+                  }`}
+                >
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-700 bg-slate-800 px-3 py-2">
+                    <h2 className="truncate text-lg font-black">
+                      <span className="mr-2 rounded bg-blue-600 px-1.5 py-0.5 text-xs">
+                        {normalizar(equipo) === normalizar(partido.equipo_local) ? "LOCAL" : "VISITA"}
+                      </span>
+                      {equipo}
+                    </h2>
+                    <span className="shrink-0 text-2xl font-black tabular-nums">{obtenerMarcadorEquipo(equipo)}</span>
+                  </div>
+
+                  <ul className="min-h-0 flex-1 divide-y divide-slate-800 overflow-y-auto overscroll-contain">
+                    {lista.length === 0 && (
+                      <li className="p-6 text-center text-sm text-slate-400">Este equipo no tiene jugadores registrados.</li>
+                    )}
+                    {lista.map((jugador) => {
+                      const s = obtenerEstadistica(jugador.id);
+                      const eliminado = s.faltas >= FALTAS_ELIMINACION;
+                      const noJugo = s.estado !== "jugó";
+                      return (
+                        <li key={jugador.id} className={`px-2 py-2 ${eliminado ? "bg-red-950/60" : ""}`}>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`flex h-9 w-10 shrink-0 items-center justify-center rounded-lg text-base font-black ${
+                                eliminado ? "bg-red-600" : "bg-slate-700"
+                              }`}
+                            >
+                              {jugador.numero ?? "–"}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <p className={`truncate text-base font-black leading-tight ${noJugo ? "text-slate-500" : ""}`}>
+                                {jugador.nombre}
+                              </p>
+                              <p className="text-xs font-bold text-slate-400">
+                                {eliminado ? (
+                                  <span className="text-red-400">ELIMINADO · {s.faltas} faltas</span>
+                                ) : noJugo ? (
+                                  "No jugó"
+                                ) : (
+                                  <>
+                                    TC {s.tiros_encestados}/{s.tiros_encestados + s.tiros_fallados}
+                                    {s.faltas > 0 && <span className={s.faltas >= 4 ? " text-amber-400" : ""}> · {s.faltas} F</span>}
+                                  </>
+                                )}
+                              </p>
+                            </div>
+                            <span className="w-12 shrink-0 text-right text-3xl font-black tabular-nums">{s.puntos}</span>
+                            {guardando === jugador.id && <span className="text-xs text-orange-400">●</span>}
+                          </div>
+                          <div className="mt-1.5 grid grid-cols-7 gap-1.5">
+                            {BOTONES.map((boton) => {
+                              const valor = boton.campo ? s[boton.campo] : null;
+                              return (
+                                <button
+                                  key={boton.clave}
+                                  type="button"
+                                  disabled={finalizado}
+                                  onClick={() => tocar(jugador, boton)}
+                                  className={`flex h-12 flex-col items-center justify-center rounded-lg font-black leading-none text-white shadow-sm transition active:scale-95 disabled:opacity-30 ${
+                                    corrigiendo ? "bg-rose-700 ring-1 ring-rose-400" : boton.color
+                                  }`}
+                                >
+                                  <span className="text-sm md:text-base">
+                                    {corrigiendo ? textoResta(boton.texto) : boton.texto}
+                                  </span>
+                                  {valor !== null && <span className="mt-0.5 text-[11px] opacity-90">{valor}</span>}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              );
+            })}
+          </div>
+
+          {/* ===== Controles ===== */}
+          <footer className="shrink-0 border-t border-slate-800 bg-slate-900 px-3 py-2">
+            {finalizado ? (
+              <div className="space-y-2">
+                <p className="text-center text-sm font-black text-emerald-300">
+                  🏁 Partido finalizado · ya cuenta en la clasificación y las estadísticas
+                </p>
+                <CompartirResultado
+                  oscuro
+                  titulo={`${partido.equipo_local} vs ${partido.equipo_visitante}`}
+                  texto={textoResultado({
+                    liga: nombreLiga,
+                    local: partido.equipo_local ?? "",
+                    visitante: partido.equipo_visitante ?? "",
+                    puntosLocal: (resultadoFinal?.partidoId === partido.id ? resultadoFinal.puntosLocal : null) ?? Number(partido.puntos_local ?? 0),
+                    puntosVisitante: (resultadoFinal?.partidoId === partido.id ? resultadoFinal.puntosVisitante : null) ?? Number(partido.puntos_visitante ?? 0),
+                    fecha: partido.fecha,
+                    lideres: lideresPorEquipo(
+                      jugadores.map((j) => ({
+                        nombre: j.nombre,
+                        equipo: j.equipo,
+                        puntos: estadisticas[j.id]?.estado === "jugó" ? estadisticas[j.id]?.puntos ?? 0 : 0,
+                      })),
+                      [partido.equipo_local ?? "", partido.equipo_visitante ?? ""]
+                    ),
+                    url: `${typeof window !== "undefined" ? window.location.origin : ""}${ruta(`/resultados/${partido.id}`)}`,
+                  })}
+                />
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void deshacer()}
+                  disabled={!ultima || finalizando}
+                  className="flex min-h-12 min-w-0 max-w-full items-center gap-2 rounded-xl bg-slate-700 px-4 text-sm font-black active:scale-95 disabled:opacity-30"
+                >
+                  ↩️ <span className="truncate">{ultima ? `Deshacer: ${ultima.etiqueta}` : "Deshacer"}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCorrigiendo((v) => !v)}
+                  aria-pressed={corrigiendo}
+                  className={`min-h-12 rounded-xl px-4 text-sm font-black active:scale-95 ${
+                    corrigiendo ? "bg-rose-600 text-white" : "border border-slate-600 text-slate-200"
+                  }`}
+                >
+                  {corrigiendo ? "✓ Terminar corrección" : "✏️ Corregir"}
+                </button>
+                <p className="hidden min-w-0 flex-1 truncate text-center text-xs font-bold text-slate-400 md:block">
+                  {corrigiendo ? "Modo corrección: cada botón RESTA" : mensaje}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => void finalizarPartido()}
+                  disabled={finalizando || guardando !== null}
+                  className="ml-auto min-h-12 rounded-xl bg-red-600 px-4 text-sm font-black active:scale-95 disabled:opacity-50"
+                >
+                  {finalizando ? "⏳ Finalizando…" : "🏁 Finalizar partido"}
+                </button>
+              </div>
+            )}
+          </footer>
+        </>
+      )}
     </main>
   );
 }
