@@ -1,11 +1,16 @@
 # Quinteto Pro · Pase a producción
 
-Ensayado el 2026-11-26 sobre una copia fresca de producción (datos y
-57 políticas de seguridad reales). Resultado del ensayo:
+Ensayado dos veces el 2026-11-26 sobre una copia fresca de producción
+(datos y 57 políticas de seguridad reales). El segundo ensayo incluyó
+todo lo hecho hasta el commit 7a576d5 (colores por liga en Instagram,
+crédito por liga, /cuenta). Resultado:
 
 | Prueba | Resultado |
 |---|---|
-| Migraciones 002 → 006 en orden | sin errores, 3 s en total |
+| Migraciones 002 → 006 en orden | sin errores, ~2,5 s en total |
+| Copia de datos (21 partidos, 417 filas, 44 jugadores, 108 diseños) | idéntica |
+| Récords de la portada y portada de la final | iguales al sitio en vivo |
+| Editor de Instagram de LIBAVIME (7 diseños + descarga) | sin cambios visuales |
 | Código **actual** sobre la base migrada (`compatibilidad.py`) | 15/15 |
 | Aislamiento entre ligas (`aislamiento.py`) | 31/31 |
 | Plataforma, miembros y acceso (`plataforma.py`) | 30/30 |
@@ -45,4 +50,5 @@ volver a publicar la versión anterior en Vercel (no hay que deshacer la base).
 - La portada de `libavime.vercel.app` sigue siendo LIBAVIME. La plataforma
   vive en `/ligas`, `/registro` y `/plataforma`.
 - Para repetir el ensayo: `reiniciar_pruebas.sql` → `001` → copiar datos →
-  políticas de producción → `002…006` → las tres suites de `supabase/pruebas`.
+  políticas de producción (las exportadas + `supabase/rls-libavime.sql`) →
+  `002…006` → las tres suites de `supabase/pruebas`.
