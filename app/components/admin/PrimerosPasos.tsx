@@ -13,6 +13,7 @@ type Paso = { listo: boolean; titulo: string; detalle: string; ruta: string };
  */
 export default function PrimerosPasos() {
   const { liga, equipos, ruta } = useLiga();
+  const [verTodo, setVerTodo] = useState(false);
   const [conteo, setConteo] = useState<{ jugadores: number; partidos: number; miembros: number; esAdmin: boolean } | null>(null);
 
   useEffect(() => {
@@ -77,11 +78,13 @@ export default function PrimerosPasos() {
 
   const completados = pasos.filter((p) => p.listo).length;
   if (completados === pasos.length) return null;
+  // Lo hecho se oculta para no ocupar la pantalla; se puede desplegar.
+  const visibles = verTodo ? pasos : pasos.filter((p) => !p.listo);
 
   return (
-    <section className="mb-8 rounded-3xl border-2 border-orange-200 bg-orange-50 p-6">
+    <section className="rounded-2xl border-2 border-orange-200 bg-orange-50 p-4">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-xl font-black text-slate-900">🚀 Primeros pasos</h2>
+        <h2 className="text-lg font-black text-slate-900">🚀 Primeros pasos</h2>
         <span className="rounded-full bg-white px-3 py-1 text-sm font-black text-orange-700">
           {completados} de {pasos.length}
         </span>
@@ -89,15 +92,15 @@ export default function PrimerosPasos() {
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-orange-100">
         <div className="h-full bg-orange-500 transition-all" style={{ width: `${(completados / pasos.length) * 100}%` }} />
       </div>
-      <ol className="mt-4 space-y-2">
-        {pasos.map((paso, i) => (
+      <ol className="mt-3 space-y-2">
+        {visibles.map((paso) => (
           <li key={paso.titulo}>
             <Link
               href={ruta(paso.ruta)}
               className={`flex items-center gap-3 rounded-2xl bg-white p-3 transition hover:shadow ${paso.listo ? "opacity-60" : ""}`}
             >
               <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-black ${paso.listo ? "bg-green-500 text-white" : "bg-orange-100 text-orange-700"}`}>
-                {paso.listo ? "✓" : i + 1}
+                {paso.listo ? "✓" : pasos.indexOf(paso) + 1}
               </span>
               <span>
                 <span className={`block font-black ${paso.listo ? "text-slate-500 line-through" : "text-slate-900"}`}>{paso.titulo}</span>
@@ -107,6 +110,11 @@ export default function PrimerosPasos() {
           </li>
         ))}
       </ol>
+      {completados > 0 && (
+        <button type="button" onClick={() => setVerTodo((v) => !v)} className="mt-2 text-sm font-bold text-orange-700">
+          {verTodo ? "Ocultar lo que ya está listo" : `Ver los ${completados} pasos listos`}
+        </button>
+      )}
     </section>
   );
 }
