@@ -7,6 +7,7 @@ import { supabase } from "@/lib/supabase";
 import { construirSerieFinal, type SerieFinal } from "@/lib/finales";
 import RutaFinal from "@/app/components/instagram/RutaFinal";
 import { LIGA_HISTORICA } from "@/lib/liga";
+import { colorPorDefecto, coloresEquipoInstagram, temaInstagram } from "@/lib/tema-instagram";
 import { useLiga } from "@/app/components/LigaContext";
 
 type Tipo =
@@ -121,6 +122,9 @@ const FOTOS_LOCALES: Record<string, string> = {
 };
 
 // Fotos recortadas propias de la liga principal (public/backgrounds).
+// Colores de la paleta original que los diseños tiñen con los de la liga.
+const COLORES_DISENO = ["020617", "030712", "050b17", "061326", "070d19", "07152e", "08172f", "0b1730", "0b1b36", "101c35", "101d38", "102342", "111d34", "142b4b", "172b4d", "243653", "261d0b", "263957", "3b82f6", "704900", "93c5fd", "94a3b8", "a87908", "a96b12", "b45309", "b8860b", "d49a25", "dc2626", "ef4444", "f87171", "d4af37", "e2e8f0", "f59e0b", "f5d263", "f5d77a", "f8d66d", "fbbf24", "fde047", "ffd75a", "ffe58a", "fff0a6", "fff2a6", "fff6c7", "fff8ce", "fff8d6"];
+
 function obtenerRutaFotoInstagram(nombreJugador: string, slugLiga: string) {
   if (slugLiga !== LIGA_HISTORICA) return "";
   const nombre = nombreJugador
@@ -157,6 +161,15 @@ function fotoValida(foto?: string | null) {
 export default function InstagramPage() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, logo: LOGO } = useLiga();
   const NOMBRES_EQUIPOS = useMemo(() => equiposLiga.map((e) => e.nombre), [equiposLiga]);
+  // LIBAVIME conserva su azul y dorado; las demás ligas usan sus colores
+  // (si nunca los cambiaron, se quedan también con el diseño original).
+  const tema = useMemo(
+    () =>
+      liga.slug === LIGA_HISTORICA || colorPorDefecto(liga.color_primario, liga.color_secundario)
+        ? temaInstagram(null, null, [])
+        : temaInstagram(liga.color_primario, liga.color_secundario, COLORES_DISENO),
+    [liga.slug, liga.color_primario, liga.color_secundario]
+  );
   const [tipo, setTipo] = useState<Tipo>("jugador");
   const [modoIndividualDestacado, setModoIndividualDestacado] = useState(false);
   const arrastreFotoRef = useRef<{ pointerId: number; startX: number; startY: number; x: number; y: number; factor: number } | null>(null);
@@ -880,7 +893,7 @@ const destacadosPorEquipo = useMemo(() => {
             height: alto,
             canvasWidth: 1080,
             canvasHeight: esHistoria ? 1920 : 1350,
-            backgroundColor: "#07152e",
+            backgroundColor: tema.color("#07152e"),
             style: {
               width: `${ancho}px`,
               height: `${alto}px`,
@@ -970,7 +983,7 @@ const destacadosPorEquipo = useMemo(() => {
             height: alto,
             canvasWidth: 1080,
             canvasHeight: esHistoria ? 1920 : 1350,
-            backgroundColor: "#07152e",
+            backgroundColor: tema.color("#07152e"),
             style: {
               width: `${ancho}px`,
               height: `${alto}px`,
@@ -1063,7 +1076,7 @@ const destacadosPorEquipo = useMemo(() => {
         height: alto,
         canvasWidth: anchoExportacion,
         canvasHeight: altoExportacion,
-        backgroundColor: "#07152e",
+        backgroundColor: tema.color("#07152e"),
       });
 
       const respuestaImagen = await fetch(png);
@@ -1127,7 +1140,7 @@ const png = await toPng(arteRef.current, {
   height: alto,
   canvasWidth: anchoExportacion,
   canvasHeight: altoExportacion,
-  backgroundColor: "#07152e",
+  backgroundColor: tema.color("#07152e"),
   style: {
     width: `${ancho}px`,
     height: `${alto}px`,
@@ -1202,7 +1215,7 @@ const medir = (paso: string) => {
   height: alto,
   canvasWidth: 1080,
   canvasHeight: esHistoria ? 1920 : 1350,
-  backgroundColor: "#07152e",
+  backgroundColor: tema.color("#07152e"),
   quality: 0.85,
   style: {
     width: `${ancho}px`,
@@ -2374,18 +2387,19 @@ if (!respuesta.ok) {
               <div
                 ref={arteRef}
                style={{
+  ...(tema.variables as React.CSSProperties),
   width: ancho,
   height: alto,
   fontFamily: "Arial, Helvetica, sans-serif",
   backgroundImage: `
-    linear-gradient(rgba(2,6,23,0.20), rgba(2,6,23,0.30)),
+    linear-gradient(rgb(var(--ig-rgb-020617,2 6 23) / 0.20), rgb(var(--ig-rgb-020617,2 6 23) / 0.30)),
     url("/backgrounds/arena-mvp.png")
   `,
   backgroundSize: "cover",
   backgroundPosition: "center center",
   backgroundRepeat: "no-repeat",
 }}
-                className={`relative mx-auto flex shrink-0 flex-col overflow-hidden bg-[#07152e] text-white ${
+                className={`relative mx-auto flex shrink-0 flex-col overflow-hidden bg-[var(--ig-07152e,#07152e)] text-white ${
   formato === "post" ? "p-4" : "p-2"
 }`}
               >
@@ -2394,11 +2408,11 @@ if (!respuesta.ok) {
   className="pointer-events-none absolute inset-0"
   style={{
     background: `
-      radial-gradient(ellipse at 10% 12%, rgba(147,197,253,0.35), transparent 18%),
-      radial-gradient(ellipse at 90% 14%, rgba(248,113,113,0.32), transparent 20%),
-      radial-gradient(ellipse at 50% 25%, rgba(226,232,240,0.18), transparent 30%),
-      radial-gradient(ellipse at 15% 48%, rgba(59,130,246,0.18), transparent 25%),
-      radial-gradient(ellipse at 85% 48%, rgba(239,68,68,0.18), transparent 25%)
+      radial-gradient(ellipse at 10% 12%, rgb(var(--ig-rgb-93c5fd,147 197 253) / 0.35), transparent 18%),
+      radial-gradient(ellipse at 90% 14%, rgb(var(--ig-rgb-f87171,248 113 113) / 0.32), transparent 20%),
+      radial-gradient(ellipse at 50% 25%, rgb(var(--ig-rgb-e2e8f0,226 232 240) / 0.18), transparent 30%),
+      radial-gradient(ellipse at 15% 48%, rgb(var(--ig-rgb-3b82f6,59 130 246) / 0.18), transparent 25%),
+      radial-gradient(ellipse at 85% 48%, rgb(var(--ig-rgb-ef4444,239 68 68) / 0.18), transparent 25%)
     `,
     filter: "blur(22px)",
     transform: "scale(1.05)",
@@ -2416,18 +2430,18 @@ if (!respuesta.ok) {
     backgroundImage:
   tipo === "mvp"
     ? `
-        radial-gradient(ellipse at 50% 8%, rgba(255,215,90,0.30), transparent 38%),
-        radial-gradient(ellipse at 90% 45%, rgba(245,158,11,0.16), transparent 35%),
-        radial-gradient(ellipse at 5% 85%, rgba(220,38,38,0.22), transparent 38%),
-        linear-gradient(115deg, transparent 35%, rgba(255,215,90,0.08) 50%, transparent 65%),
-        linear-gradient(145deg, #030712 0%, #101c35 42%, #172b4d 68%, #030712 100%)
+        radial-gradient(ellipse at 50% 8%, rgb(var(--ig-rgb-ffd75a,255 215 90) / 0.30), transparent 38%),
+        radial-gradient(ellipse at 90% 45%, rgb(var(--ig-rgb-f59e0b,245 158 11) / 0.16), transparent 35%),
+        radial-gradient(ellipse at 5% 85%, rgb(var(--ig-rgb-dc2626,220 38 38) / 0.22), transparent 38%),
+        linear-gradient(115deg, transparent 35%, rgb(var(--ig-rgb-ffd75a,255 215 90) / 0.08) 50%, transparent 65%),
+        linear-gradient(145deg, var(--ig-030712,#030712) 0%, var(--ig-101c35,#101c35) 42%, var(--ig-172b4d,#172b4d) 68%, var(--ig-030712,#030712) 100%)
       `
     : `
         linear-gradient(
           180deg,
-          rgba(3,7,18,0.25) 0%,
-          rgba(3,7,18,0.30) 40%,
-          rgba(3,7,18,0.88) 100%
+          rgb(var(--ig-rgb-030712,3 7 18) / 0.25) 0%,
+          rgb(var(--ig-rgb-030712,3 7 18) / 0.30) 40%,
+          rgb(var(--ig-rgb-030712,3 7 18) / 0.88) 100%
         ),
         url("/backgrounds/arena-libavime.png")
       `,
@@ -2531,7 +2545,7 @@ if (!respuesta.ok) {
     </div>
 
     <div
-      className={`relative shrink-0 bg-[#0b1b36] ${
+      className={`relative shrink-0 bg-[var(--ig-0b1b36,#0b1b36)] ${
         formato === "post" ? "mt-0 px-1 py-1" : "mt-0 px-3 pb-3 pt-4"
       }`}
     >
@@ -2592,8 +2606,8 @@ if (!respuesta.ok) {
 
                   const clave = seleccion.categoria;
                   // Un mismo dorado institucional para los tres reconocimientos.
-                  const colorDorado = "#D4AF37";
-                  const brilloDorado = "rgba(212,175,55,0.28)";
+                  const colorDorado = "var(--ig-d4af37,#D4AF37)";
+                  const brilloDorado = "rgb(var(--ig-rgb-d4af37,212 175 55) / 0.28)";
                   const configuracion =
                     clave === "puntos"
                       ? {
@@ -2653,7 +2667,7 @@ if (!respuesta.ok) {
 
                       <div
                         className="mx-auto mt-1 mb-2 inline-flex items-center justify-center rounded-full border px-5 py-1 shadow-lg"
-                        style={{ borderColor: `${configuracion.color}99`, background: "linear-gradient(90deg, #172b4d, #263957, #172b4d)" }}
+                        style={{ borderColor: `color-mix(in srgb, ${configuracion.color} 60%, transparent)`, background: "linear-gradient(90deg, var(--ig-172b4d,#172b4d), var(--ig-263957,#263957), var(--ig-172b4d,#172b4d))" }}
                       >
                         <p className="text-center text-[10px] font-black uppercase tracking-[0.22em] text-slate-100">
                           {ganador.equipo || nombreLiga}
@@ -2661,34 +2675,34 @@ if (!respuesta.ok) {
                       </div>
 
                       <div
-                        className={`relative mx-auto w-full shrink-0 overflow-hidden rounded-2xl border-2 bg-[#101d38] shadow-[0_0_25px_rgba(0,0,0,0.4)] ${
+                        className={`relative mx-auto w-full shrink-0 overflow-hidden rounded-2xl border-2 bg-[var(--ig-101d38,#101d38)] shadow-[0_0_25px_rgba(0,0,0,0.4)] ${
                           formato === "post" ? "h-[125px]" : "h-[225px]"
                         }`}
                         style={{
   border: "4px solid transparent",
   background: `
-    linear-gradient(#101d38, #101d38) padding-box,
+    linear-gradient(var(--ig-101d38,#101d38), var(--ig-101d38,#101d38)) padding-box,
     linear-gradient(
       135deg,
-      #704900 0%,
-      #B8860B 12%,
-      #FFF2A6 25%,
-      #D4AF37 40%,
-      #FFF8CE 50%,
-      #A87908 65%,
-      #F5D263 80%,
-      #704900 92%,
-      #FFE58A 100%
+      var(--ig-704900,#704900) 0%,
+      var(--ig-b8860b,#B8860B) 12%,
+      var(--ig-fff2a6,#FFF2A6) 25%,
+      var(--ig-d4af37,#D4AF37) 40%,
+      var(--ig-fff8ce,#FFF8CE) 50%,
+      var(--ig-a87908,#A87908) 65%,
+      var(--ig-f5d263,#F5D263) 80%,
+      var(--ig-704900,#704900) 92%,
+      var(--ig-ffe58a,#FFE58A) 100%
     ) border-box
   `,
   boxShadow:
-    "0 0 30px rgba(212,175,55,0.75), inset 0 0 12px rgba(255,215,90,0.2)"
+    "0 0 30px rgb(var(--ig-rgb-d4af37,212 175 55) / 0.75), inset 0 0 12px rgb(var(--ig-rgb-ffd75a,255 215 90) / 0.2)"
 }}
                       >
                         <div
                           className="absolute inset-0"
                           style={{
-                            backgroundImage: `linear-gradient(rgba(2,6,23,0.08), rgba(2,6,23,0.22)), url("/backgrounds/arena-mvp.png")`,
+                            backgroundImage: `linear-gradient(rgb(var(--ig-rgb-020617,2 6 23) / 0.08), rgb(var(--ig-rgb-020617,2 6 23) / 0.22)), url("/backgrounds/arena-mvp.png")`,
                             backgroundSize: "cover",
                             backgroundPosition: "center center",
                             backgroundRepeat: "no-repeat",
@@ -2723,10 +2737,10 @@ if (!respuesta.ok) {
                       </div>
 
                       <div
-                        className={`mt-2 w-full rounded-xl border bg-gradient-to-r from-[#172b4d] via-[#263957] to-[#172b4d] text-center shadow-[0_0_18px_rgba(0,0,0,0.25)] ${
+                        className={`mt-2 w-full rounded-xl border bg-gradient-to-r from-[var(--ig-172b4d,#172b4d)] via-[var(--ig-263957,#263957)] to-[var(--ig-172b4d,#172b4d)] text-center shadow-[0_0_18px_rgba(0,0,0,0.25)] ${
                           formato === "post" ? "px-3 py-2" : "px-4 py-3"
                         }`}
-                        style={{ borderColor: `${configuracion.color}99` }}
+                        style={{ borderColor: `color-mix(in srgb, ${configuracion.color} 60%, transparent)` }}
                       >
                         <p className={`font-black uppercase tracking-[0.25em] text-slate-200 ${
                           formato === "post" ? "text-[8px]" : "text-[10px]"
@@ -2850,7 +2864,13 @@ i === 0
 
 {tipo === "ruta_final" && <RutaFinal serie={serieFinal} formato={formato} equipos={equiposLiga} />}
 
-{tipo === "finales" && (
+{tipo === "finales" && !serieFinal && (
+  <div className="relative z-10 flex flex-1 items-center justify-center px-6 text-center text-sm font-bold text-slate-200">
+    No hay partidos de finales registrados.
+  </div>
+)}
+
+{tipo === "finales" && serieFinal && (
   <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center">
     <p className={`mt-0 text-center font-black tracking-[0.24em] text-red-400 ${
       formato === "post" ? "text-[8px]" : "text-xs"
@@ -2871,7 +2891,7 @@ i === 0
     </p>
 
     <div
-      className={`mt-3 w-full shrink-0 rounded-2xl border border-amber-300/60 bg-gradient-to-br from-[#172b4d]/95 via-[#0b1730]/95 to-[#172b4d]/95 text-center shadow-[0_0_24px_rgba(212,175,55,0.20)] ${
+      className={`mt-3 w-full shrink-0 rounded-2xl border border-amber-300/60 bg-gradient-to-br from-[var(--ig-172b4d,#172b4d)]/95 via-[var(--ig-0b1730,#0b1730)]/95 to-[var(--ig-172b4d,#172b4d)]/95 text-center shadow-[0_0_24px_rgb(var(--ig-rgb-d4af37,212_175_55)_/_0.20)] ${
         formato === "post" ? "px-3 py-1.5" : "px-5 py-4"
       }`}
     >
@@ -2884,19 +2904,19 @@ i === 0
       <div className={`mt-1 flex items-center justify-center gap-4 font-black leading-none ${
         formato === "post" ? "text-4xl" : "text-6xl"
       }`}>
-        <span className="text-white">1</span>
+        <span className="text-white">{serieFinal.victorias[serieFinal.equipos[0]] ?? 0}</span>
         <span className="text-amber-300">—</span>
-        <span className="text-white">1</span>
+        <span className="text-white">{serieFinal.victorias[serieFinal.equipos[1]] ?? 0}</span>
       </div>
 
       <p className={`mt-1 font-black uppercase tracking-[0.16em] text-slate-200 ${
         formato === "post" ? "text-[8px]" : "text-[10px]"
       }`}>
-        GLADIADORES <span className="text-red-400">VS</span> ESPARTANOS
+        {serieFinal.equipos[0]} <span className="text-red-400">VS</span> {serieFinal.equipos[1]}
       </p>
     </div>
 
-    <div className={`w-full shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[#050b17]/95 shadow-[0_8px_24px_rgba(0,0,0,0.30)] ${
+    <div className={`w-full shrink-0 overflow-hidden rounded-xl border border-white/15 bg-[var(--ig-050b17,#050b17)]/95 shadow-[0_8px_24px_rgba(0,0,0,0.30)] ${
       formato === "post" ? "mt-2" : "mt-5"
     }`}>
       <div className={`grid grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,0.55fr))] items-center gap-1 bg-red-600 font-black uppercase text-white ${
@@ -2908,10 +2928,11 @@ i === 0
         <span className="text-center">PP</span>
       </div>
 
-      {[
-        { nombre: "GLADIADORES", pj: 2, pg: 1, pp: 1 },
-        { nombre: "ESPARTANOS", pj: 2, pg: 1, pp: 1 },
-      ].map((equipo, indice) => (
+      {serieFinal.equipos.map((nombre) => {
+        const pj = serieFinal.juegos.filter((juego) => juego.finalizado).length;
+        const pg = serieFinal.victorias[nombre] ?? 0;
+        return { nombre: nombre.toUpperCase(), pj, pg, pp: pj - pg };
+      }).map((equipo, indice) => (
         <div
           key={equipo.nombre}
           className={`grid grid-cols-[minmax(0,1.6fr)_repeat(3,minmax(0,0.55fr))] items-center gap-1 border-t border-white/10 text-white ${
@@ -2937,18 +2958,28 @@ i === 0
       ))}
     </div>
 
-    <div className={`mt-2 w-full shrink-0 rounded-xl border border-amber-300/50 bg-gradient-to-r from-[#261d0b]/95 via-[#172b4d]/95 to-[#261d0b]/95 text-center shadow-[0_0_18px_rgba(212,175,55,0.18)] ${
+    <div className={`mt-2 w-full shrink-0 rounded-xl border border-amber-300/50 bg-gradient-to-r from-[var(--ig-261d0b,#261d0b)]/95 via-[var(--ig-172b4d,#172b4d)]/95 to-[var(--ig-261d0b,#261d0b)]/95 text-center shadow-[0_0_18px_rgb(var(--ig-rgb-d4af37,212_175_55)_/_0.18)] ${
       formato === "post" ? "px-2 py-1.5" : "px-4 py-4"
     }`}>
       <p className={`font-black uppercase tracking-[0.22em] text-amber-300 ${
         formato === "post" ? "text-[8px]" : "text-[10px]"
       }`}>
-        PRÓXIMO PARTIDO · JUEGO DECISIVO
+        {serieFinal.campeon
+          ? "SERIE TERMINADA"
+          : serieFinal.proximo
+            ? `PRÓXIMO PARTIDO · JUEGO ${serieFinal.proximo.numero}${serieFinal.decisivo ? " DECISIVO" : ""}`
+            : "SERIE FINAL"}
       </p>
       <p className={`mt-1 font-black uppercase leading-tight text-white ${
         formato === "post" ? "text-[12px]" : "text-xl"
       }`}>
-        ¡QUIEN GANA, LEVANTA LA COPA!
+        {serieFinal.campeon
+          ? `¡${serieFinal.campeon} CAMPEÓN!`
+          : serieFinal.decisivo
+            ? "¡QUIEN GANA, LEVANTA LA COPA!"
+            : serieFinal.proximo
+              ? `${serieFinal.proximo.local} VS ${serieFinal.proximo.visitante}`
+              : "¡QUE GANE EL MEJOR!"}
       </p>
     </div>
   </div>
@@ -2981,7 +3012,9 @@ i === 0
     Titanes: { fondo: "#7f1d1d", borde: "#fca5a5", acento: "#fecaca", texto: "#ffffff" },
     Espartanos: { fondo: "#eab308", borde: "#fde047", acento: "#422006", texto: "#1c1917" },
   };
-  const color = colores[equipo] ?? { fondo: "#1e293b", borde: "#94a3b8", acento: "#e2e8f0", texto: "#ffffff" };
+  const equipoLiga = equiposLiga.find((e) => normalizar(e.nombre) === normalizar(equipo));
+  const color = (liga.slug === LIGA_HISTORICA ? colores[equipo] : null) ??
+    coloresEquipoInstagram(equipoLiga?.color, equipoLiga?.color_principal) ?? { fondo: "#1e293b", borde: "#94a3b8", acento: "#e2e8f0", texto: "#ffffff" };
   const guardado = encuadres[String(jugador.id)];
   const ajusteFoto = formato === "post"
     ? guardado?.post ?? { x: guardado?.x ?? 0, y: guardado?.y ?? 0, zoom: guardado?.zoom ?? 1 }
@@ -2993,7 +3026,7 @@ i === 0
       className={`relative z-10 mx-auto flex min-h-0 w-full max-w-[320px] flex-none flex-col overflow-hidden rounded-2xl border-2 p-2 shadow-2xl ${formato === "post" ? "h-[330px]" : "h-[520px]"}`}
       style={{
         borderColor: color.borde,
-        background: `linear-gradient(145deg, ${color.fondo} 0%, #07152e 100%)`,
+        background: `linear-gradient(145deg, ${color.fondo} 0%, var(--ig-07152e,#07152e) 100%)`,
         color: color.texto,
         marginTop: "5px",
         marginBottom: "5px",
@@ -3004,12 +3037,12 @@ i === 0
           className="text-center text-[15px] font-black uppercase tracking-[0.20em]"
           style={{
             color: "#FFFFFF",
-            textShadow: "0 1px 3px rgba(7,21,46,0.78)",
+            textShadow: "0 1px 3px rgb(var(--ig-rgb-07152e,7 21 46) / 0.78)",
           }}
         >
           {equipo}
         </p>
-        <span className="absolute right-0 top-0 rounded-full px-3 py-1 text-[9px] font-black text-slate-950 shadow" style={{ background: esPrimero ? "#fde047" : "#ffffff" }}>
+        <span className="absolute right-0 top-0 rounded-full px-3 py-1 text-[9px] font-black text-slate-950 shadow" style={{ background: esPrimero ? "var(--ig-fde047,#fde047)" : "#ffffff" }}>
           {esPrimero ? "🥇 TOP 1" : "🥈 TOP 2"}
         </span>
       </div>
@@ -3019,7 +3052,7 @@ i === 0
           className="text-[9px] font-black uppercase tracking-[0.18em]"
           style={{
             color: "#FFFFFF",
-            textShadow: "0 1px 3px rgba(7,21,46,0.78)",
+            textShadow: "0 1px 3px rgb(var(--ig-rgb-07152e,7 21 46) / 0.78)",
           }}
         >
           JORNADA · {fechaJornada.split("-").reverse().join("/")}
@@ -3027,7 +3060,7 @@ i === 0
       </div>
 
       <div
-        className={`relative mx-auto mt-1 w-full shrink-0 overflow-hidden rounded-2xl border bg-[#061326]/50 ${formato === "post" ? "h-[165px]" : "h-[270px]"}`}
+        className={`relative mx-auto mt-1 w-full shrink-0 overflow-hidden rounded-2xl border bg-[var(--ig-061326,#061326)]/50 ${formato === "post" ? "h-[165px]" : "h-[270px]"}`}
         style={{ borderColor: color.borde, touchAction: "none", cursor: "grab" }}
         onPointerDown={(evento) => iniciarArrastreFoto(evento, ajusteFoto)}
         onPointerMove={moverArrastreFoto}
@@ -3062,7 +3095,7 @@ i === 0
           className="text-[8px] font-black uppercase tracking-[0.2em]"
           style={{
             color: "#FFFFFF",
-            textShadow: "0 1px 3px rgba(7,21,46,0.78)",
+            textShadow: "0 1px 3px rgb(var(--ig-rgb-07152e,7 21 46) / 0.78)",
           }}
         >
           JUGADOR DESTACADO
@@ -3072,7 +3105,7 @@ i === 0
           style={{
             fontFamily: "Arial, Helvetica, sans-serif",
             background:
-              "linear-gradient(180deg, #fff6c7 0%, #f8d66d 25%, #d49a25 55%, #fff0a6 78%, #a96b12 100%)",
+              "linear-gradient(180deg, var(--ig-fff6c7,#fff6c7) 0%, var(--ig-f8d66d,#f8d66d) 25%, var(--ig-d49a25,#d49a25) 55%, var(--ig-fff0a6,#fff0a6) 78%, var(--ig-a96b12,#a96b12) 100%)",
             WebkitBackgroundClip: "text",
             WebkitTextFillColor: "transparent",
             filter: "drop-shadow(0px 2px 3px rgba(0,0,0,0.85))",
@@ -3146,10 +3179,10 @@ const ajusteFoto =
           return (
             <div
               key={`${j.id}-${i}`}
-              className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-white/20 bg-[#08172f]/95 p-1.5"
+              className="flex min-h-0 flex-col overflow-hidden rounded-xl border border-white/20 bg-[var(--ig-08172f,#08172f)]/95 p-1.5"
             >
               <div
-  className={`relative shrink-0 overflow-hidden rounded-lg bg-[#102342] ${
+  className={`relative shrink-0 overflow-hidden rounded-lg bg-[var(--ig-102342,#102342)] ${
     formato === "historia" ? "h-[125px]" : "h-[140px]"
   }`}
 >
@@ -3197,7 +3230,7 @@ const ajusteFoto =
                 ].map(([label, valor]) => (
                   <div
                     key={String(label)}
-                    className="rounded-md border border-white/10 bg-[#142b4b] px-0.5 py-1"
+                    className="rounded-md border border-white/10 bg-[var(--ig-142b4b,#142b4b)] px-0.5 py-1"
                   >
                     <p className="text-[8px] font-bold text-slate-300">
                       {label}
@@ -3235,7 +3268,7 @@ const ajusteFoto =
     "welmert de los santos"
       ? {
           background:
-            "linear-gradient(180deg, #fff8d6 0%, #f5d77a 30%, #d49a25 65%, #fff0a6 100%)",
+            "linear-gradient(180deg, var(--ig-fff8d6,#fff8d6) 0%, var(--ig-f5d77a,#f5d77a) 30%, var(--ig-d49a25,#d49a25) 65%, var(--ig-fff0a6,#fff0a6) 100%)",
           WebkitBackgroundClip: "text",
           WebkitTextFillColor: "transparent",
           filter: "drop-shadow(0px 2px 4px rgba(0,0,0,0.9))",
@@ -3259,7 +3292,7 @@ const ajusteFoto =
   }`}
   style={{
     fontFamily: "Arial, Helvetica, sans-serif",
-    background: "linear-gradient(180deg, #fff6c7 0%, #f8d66d 25%, #d49a25 55%, #fff0a6 78%, #a96b12 100%)",
+    background: "linear-gradient(180deg, var(--ig-fff6c7,#fff6c7) 0%, var(--ig-f8d66d,#f8d66d) 25%, var(--ig-d49a25,#d49a25) 55%, var(--ig-fff0a6,#fff0a6) 78%, var(--ig-a96b12,#a96b12) 100%)",
     WebkitBackgroundClip: "text",
     WebkitTextFillColor: "transparent",
     filter: "drop-shadow(0px 2px 3px rgba(0,0,0,0.85))",
@@ -3267,7 +3300,7 @@ const ajusteFoto =
 >
   {candidatosMVP[candidatoMVPIndex]?.nombre ?? "SIN CANDIDATO"}
 </h3>
-    <div className="mx-auto mt-0 mb-1 inline-flex items-center justify-center rounded-full border border-amber-400/60 bg-gradient-to-r from-[#172b4d] via-[#243653] to-[#172b4d] px-5 py-1 shadow-[0_0_12px_rgba(245,158,11,0.18)]">
+    <div className="mx-auto mt-0 mb-1 inline-flex items-center justify-center rounded-full border border-amber-400/60 bg-gradient-to-r from-[var(--ig-172b4d,#172b4d)] via-[var(--ig-243653,#243653)] to-[var(--ig-172b4d,#172b4d)] px-5 py-1 shadow-[0_0_12px_rgb(var(--ig-rgb-f59e0b,245_158_11)_/_0.18)]">
   <p className="text-center text-[11px] font-black uppercase tracking-[0.22em] text-amber-200">
     {candidatosMVP[candidatoMVPIndex]?.equipo ?? nombreLiga}
   </p>
@@ -3291,7 +3324,7 @@ const ajusteFoto =
 
   return (
     <div
-      className={`relative mx-auto mt-0 w-full shrink-0 overflow-hidden rounded-2xl border-2 border-amber-300 bg-[#101d38] shadow-[0_0_25px_rgba(245,158,11,0.35)] ring-1 ring-amber-100/30 ${
+      className={`relative mx-auto mt-0 w-full shrink-0 overflow-hidden rounded-2xl border-2 border-amber-300 bg-[var(--ig-101d38,#101d38)] shadow-[0_0_25px_rgb(var(--ig-rgb-f59e0b,245_158_11)_/_0.35)] ring-1 ring-amber-100/30 ${
   formato === "post" ? "h-[115px]" : "h-[180px]"
 }`}
     >
@@ -3299,7 +3332,7 @@ const ajusteFoto =
   className="absolute inset-0"
   style={{
     backgroundImage: `
-      linear-gradient(rgba(2,6,23,0.08), rgba(2,6,23,0.18)),
+      linear-gradient(rgb(var(--ig-rgb-020617,2 6 23) / 0.08), rgb(var(--ig-rgb-020617,2 6 23) / 0.18)),
       url("/backgrounds/arena-mvp.png")
     `,
     backgroundSize: "cover",
@@ -3332,18 +3365,18 @@ const ajusteFoto =
         </div>
 
       )}
-      <div className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-amber-300/80 shadow-[inset_0_0_25px_rgba(245,158,11,0.35),0_0_18px_rgba(245,158,11,0.25)]" />
+      <div className="pointer-events-none absolute inset-0 rounded-2xl border-2 border-amber-300/80 shadow-[inset_0_0_25px_rgb(var(--ig-rgb-f59e0b,245_158_11)_/_0.35),0_0_18px_rgb(var(--ig-rgb-f59e0b,245_158_11)_/_0.25)]" />
 
-<div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-amber-200 to-transparent shadow-[0_0_12px_rgba(255,215,90,0.9)]" />
+<div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-transparent via-amber-200 to-transparent shadow-[0_0_12px_rgb(var(--ig-rgb-ffd75a,255_215_90)_/_0.9)]" />
 
-<div className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_12px_rgba(239,68,68,0.7)]" />
+<div className="pointer-events-none absolute inset-x-0 bottom-0 h-[3px] bg-gradient-to-r from-transparent via-red-500 to-transparent shadow-[0_0_12px_rgb(var(--ig-rgb-ef4444,239_68_68)_/_0.7)]" />
     </div>
   );
 })()}
 
     {candidatosMVP[candidatoMVPIndex] && (
   <div
-    className={`w-full rounded-xl border border-amber-400/30 bg-[#0b1b36]/95 ${
+    className={`w-full rounded-xl border border-amber-400/30 bg-[var(--ig-0b1b36,#0b1b36)]/95 ${
       formato === "post" ? "px-2 py-1" : "px-3 py-2"
 
     }`}
@@ -3361,9 +3394,9 @@ const ajusteFoto =
 
   <div
     key={String(label)}
-    className="relative overflow-hidden rounded-xl border border-amber-300/70 bg-gradient-to-b from-[#263957]/95 via-[#111d34]/95 to-[#070d19]/95 px-1 py-0 text-center shadow-[0_0_16px_rgba(245,158,11,0.20)]"
+    className="relative overflow-hidden rounded-xl border border-amber-300/70 bg-gradient-to-b from-[var(--ig-263957,#263957)]/95 via-[var(--ig-111d34,#111d34)]/95 to-[var(--ig-070d19,#070d19)]/95 px-1 py-0 text-center shadow-[0_0_16px_rgb(var(--ig-rgb-f59e0b,245_158_11)_/_0.20)]"
   >
-    <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[#fff0a6] to-transparent" />
+    <div className="absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[var(--ig-fff0a6,#fff0a6)] to-transparent" />
 
     <p className="text-[10px] font-black tracking-[0.22em] text-amber-300">
       {label}
@@ -3375,7 +3408,7 @@ const ajusteFoto =
       }`}
       style={{
         background:
-          "linear-gradient(180deg, #fff8d6 0%, #f5d77a 30%, #d49a25 65%, #fff0a6 100%)",
+          "linear-gradient(180deg, var(--ig-fff8d6,#fff8d6) 0%, var(--ig-f5d77a,#f5d77a) 30%, var(--ig-d49a25,#d49a25) 65%, var(--ig-fff0a6,#fff0a6) 100%)",
         WebkitBackgroundClip: "text",
         WebkitTextFillColor: "transparent",
         filter: "drop-shadow(0px 2px 3px rgba(0,0,0,0.9))",
@@ -3387,7 +3420,7 @@ const ajusteFoto =
 ))}
 </div>
 
-<div className="mt-2 rounded-xl border border-amber-400/70 bg-gradient-to-r from-[#172b4d] via-[#263957] to-[#172b4d] px-3 py-2 text-center shadow-[0_0_18px_rgba(245,158,11,0.25)]">
+<div className="mt-2 rounded-xl border border-amber-400/70 bg-gradient-to-r from-[var(--ig-172b4d,#172b4d)] via-[var(--ig-263957,#263957)] to-[var(--ig-172b4d,#172b4d)] px-3 py-2 text-center shadow-[0_0_18px_rgb(var(--ig-rgb-f59e0b,245_158_11)_/_0.25)]">
   <p className="text-[10px] font-black uppercase tracking-[0.25em] text-amber-300">
     PUNTUACIÓN MVP
   </p>
@@ -3398,7 +3431,7 @@ const ajusteFoto =
     }`}
     style={{
       background:
-        "linear-gradient(180deg, #fff8d6 0%, #f5d77a 30%, #d49a25 65%, #fff0a6 100%)",
+        "linear-gradient(180deg, var(--ig-fff8d6,#fff8d6) 0%, var(--ig-f5d77a,#f5d77a) 30%, var(--ig-d49a25,#d49a25) 65%, var(--ig-fff0a6,#fff0a6) 100%)",
       WebkitBackgroundClip: "text",
       WebkitTextFillColor: "transparent",
       filter: "drop-shadow(0px 2px 3px rgba(0,0,0,0.9))",

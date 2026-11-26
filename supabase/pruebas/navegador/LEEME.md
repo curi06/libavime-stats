@@ -21,6 +21,9 @@ Orden (cada script imprime ✅/❌):
 8. `compartir.js` → títulos e imágenes al compartir (SALIDA=<carpeta para capturas>).
 9. `invitacion.py` + `bienvenida.js` → invitación por enlace y creación de contraseña.
 10. `records-main.js` → récords de LIBAVIME (URL=<página>).
+11. `tema-instagram.js` → captura cada diseño de Instagram y descarga la imagen
+    (LIGA=<slug>, SALIDA=<carpeta>). LIBAVIME debe verse con su azul y dorado; otra
+    liga con colores propios, con los suyos.
 
 `clave.py <correo>` pone una contraseña temporal a un usuario de prueba y la imprime.
 Ejemplo: `NODE_PATH=/tmp/e2e/node_modules CORREO=... CLAVE=$(python3 -I supabase/pruebas/navegador/clave.py ...) node supabase/pruebas/navegador/crear.js`

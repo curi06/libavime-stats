@@ -57,7 +57,7 @@ export default function RutaFinal({
         className={`relative mt-0.5 text-center font-black uppercase italic leading-none tracking-tight text-white ${
           post ? "text-[26px]" : "text-[38px]"
         }`}
-        style={{ textShadow: "0 3px 0 #b45309, 0 0 24px rgba(251,191,36,0.45)" }}
+        style={{ textShadow: "0 3px 0 var(--ig-b45309,#b45309), 0 0 24px rgb(var(--ig-rgb-fbbf24,251 191 36) / 0.45)" }}
       >
         Ruta a la Final
       </h2>
@@ -102,8 +102,8 @@ export default function RutaFinal({
       {/* Calendario: panel central destacado */}
       <div className={`relative flex w-full flex-1 flex-col justify-center ${post ? "py-1.5" : "py-3"}`}>
         <div
-          className={`w-full rounded-2xl border-2 border-amber-300/80 bg-[#030712]/85 ${post ? "px-2 pb-2 pt-1.5" : "px-3 pb-3 pt-2.5"}`}
-          style={{ boxShadow: "0 0 28px rgba(251,191,36,0.35), inset 0 0 22px rgba(251,191,36,0.10)" }}
+          className={`w-full rounded-2xl border-2 border-amber-300/80 bg-[var(--ig-030712,#030712)]/85 ${post ? "px-2 pb-2 pt-1.5" : "px-3 pb-3 pt-2.5"}`}
+          style={{ boxShadow: "0 0 28px rgb(var(--ig-rgb-fbbf24,251 191 36) / 0.35), inset 0 0 22px rgb(var(--ig-rgb-fbbf24,251 191 36) / 0.10)" }}
         >
           <div className={`flex items-center justify-center gap-2 ${post ? "mb-1.5" : "mb-3"}`}>
             <span className="h-[2px] flex-1 bg-gradient-to-r from-transparent to-amber-300" />
@@ -124,10 +124,10 @@ export default function RutaFinal({
                   key={juego.id}
                   className={`flex items-stretch overflow-hidden rounded-xl border-2 ${
                     esProximo
-                      ? "border-amber-300 bg-gradient-to-r from-amber-500/35 via-[#0b1730] to-amber-500/35"
-                      : "border-white/20 bg-[#0b1730]"
+                      ? "border-amber-300 bg-gradient-to-r from-amber-500/35 via-[var(--ig-0b1730,#0b1730)] to-amber-500/35"
+                      : "border-white/20 bg-[var(--ig-0b1730,#0b1730)]"
                   }`}
-                  style={esProximo ? { boxShadow: "0 0 20px rgba(251,191,36,0.55)" } : undefined}
+                  style={esProximo ? { boxShadow: "0 0 20px rgb(var(--ig-rgb-fbbf24,251 191 36) / 0.55)" } : undefined}
                 >
                   {/* Fecha */}
                   <div
@@ -180,7 +180,7 @@ export default function RutaFinal({
                               <span className={gano ? "text-white" : "text-slate-400"}>{String(equipo)}</span>
                               <span
                                 className="tabular-nums"
-                                style={{ color: gano ? colorEquipo(String(equipo), equipos) : "#94a3b8" }}
+                                style={{ color: gano ? colorEquipo(String(equipo), equipos) : "var(--ig-94a3b8,#94a3b8)" }}
                               >
                                 {puntos}
                               </span>
