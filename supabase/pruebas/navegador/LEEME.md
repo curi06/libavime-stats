@@ -32,6 +32,8 @@ Orden (cada script imprime ✅/❌):
     Después, devolver el partido a 'Programado' y borrar sus estadísticas.
 15. `boxscore.js` → box score completo (partido 32 con tiros y faltas cargados) y
     uno viejo (31) sin columnas vacías, en computadora y celular.
+16. `jugador-stats.js` → página del jugador (PJ oficial, TC%, partido por partido) y
+    columnas TC/TC%/FPG en estadísticas (con el partido 32 cargado como en 15).
 
 `clave.py <correo>` pone una contraseña temporal a un usuario de prueba y la imprime.
 Ejemplo: `NODE_PATH=/tmp/e2e/node_modules CORREO=... CLAVE=$(python3 -I supabase/pruebas/navegador/clave.py ...) node supabase/pruebas/navegador/crear.js`

@@ -108,6 +108,9 @@ export default function Estadisticas() {
     puntos,
     rebotes,
     asistencias,
+    faltas,
+    tiros_encestados,
+    tiros_fallados,
     estado
   `)
       .eq("temporada_id", temporadaId)
@@ -163,6 +166,9 @@ export default function Estadisticas() {
         puntos: number;
         rebotes: number;
         asistencias: number;
+        faltas: number;
+        encestados: number;
+        intentos: number;
       }
     >();
 
@@ -200,6 +206,9 @@ export default function Estadisticas() {
       puntos: 0,
       rebotes: 0,
       asistencias: 0,
+      faltas: 0,
+      encestados: 0,
+      intentos: 0,
     });
   }
 
@@ -212,6 +221,9 @@ export default function Estadisticas() {
   acumulado.puntos += Number(registro.puntos) || 0;
   acumulado.rebotes += Number(registro.rebotes) || 0;
   acumulado.asistencias += Number(registro.asistencias) || 0;
+  acumulado.faltas += Number(registro.faltas) || 0;
+  acumulado.encestados += Number(registro.tiros_encestados) || 0;
+  acumulado.intentos += (Number(registro.tiros_encestados) || 0) + (Number(registro.tiros_fallados) || 0);
 });
 
     const jugadoresConEstadisticas =
@@ -231,6 +243,12 @@ export default function Estadisticas() {
           asistenciasTotales,
 
           partidosJugados,
+          faltasTotales: acumulado?.faltas ?? 0,
+          encestados: acumulado?.encestados ?? 0,
+          intentos: acumulado?.intentos ?? 0,
+          // % de tiros de campo y faltas por partido (desde la planilla nueva).
+          tcPct: acumulado?.intentos ? Math.round((acumulado.encestados / acumulado.intentos) * 100) : null,
+          fpg: partidosJugados > 0 ? Number(((acumulado?.faltas ?? 0) / partidosJugados).toFixed(1)) : 0,
 
           ppg:
             partidosJugados > 0
@@ -364,6 +382,9 @@ export default function Estadisticas() {
   // Los lideratos se ordenan por TOTALES acumulados, no por promedio.
   // ============================================================
 
+  // Tiros y faltas se registran desde la planilla nueva: columnas solo si hay datos.
+  const hayTiros = jugadores.some((j) => Number(j.intentos) > 0);
+  const hayFaltas = jugadores.some((j) => Number(j.faltasTotales) > 0);
   const jugadoresOrdenados = [...jugadores].sort((a, b) => {
     const puntos = Number(b.puntosTotales ?? 0) - Number(a.puntosTotales ?? 0);
 
@@ -2476,6 +2497,9 @@ export default function Estadisticas() {
                           APG
                         </th>
 
+                        {hayTiros && <th className="p-4 text-center whitespace-nowrap">TC</th>}
+                        {hayTiros && <th className="p-4 text-center whitespace-nowrap">TC%</th>}
+                        {hayFaltas && <th className="p-4 text-center whitespace-nowrap">FPG</th>}
                       </tr>
 
                     </thead>
@@ -2495,7 +2519,7 @@ export default function Estadisticas() {
 
                           const hrefJugador =
                             jugador.slug
-                              ? `/jugadores/${jugador.slug}`
+                              ? ruta(`/jugadores/${jugador.slug}`)
                               : "#";
 
                           return (
@@ -2712,6 +2736,21 @@ export default function Estadisticas() {
 
                               </td>
 
+                              {hayTiros && (
+                                <td className="p-4 text-center font-bold tabular-nums">
+                                  {jugador.encestados}/{jugador.intentos}
+                                </td>
+                              )}
+                              {hayTiros && (
+                                <td className="p-4 text-center font-black text-violet-800">
+                                  {jugador.tcPct == null ? "—" : `${jugador.tcPct}%`}
+                                </td>
+                              )}
+                              {hayFaltas && (
+                                <td className="p-4 text-center font-black text-amber-700">
+                                  {Number(jugador.fpg ?? 0).toFixed(1)}
+                                </td>
+                              )}
                             </tr>
                           );
                         }
@@ -2769,6 +2808,10 @@ export default function Estadisticas() {
                 📊 PPG / RPG / APG:
                 {" "}Promedios por partido
               </span>
+              {hayTiros && <span>•</span>}
+              {hayTiros && <span>🎯 TC: tiros de campo encestados/intentados · TC%: porcentaje</span>}
+              {hayFaltas && <span>•</span>}
+              {hayFaltas && <span>🟨 FPG: faltas por partido</span>}
 
             </div>
 

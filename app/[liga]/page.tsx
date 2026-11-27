@@ -1316,7 +1316,7 @@ const resultadosFinales = resumenesPartidosFinales
 
         {/* MÁXIMO ANOTADOR */}
         <Link
-          href={maximoAnotador?.slug ? `/jugadores/${maximoAnotador.slug}` : "#"}
+          href={maximoAnotador?.slug ? ruta(`/jugadores/${maximoAnotador.slug}`) : "#"}
           className="group rounded-2xl border border-red-100 bg-red-50 p-4 text-center transition hover:-translate-y-1 hover:shadow-lg"
         >
           <div className="rounded-xl bg-red-600 px-2 py-2 text-xs font-black text-white">
@@ -1352,7 +1352,7 @@ const resultadosFinales = resumenesPartidosFinales
 
         {/* MÁXIMO REBOTEADOR */}
         <Link
-          href={maximoReboteador?.slug ? `/jugadores/${maximoReboteador.slug}` : "#"}
+          href={maximoReboteador?.slug ? ruta(`/jugadores/${maximoReboteador.slug}`) : "#"}
           className="group rounded-2xl border border-purple-100 bg-purple-50 p-4 text-center transition hover:-translate-y-1 hover:shadow-lg"
         >
           <div className="rounded-xl bg-purple-600 px-2 py-2 text-xs font-black text-white">
@@ -1388,7 +1388,7 @@ const resultadosFinales = resumenesPartidosFinales
 
         {/* MÁXIMO ASISTIDOR */}
         <Link
-          href={maximoAsistidor?.slug ? `/jugadores/${maximoAsistidor.slug}` : "#"}
+          href={maximoAsistidor?.slug ? ruta(`/jugadores/${maximoAsistidor.slug}`) : "#"}
           className="group rounded-2xl border border-green-100 bg-green-50 p-4 text-center transition hover:-translate-y-1 hover:shadow-lg"
         >
           <div className="rounded-xl bg-green-600 px-2 py-2 text-xs font-black text-white">
@@ -1816,7 +1816,7 @@ const resultadosFinales = resumenesPartidosFinales
                       key={jugador.id}
                       href={
                         jugador.slug
-                          ? `/jugadores/${jugador.slug}`
+                          ? ruta(`/jugadores/${jugador.slug}`)
                           : "#"
                       }
                       className="block"
