@@ -457,6 +457,19 @@ export default function Estadisticas() {
     );
   });
 
+  // Líderes en tiros de campo: % con un mínimo de intentos para que nadie
+  // lidere con 1 de 1 (el mayor entre 5 y el 20 % de quien más intentó).
+  const maxIntentos = Math.max(0, ...jugadores.map((j) => Number(j.intentos) || 0));
+  const minimoIntentos = Math.max(5, Math.ceil(maxIntentos * 0.2));
+  const rankingTiros = jugadores
+    .filter((j) => (Number(j.intentos) || 0) >= minimoIntentos)
+    .sort(
+      (a, b) =>
+        Number(b.encestados) / Number(b.intentos) - Number(a.encestados) / Number(a.intentos) ||
+        Number(b.encestados) - Number(a.encestados) ||
+        String(a.nombre ?? "").localeCompare(String(b.nombre ?? ""))
+    );
+
   const rankingAsistencias = [...jugadores].sort((a, b) => {
     const diferencia =
       Number(b.asistenciasTotales ?? 0) -
@@ -650,7 +663,7 @@ export default function Estadisticas() {
 
       const crearPaginaRanking = (
         lista: any[],
-        campo: "puntosTotales" | "rebotesTotales" | "asistenciasTotales",
+        campo: "puntosTotales" | "rebotesTotales" | "asistenciasTotales" | "tiros",
         titulo: string,
         subtitulo: string,
         inicio: number,
@@ -663,7 +676,9 @@ export default function Estadisticas() {
           String(jugador.nombre ?? ""),
           String(jugador.equipo ?? "—"),
           String(jugador.partidosJugados ?? 0),
-          Number(jugador[campo] ?? 0),
+          campo === "tiros"
+            ? `${jugador.tcPct ?? 0}%  (${jugador.encestados}/${jugador.intentos})`
+            : Number(jugador[campo] ?? 0),
         ]);
 
         dibujarEncabezadoLideratos(
@@ -685,6 +700,8 @@ export default function Estadisticas() {
                 ? "PUNTOS TOTALES"
                 : campo === "rebotesTotales"
                 ? "REBOTES TOTALES"
+                : campo === "tiros"
+                ? "% TIROS DE CAMPO (TC)"
                 : "ASISTENCIAS TOTALES",
             ],
           ],
@@ -769,36 +786,42 @@ export default function Estadisticas() {
         },
       ];
 
-      rankings.forEach((ranking, rankingIndex) => {
-        const totalPaginasRanking = 2;
+      // Tiros de campo solo cuando la liga ya los anota con la planilla nueva.
+      const rankingsPDF: {
+        lista: any[];
+        campo: "puntosTotales" | "rebotesTotales" | "asistenciasTotales" | "tiros";
+        titulo: string;
+        subtitulo: string;
+      }[] = [
+        ...rankings,
+        ...(rankingTiros.length > 0
+          ? [{
+              lista: rankingTiros,
+              campo: "tiros" as const,
+              titulo: "LÍDERES EN TIROS DE CAMPO",
+              subtitulo: `Porcentaje de tiros de campo · Mínimo ${minimoIntentos} intentos`,
+            }]
+          : []),
+      ];
 
-        if (rankingIndex > 0) {
-          doc.addPage();
+      // 13 jugadores por página (lo que cabe con filas grandes y legibles);
+      // cada página lleva su encabezado y las páginas dependen de cuántos hay.
+      const POR_PAGINA = 13;
+      rankingsPDF.forEach((ranking, rankingIndex) => {
+        const totalPaginasRanking = Math.max(1, Math.ceil(ranking.lista.length / POR_PAGINA));
+        for (let pagina = 0; pagina < totalPaginasRanking; pagina++) {
+          if (rankingIndex > 0 || pagina > 0) doc.addPage();
+          crearPaginaRanking(
+            ranking.lista,
+            ranking.campo,
+            ranking.titulo,
+            ranking.subtitulo,
+            pagina * POR_PAGINA,
+            (pagina + 1) * POR_PAGINA,
+            pagina + 1,
+            totalPaginasRanking
+          );
         }
-
-        crearPaginaRanking(
-          ranking.lista,
-          ranking.campo,
-          ranking.titulo,
-          ranking.subtitulo,
-          0,
-          22,
-          1,
-          totalPaginasRanking
-        );
-
-        doc.addPage();
-
-        crearPaginaRanking(
-          ranking.lista,
-          ranking.campo,
-          ranking.titulo,
-          ranking.subtitulo,
-          22,
-          44,
-          2,
-          totalPaginasRanking
-        );
       });
 
       const totalPaginas = doc.getNumberOfPages();
@@ -1327,6 +1350,8 @@ export default function Estadisticas() {
           "RPG",
           "AST",
           "APG",
+          ...(hayTiros ? ["TC", "TC%"] : []),
+          ...(hayFaltas ? ["FPG"] : []),
         ],
       ];
 
@@ -1358,6 +1383,13 @@ export default function Estadisticas() {
           Number(
             jugador.apg ?? 0
           ).toFixed(1),
+          ...(hayTiros
+            ? [
+                Number(jugador.intentos) > 0 ? `${jugador.encestados}/${jugador.intentos}` : "—",
+                jugador.tcPct == null ? "—" : `${jugador.tcPct}%`,
+              ]
+            : []),
+          ...(hayFaltas ? [Number(jugador.fpg ?? 0).toFixed(1)] : []),
         ]);
 
       const estiloTabla = (
@@ -1419,46 +1451,21 @@ export default function Estadisticas() {
             252,
           ],
         },
-        columnStyles: {
-          0: {
-            halign: "center" as const,
-            cellWidth: 14,
-          },
-          1: {
-            cellWidth: 68,
-          },
-          2: {
-            cellWidth: 50,
-          },
-          3: {
-            halign: "center" as const,
-            cellWidth: 20,
-          },
-          4: {
-            halign: "center" as const,
-            cellWidth: 20,
-          },
-          5: {
-            halign: "center" as const,
-            cellWidth: 20,
-          },
-          6: {
-            halign: "center" as const,
-            cellWidth: 20,
-          },
-          7: {
-            halign: "center" as const,
-            cellWidth: 20,
-          },
-          8: {
-            halign: "center" as const,
-            cellWidth: 20,
-          },
-          9: {
-            halign: "center" as const,
-            cellWidth: 20,
-          },
-        },
+        // Sin columnas nuevas: los mismos anchos de siempre. Con tiros/faltas
+        // se reparten los 273 mm entre todas las columnas.
+        columnStyles: (() => {
+          const extras = (hayTiros ? 2 : 0) + (hayFaltas ? 1 : 0);
+          const fijas = extras ? [12, 56, 40] : [14, 68, 50];
+          const numericas = 7 + extras;
+          const ancho = extras ? (273 - fijas.reduce((s, v) => s + v, 0)) / numericas : 20;
+          const estilos: Record<number, { halign?: "center"; cellWidth: number }> = {
+            0: { halign: "center", cellWidth: fijas[0] },
+            1: { cellWidth: fijas[1] },
+            2: { cellWidth: fijas[2] },
+          };
+          for (let c = 3; c < 3 + numericas; c++) estilos[c] = { halign: "center", cellWidth: ancho };
+          return estilos;
+        })(),
         didParseCell: (
           data: any
         ) => {
@@ -1544,71 +1551,21 @@ export default function Estadisticas() {
         },
       });
 
-      // Dividimos los 44 jugadores en 3 páginas para una lectura
-      // más profesional y uniforme. El orden del ranking se conserva.
-      const primeraPagina =
-        jugadoresExportacion.slice(0, 15);
-
-      const segundaPagina =
-        jugadoresExportacion.slice(15, 30);
-
-      const terceraPagina =
-        jugadoresExportacion.slice(30);
-
-      // =========================
-      // PÁGINA 1
-      // =========================
-      // Incluye encabezado oficial, logo LIBAVIME, resumen y posiciones 1–15.
+      // 15 jugadores en la primera página (lleva el resumen) y 18 en las
+      // siguientes; las páginas dependen de cuántos jugadores hay.
       dibujarEncabezado(
         `TORNEO ${temporada} · ${nombreLiga} · RANKING OFICIAL`
       );
-
       dibujarResumen();
-
-      autoTable(
-        doc,
-        estiloTabla(
-          72,
-          primeraPagina
-        ) as any
-      );
-
-      // =========================
-      // PÁGINA 2
-      // =========================
-      // El mismo encabezado se dibuja de nuevo para que el logo de LIBAVIME
-      // aparezca también en esta página, manteniendo el orden 16–30.
-      doc.addPage();
-
-      dibujarEncabezado(
-        `TORNEO ${temporada} · ${nombreLiga} · CONTINUACIÓN · POSICIONES 16–30`
-      );
-
-      autoTable(
-        doc,
-        estiloTabla(
-          45,
-          segundaPagina
-        ) as any
-      );
-
-      // =========================
-      // PÁGINA 3
-      // =========================
-      // Mismo encabezado y logo LIBAVIME. Continúa el ranking 31–44.
-      doc.addPage();
-
-      dibujarEncabezado(
-        `TORNEO ${temporada} · ${nombreLiga} · CONTINUACIÓN · POSICIONES 31–44`
-      );
-
-      autoTable(
-        doc,
-        estiloTabla(
-          45,
-          terceraPagina
-        ) as any
-      );
+      autoTable(doc, estiloTabla(72, jugadoresExportacion.slice(0, 15)) as any);
+      for (let inicio = 15; inicio < jugadoresExportacion.length; inicio += 18) {
+        const fin = Math.min(inicio + 18, jugadoresExportacion.length);
+        doc.addPage();
+        dibujarEncabezado(
+          `TORNEO ${temporada} · ${nombreLiga} · CONTINUACIÓN · POSICIONES ${inicio + 1}–${fin}`
+        );
+        autoTable(doc, estiloTabla(45, jugadoresExportacion.slice(inicio, fin)) as any);
+      }
 
       // Numeración y pie de página en las tres páginas.
       const totalPaginas =
@@ -2750,7 +2707,7 @@ export default function Estadisticas() {
 
                               {hayTiros && (
                                 <td className="p-4 text-center font-bold tabular-nums">
-                                  {jugador.encestados}/{jugador.intentos}
+                                  {Number(jugador.intentos) > 0 ? `${jugador.encestados}/${jugador.intentos}` : "—"}
                                 </td>
                               )}
                               {hayTiros && (

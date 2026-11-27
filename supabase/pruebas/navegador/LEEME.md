@@ -35,6 +35,7 @@ Orden (cada script imprime ✅/❌):
 16. `jugador-stats.js` → página del jugador (PJ oficial, TC%, partido por partido) y
     columnas TC/TC%/FPG en estadísticas (con el partido 32 cargado como en 15).
 17. `equipo-stats.js` → temporada del equipo y box score del partido (EQUIPO=<slug>).
+19. `pdfs.js` → descarga los 4 PDF de Estadísticas (Finales y Serie Regular) en SALIDA.
 18. `faltas.js` → faltas por partido promediadas solo sobre partidos anotados (SLUG=<jugador>).
 
 `clave.py <correo>` pone una contraseña temporal a un usuario de prueba y la imprime.
