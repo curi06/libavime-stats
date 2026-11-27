@@ -132,6 +132,11 @@ export default function RegistroPage() {
                 Gratis durante el lanzamiento ·{" "}
                 <Link href="/quinteto" className="font-bold text-orange-600 underline">¿Qué incluye?</Link>
               </p>
+              <p className="text-center text-xs text-slate-500">
+                Al enviar la solicitud aceptas los{" "}
+                <Link href="/terminos" className="underline">Términos de uso</Link> y la{" "}
+                <Link href="/privacidad" className="underline">Política de privacidad</Link>.
+              </p>
             </form>
           )}
         </div>

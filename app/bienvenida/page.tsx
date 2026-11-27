@@ -100,6 +100,10 @@ export default function BienvenidaPage() {
             />
             {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
             <button className="w-full rounded-xl bg-blue-950 py-3 font-black text-white">Guardar contraseña</button>
+            <p className="text-center text-xs text-slate-500">
+              Al crear tu contraseña aceptas los <a href="/terminos" className="underline">Términos de uso</a> y la{" "}
+              <a href="/privacidad" className="underline">Política de privacidad</a>.
+            </p>
           </form>
         )}
 

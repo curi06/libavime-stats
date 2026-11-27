@@ -186,7 +186,9 @@ export default function Presentacion() {
       <footer className="border-t border-white/10 px-4 py-8 text-center text-sm text-slate-400">
         © {new Date().getFullYear()} Quinteto Pro · <Link href="/ligas" className="underline">Ligas</Link> ·{" "}
         <Link href="/registro" className="underline">Solicitar cuenta</Link> ·{" "}
-        <Link href="/login" className="underline">Iniciar sesión</Link>
+        <Link href="/login" className="underline">Iniciar sesión</Link> ·{" "}
+        <Link href="/terminos" className="underline">Términos</Link> ·{" "}
+        <Link href="/privacidad" className="underline">Privacidad</Link>
       </footer>
     </main>
   );
