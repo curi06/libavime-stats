@@ -18,6 +18,62 @@ export const LIGA_PRINCIPAL =
  */
 export const LIGA_HISTORICA = "libavime";
 
+// ---------------------------------------------------------------------
+// Color de cada equipo
+// ---------------------------------------------------------------------
+const NOMBRES_DE_COLOR: Record<string, string> = {
+  azul: "#2563eb", "azul marino": "#1e3a8a", celeste: "#0ea5e9", "azul claro": "#0ea5e9",
+  rojo: "#dc2626", vino: "#7f1d1d", verde: "#16a34a", "verde claro": "#22c55e",
+  morado: "#7c3aed", violeta: "#7c3aed", purpura: "#7c3aed", lila: "#a78bfa",
+  amarillo: "#facc15", dorado: "#ca8a04", oro: "#ca8a04", naranja: "#ea580c", anaranjado: "#ea580c",
+  negro: "#111827", gris: "#6b7280", plateado: "#9ca3af", blanco: "#e5e7eb",
+  rosado: "#db2777", rosa: "#db2777", fucsia: "#c026d3", turquesa: "#0d9488", marron: "#78350f", cafe: "#78350f",
+};
+/** Paleta para equipos sin color: así nunca salen todos iguales. */
+const PALETA_EQUIPOS = ["#2563eb", "#dc2626", "#16a34a", "#7c3aed", "#ea580c", "#0891b2", "#ca8a04", "#db2777", "#4f46e5", "#0d9488"];
+
+const esHex = (v: string | null | undefined): v is string => !!v && /^#[0-9a-f]{6}$/i.test(v.trim());
+
+/**
+ * Color (hex) de un equipo: el elegido en el panel; si escribieron un nombre
+ * ("Azul") se traduce; si no hay ninguno, uno fijo de la paleta según el nombre.
+ */
+export function colorDeEquipo(equipo: { nombre: string; color?: string | null; color_principal?: string | null }) {
+  if (esHex(equipo.color)) return equipo.color!.trim().toLowerCase();
+  if (esHex(equipo.color_principal)) return equipo.color_principal!.trim().toLowerCase();
+  const nombreColor = (equipo.color_principal ?? equipo.color ?? "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  if (NOMBRES_DE_COLOR[nombreColor]) return NOMBRES_DE_COLOR[nombreColor];
+  let h = 0;
+  for (const c of equipo.nombre) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return PALETA_EQUIPOS[h % PALETA_EQUIPOS.length];
+}
+
+function mezclar(hex: string, con: string, cuanto: number) {
+  const a = hex.slice(1).match(/../g)!.map((x) => parseInt(x, 16));
+  const b = con.slice(1).match(/../g)!.map((x) => parseInt(x, 16));
+  return "#" + a.map((v, i) => Math.round(v + (b[i] - v) * cuanto).toString(16).padStart(2, "0")).join("");
+}
+
+/** ¿Es un color claro (texto oscuro encima)? */
+export function colorClaro(hex: string) {
+  const [r, g, b] = hex.slice(1).match(/../g)!.map((x) => parseInt(x, 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45;
+}
+
+/** Estilos en línea a partir del color del equipo (para ligas nuevas). */
+export function estiloDeEquipo(hex: string) {
+  const claro = colorClaro(hex);
+  return {
+    color: hex,
+    oscuro: mezclar(hex, "#000000", 0.55),
+    suave: mezclar(hex, "#ffffff", 0.85),
+    borde: mezclar(hex, "#ffffff", 0.35),
+    texto: claro ? "#0f172a" : "#ffffff",
+    degradado: `linear-gradient(135deg, ${mezclar(hex, "#ffffff", 0.1)}, ${hex} 45%, ${mezclar(hex, "#000000", 0.55)})`,
+  };
+}
+
 /** Quién aparece como autor en pies de página y diseños: Emmi en LIBAVIME, la plataforma en las demás. */
 export function autorLiga(slug: string) {
   return slug === LIGA_HISTORICA ? "Emmi De La Cruz" : "Quinteto Pro";

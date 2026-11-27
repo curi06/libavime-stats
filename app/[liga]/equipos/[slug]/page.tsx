@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
-import { autorLiga, LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe } from "@/lib/liga";
+import { autorLiga, colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA, LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe } from "@/lib/liga";
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
@@ -86,19 +86,18 @@ function normalizarEquipo(
     .toLowerCase();
 }
 
-function obtenerEstilo(nombreEquipo: string, color?: string | null) {
-  // Estilos propios de LIBAVIME; los equipos de otras ligas usan un
-  // fondo neutro con el color registrado para el equipo.
-  const acento = color?.trim() || "#3B82F6";
-  return (
-    ESTILOS[nombreEquipo] ?? {
-      fondo: "from-slate-700 via-slate-800 to-slate-950",
-      fondoClaro: "#F1F5F9",
-      texto: "#FFFFFF",
-      acento,
-      borde: acento,
-    }
-  );
+function obtenerEstilo(nombreEquipo: string, equipo: EquipoLiga | undefined, historica: boolean) {
+  // LIBAVIME conserva sus estilos; los equipos de las demás ligas usan su color.
+  if (historica && ESTILOS[nombreEquipo]) return { ...ESTILOS[nombreEquipo], degradado: null as string | null };
+  const e = estiloDeEquipo(colorDeEquipo(equipo ?? { nombre: nombreEquipo }));
+  return {
+    fondo: "",
+    fondoClaro: e.suave,
+    texto: e.texto === "#ffffff" ? "#FFFFFF" : "#111827",
+    acento: e.oscuro,
+    borde: e.color,
+    degradado: e.degradado as string | null,
+  };
 }
 
 function obtenerFoto(
@@ -203,7 +202,8 @@ export default async function EquipoPage({
 
   const estilo = obtenerEstilo(
     nombreEquipo,
-    equipos.find((e) => e.slug === slug)?.color
+    equipos.find((e) => e.slug === slug),
+    liga.slug === LIGA_HISTORICA
   );
 
   /* =========================================
@@ -674,6 +674,7 @@ export default async function EquipoPage({
               ? "text-slate-900"
               : "text-white"}
           `}
+          style={estilo.degradado ? { backgroundImage: estilo.degradado } : undefined}
         >
           {/* MARCA DE AGUA */}
 

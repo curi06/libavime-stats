@@ -1,6 +1,6 @@
 "use client";
 
-import { autorLiga } from "@/lib/liga";
+import { autorLiga, colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA } from "@/lib/liga";
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
@@ -1719,11 +1719,18 @@ export default function Estadisticas() {
           texto: "#0f172a", textoSuave: "#1e293b",
         },
       };
-      const estilo = equipoEstilos[equipo.nombre] ?? {
-        inicio: "#0f172a", medio: "#1e293b", final: "#334155",
-        borde: "#94a3b8", brillo: "rgba(148,163,184,0.18)",
-        texto: "#ffffff", textoSuave: "#e2e8f0",
-      };
+      // LIBAVIME conserva sus estilos; las demás ligas usan el color de cada equipo.
+      const propioCanvas =
+        liga.slug === LIGA_HISTORICA && equipoEstilos[equipo.nombre]
+          ? null
+          : estiloDeEquipo(colorDeEquipo(equipos.find((e) => e.nombre === equipo.nombre) ?? { nombre: equipo.nombre }));
+      const estilo = propioCanvas
+        ? {
+            inicio: propioCanvas.oscuro, medio: propioCanvas.color, final: propioCanvas.borde,
+            borde: propioCanvas.borde, brillo: "rgba(255,255,255,0.18)",
+            texto: propioCanvas.texto, textoSuave: propioCanvas.texto === "#ffffff" ? "rgba(255,255,255,0.85)" : "#1e293b",
+          }
+        : equipoEstilos[equipo.nombre];
       const primero = indice === 0;
 
       const redondear = (
@@ -1968,7 +1975,7 @@ export default function Estadisticas() {
       ficha.moveTo(58, 1190);
       ficha.lineTo(842, 1190);
       ficha.lineWidth = 2;
-      ficha.strokeStyle = equipo.nombre === "Espartanos" ? "rgba(15,23,42,0.28)" : "rgba(255,255,255,0.38)";
+      ficha.strokeStyle = estilo.texto !== "#ffffff" ? "rgba(15,23,42,0.28)" : "rgba(255,255,255,0.38)";
       ficha.stroke();
       ficha.textAlign = "center";
       ficha.fillStyle = estilo.textoSuave;
@@ -2173,12 +2180,17 @@ export default function Estadisticas() {
                           textoSuave: "text-slate-800",
                         },
                       };
-                      const color = colores[equipo.nombre] ?? {
-                        fondo: "from-slate-950 via-slate-800 to-slate-600",
-                        borde: "border-slate-400",
-                        brillo: "bg-slate-300/25",
-                        texto: "text-white",
-                        textoSuave: "text-slate-100",
+                      const propio =
+                        liga.slug === LIGA_HISTORICA && colores[equipo.nombre]
+                          ? null
+                          : estiloDeEquipo(colorDeEquipo(equipos.find((e) => e.nombre === equipo.nombre) ?? { nombre: equipo.nombre }));
+                      const textoOscuro = propio ? propio.texto !== "#ffffff" : equipo.nombre === "Espartanos";
+                      const color = (!propio && colores[equipo.nombre]) || {
+                        fondo: "",
+                        borde: "",
+                        brillo: "bg-white/20",
+                        texto: textoOscuro ? "text-slate-950" : "text-white",
+                        textoSuave: textoOscuro ? "text-slate-800" : "text-white/85",
                       };
 
                       return (
@@ -2221,6 +2233,7 @@ export default function Estadisticas() {
                                       tarjetasDestacadosRef.current[tarjetaId] = nodo;
                                     }}
                                     className={`relative isolate overflow-hidden rounded-[2rem] border-2 ${color.borde} bg-gradient-to-br ${color.fondo} px-6 py-7 shadow-2xl`}
+                                    style={propio ? { backgroundImage: propio.degradado, borderColor: propio.borde } : undefined}
                                   >
                                     <div className={`pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full ${color.brillo} blur-3xl`} />
                                     <div className={`pointer-events-none absolute -bottom-16 -left-12 h-52 w-52 rounded-full ${color.brillo} blur-3xl`} />
@@ -2293,7 +2306,7 @@ export default function Estadisticas() {
                                         ))}
                                       </div>
 
-                                      <div className={`mt-7 border-t pt-4 text-center ${equipo.nombre === "Espartanos" ? "border-black/20" : "border-white/30"}`}>
+                                      <div className={`mt-7 border-t pt-4 text-center ${textoOscuro ? "border-black/20" : "border-white/30"}`}>
                                         <p className={`text-[10px] font-black uppercase tracking-[0.25em] ${color.textoSuave}`}>
                                           {liga.nombre.toUpperCase()}
                                         </p>

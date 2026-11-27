@@ -51,7 +51,7 @@ export default function PortadaFinales({
   const fechaProximo = inicioProximo ? partesFecha(inicioProximo) : null;
 
   const etiquetaEstado = campeon
-    ? `🏆 ${campeon.toUpperCase()} CAMPEÓN 2026`
+    ? `🏆 ${campeon.toUpperCase()} CAMPEÓN ${temporada}`
     : proximo
       ? `JUEGO ${proximo.numero}${serie.decisivo ? " · DECISIVO" : ""}`
       : "SERIE FINAL";

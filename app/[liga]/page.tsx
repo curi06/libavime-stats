@@ -1,6 +1,6 @@
 "use client";
 
-import { autorLiga } from "@/lib/liga";
+import { autorLiga, colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA } from "@/lib/liga";
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -1245,7 +1245,9 @@ const resultadosFinales = resumenesPartidosFinales
   },
 
 };
-    const estilo = estilos[equipo.nombre] ?? {
+    // LIBAVIME conserva sus estilos; los equipos de las demás ligas usan su color.
+    const propio = liga.slug === LIGA_HISTORICA && estilos[equipo.nombre] ? null : estiloDeEquipo(colorDeEquipo(equipos.find((e) => e.nombre === equipo.nombre) ?? { nombre: equipo.nombre }));
+    const estilo = (!propio && estilos[equipo.nombre]) || {
       fondo: "from-slate-600 via-slate-700 to-slate-900",
       texto: "text-white",
     };
@@ -1255,6 +1257,7 @@ const resultadosFinales = resumenesPartidosFinales
         key={equipo.nombre}
         href={ruta(`/equipos/${equipo.slug}`)}
         className={`bg-gradient-to-br ${estilo.fondo} rounded-3xl shadow-xl text-center p-5 md:p-6 transition hover:scale-[1.03]`}
+        style={propio ? { backgroundImage: propio.degradado } : undefined}
       >
         <div className="flex h-28 items-center justify-center md:h-36">
           <Image
@@ -1266,11 +1269,11 @@ const resultadosFinales = resumenesPartidosFinales
           />
         </div>
 
-        <h3 className={`mt-4 text-xl font-black md:text-2xl ${estilo.texto}`}>
+        <h3 className={`mt-4 text-xl font-black md:text-2xl ${estilo.texto}`} style={propio ? { color: propio.texto } : undefined}>
           {equipo.nombre}
         </h3>
 
-        <p className={`mt-2 font-bold ${estilo.texto}`}>
+        <p className={`mt-2 font-bold ${estilo.texto}`} style={propio ? { color: propio.texto } : undefined}>
           Récord {equipo.ganados}-{equipo.perdidos}
         </p>
       </Link>
@@ -1643,8 +1646,18 @@ const resultadosFinales = resumenesPartidosFinales
           },
         };
 
+        const propio = liga.slug === LIGA_HISTORICA && colores[equipo.nombre] ? null : estiloDeEquipo(colorDeEquipo(equipos.find((e) => e.nombre === equipo.nombre) ?? { nombre: equipo.nombre }));
+        const textoClaro = propio?.texto === "#ffffff";
+        // Texto oscuro sobre equipos de color claro (como Espartanos en LIBAVIME).
+        const textoOscuro = propio ? !textoClaro : equipo.nombre === "Espartanos";
         const color =
-          colores[equipo.nombre] ?? colores.Gladiadores;
+          (!propio && colores[equipo.nombre]) || {
+            fondo: "",
+            borde: "",
+            brillo: "bg-white/15",
+            texto: textoClaro ? "text-white" : "text-slate-950",
+            textoSuave: textoClaro ? "text-white/80" : "text-slate-800",
+          };
 
         return (
           <div
@@ -1659,6 +1672,7 @@ const resultadosFinales = resumenesPartidosFinales
               hover:-translate-y-2
               hover:shadow-2xl
             `}
+            style={propio ? { backgroundImage: propio.degradado, borderColor: propio.borde } : undefined}
           >
 
             {/* BRILLOS DECORATIVOS */}
@@ -1785,7 +1799,7 @@ const resultadosFinales = resumenesPartidosFinales
       mt-5
       border-t
       ${
-        equipo.nombre === "Espartanos"
+        textoOscuro
           ? "border-black/10"
           : "border-white/20"
       }
@@ -1829,7 +1843,7 @@ const resultadosFinales = resumenesPartidosFinales
                           rounded-2xl
                           border
                           ${
-                            equipo.nombre === "Espartanos"
+                            textoOscuro
                               ? "border-black/10 bg-black/10"
                               : "border-white/20 bg-black/20"
                           }
@@ -1942,7 +1956,7 @@ const resultadosFinales = resumenesPartidosFinales
       tracking-wider
       shadow-md
       ${
-        equipo.nombre === "Espartanos"
+        textoOscuro
           ? "bg-yellow-300 text-yellow-950"
           : "bg-yellow-400 text-slate-950"
       }
@@ -1965,7 +1979,7 @@ const resultadosFinales = resumenesPartidosFinales
         items-center
         justify-center
         ${
-          equipo.nombre === "Espartanos"
+          textoOscuro
             ? "bg-white/70"
             : "bg-white/15"
         }
@@ -1977,7 +1991,7 @@ const resultadosFinales = resumenesPartidosFinales
           font-black
           tracking-wide
           ${
-            equipo.nombre === "Espartanos"
+            textoOscuro
               ? "text-blue-700"
               : "text-blue-200"
           }
@@ -1994,7 +2008,7 @@ const resultadosFinales = resumenesPartidosFinales
           leading-none
           whitespace-nowrap
           ${
-            equipo.nombre === "Espartanos"
+            textoOscuro
               ? "text-blue-950"
               : "text-white"
           }
@@ -2015,7 +2029,7 @@ const resultadosFinales = resumenesPartidosFinales
         items-center
         justify-center
         ${
-          equipo.nombre === "Espartanos"
+          textoOscuro
             ? "bg-white/70"
             : "bg-white/15"
         }
@@ -2027,7 +2041,7 @@ const resultadosFinales = resumenesPartidosFinales
           font-black
           tracking-wide
           ${
-            equipo.nombre === "Espartanos"
+            textoOscuro
               ? "text-green-700"
               : "text-green-200"
           }
@@ -2044,7 +2058,7 @@ const resultadosFinales = resumenesPartidosFinales
           leading-none
           whitespace-nowrap
           ${
-            equipo.nombre === "Espartanos"
+            textoOscuro
               ? "text-green-950"
               : "text-white"
           }
@@ -2065,7 +2079,7 @@ const resultadosFinales = resumenesPartidosFinales
         items-center
         justify-center
         ${
-          equipo.nombre === "Espartanos"
+          textoOscuro
             ? "bg-white/70"
             : "bg-white/15"
         }
@@ -2077,7 +2091,7 @@ const resultadosFinales = resumenesPartidosFinales
           font-black
           tracking-wide
           ${
-            equipo.nombre === "Espartanos"
+            textoOscuro
               ? "text-orange-700"
               : "text-orange-200"
           }
@@ -2094,7 +2108,7 @@ const resultadosFinales = resumenesPartidosFinales
           leading-none
           whitespace-nowrap
           ${
-            equipo.nombre === "Espartanos"
+            textoOscuro
               ? "text-orange-950"
               : "text-white"
           }

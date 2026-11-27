@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { LIGA_HISTORICA } from "@/lib/liga";
 
 type Diseno = {
   id: string;
@@ -40,29 +41,19 @@ const [publicandoBorrador, setPublicandoBorrador] = useState<string | null>(null
     let activo = true;
 
     async function verificarAdministrador() {
-      const {
-        data: { user },
-        error,
-      } = await supabase.auth.getUser();
-
-      const correoAdministrador =
-        process.env.NEXT_PUBLIC_LIBAVIME_ADMIN_EMAIL
-          ?.trim()
-          .toLowerCase();
-
-      if (activo) {
-        setEsAdministrador(
-          !error &&
-            !!user?.email &&
-            !!correoAdministrador &&
-            user.email.trim().toLowerCase() === correoAdministrador
-        );
-
-
-
-      }
+      // Administra la galería quien es Administrador de ESTA liga. En
+      // LIBAVIME se conserva además el correo de su administradora.
+      const [{ data: rol }, { data: { user } }] = await Promise.all([
+        supabase.rpc("mi_rol_en_liga", { p_liga: liga.id }),
+        supabase.auth.getUser(),
+      ]);
+      const correoAdministrador = process.env.NEXT_PUBLIC_LIBAVIME_ADMIN_EMAIL?.trim().toLowerCase();
+      const esCorreoHistorico =
+        liga.slug === LIGA_HISTORICA &&
+        !!correoAdministrador &&
+        user?.email?.trim().toLowerCase() === correoAdministrador;
+      if (activo) setEsAdministrador(rol === "Administrador" || esCorreoHistorico);
     }
-
     verificarAdministrador();
 
     return () => {

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/app/components/Navbar";
 import { useLiga } from "@/app/components/LigaContext";
+import { colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA } from "@/lib/liga";
 
 type EquipoPosicion = {
   nombre: string;
@@ -274,8 +275,13 @@ export default function Equipos() {
 
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
           {equiposOrdenados.map((equipo) => {
+            // LIBAVIME conserva sus estilos; las demás ligas usan el color de cada equipo.
+            const propio =
+              liga.slug === LIGA_HISTORICA && ESTILOS_EQUIPOS[equipo.nombre]
+                ? null
+                : estiloDeEquipo(colorDeEquipo(equipos.find((e) => e.nombre === equipo.nombre) ?? { nombre: equipo.nombre }));
             const estilo =
-              ESTILOS_EQUIPOS[equipo.nombre] ?? {
+              (!propio && ESTILOS_EQUIPOS[equipo.nombre]) || {
                 fondo: "from-slate-700 via-slate-800 to-slate-950",
                 texto: "text-white",
                 borde: "border-slate-400",
@@ -300,6 +306,7 @@ export default function Equipos() {
                   duration-300
                   hover:-translate-y-2
                 `}
+                style={propio ? { backgroundImage: propio.degradado, borderColor: propio.borde, color: propio.texto } : undefined}
               >
                 <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
 
@@ -329,8 +336,9 @@ export default function Equipos() {
                     px-6
                     pb-7
                     text-center
-                    ${estilo.texto}
+                    ${propio ? "" : estilo.texto}
                   `}
+                  style={propio ? { color: propio.texto } : undefined}
                 >
                   <h2 className="text-2xl md:text-3xl font-black">
                     {equipo.nombre}

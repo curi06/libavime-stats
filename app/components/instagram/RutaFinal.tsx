@@ -19,10 +19,12 @@ export default function RutaFinal({
   serie,
   formato,
   equipos,
+  temporada = "",
 }: {
   serie: SerieFinal | null;
   formato: Formato;
   equipos?: { nombre: string; logo?: string | null; color?: string | null }[];
+  temporada?: string;
 }) {
   const post = formato === "post";
 
@@ -218,7 +220,7 @@ export default function RutaFinal({
           } ${post ? "px-3 py-1 text-[9px]" : "px-4 py-2 text-[13px]"}`}
         >
           {campeon
-            ? `🏆 ${campeon} campeón 2026`
+            ? `🏆 ${campeon} campeón ${temporada}`.trim()
             : serie.decisivo
               ? `Todo se decide en el Juego ${proximo?.numero ?? ""}`
               : "¡No te lo pierdas!"}

@@ -38,6 +38,9 @@ Orden (cada script imprime ✅/❌):
 20. `planilla-sin-internet.js` → corta la señal a mitad del partido, comprueba la
     cola, que no deje finalizar, la subida al volver y la recuperación al reabrir
     (PARTIDO=<id sin datos>, SQL=<script que ejecuta SQL en pruebas>).
+21. `recorrido.js` → recorre TODAS las páginas de una liga que no es LIBAVIME (LIGA=liga-nueva
+    tras `supabase/pruebas/sembrar-liga-nueva.sql`) buscando enlaces fuera de la liga,
+    textos de LIBAVIME, imágenes rotas, errores y desbordes en celular.
 19. `pdfs.js` → descarga los 4 PDF de Estadísticas (Finales y Serie Regular) en SALIDA.
 18. `faltas.js` → faltas por partido promediadas solo sobre partidos anotados (SLUG=<jugador>).
 

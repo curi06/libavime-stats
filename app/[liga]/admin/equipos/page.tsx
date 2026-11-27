@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { colorDeEquipo } from "@/lib/liga";
 
 export default function AdminEquipos() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
@@ -87,7 +88,9 @@ async function subirLogo(
           nombre,
           slug,
           logo,
-          color_principal: colorPrincipal,
+          // "color" es el que usan las páginas; color_principal queda igual por compatibilidad.
+          color: colorPrincipal || colorDeEquipo({ nombre }),
+          color_principal: colorPrincipal || colorDeEquipo({ nombre }),
           color_secundario: colorSecundario,
         })
       .eq("liga_id", liga.id)
@@ -116,7 +119,9 @@ async function subirLogo(
           nombre,
           slug,
           logo,
-          color_principal: colorPrincipal,
+          // "color" es el que usan las páginas; color_principal queda igual por compatibilidad.
+          color: colorPrincipal || colorDeEquipo({ nombre }),
+          color_principal: colorPrincipal || colorDeEquipo({ nombre }),
           color_secundario: colorSecundario,
         },
       ]);
@@ -174,11 +179,10 @@ async function eliminarEquipo(id: number) {
     setNombre(equipo.nombre || "");
     setSlug(equipo.slug || "");
     setLogo(equipo.logo || "");
-    setColorPrincipal(
-      equipo.color_principal || ""
-    );
+    // Si antes se escribió un nombre ("Verde"), se traduce al color.
+    setColorPrincipal(colorDeEquipo(equipo));
     setColorSecundario(
-      equipo.color_secundario || ""
+      /^#[0-9a-f]{6}$/i.test(equipo.color_secundario ?? "") ? equipo.color_secundario : "#ffffff"
     );
   }
 
@@ -261,29 +265,28 @@ async function eliminarEquipo(id: number) {
 )}
 
             
-            <input
-              type="text"
-              placeholder="Color Principal"
-              value={colorPrincipal}
-              onChange={(e) =>
-                setColorPrincipal(
-                  e.target.value
-                )
-              }
-              className="border rounded-xl p-3"
-            />
-
-            <input
-              type="text"
-              placeholder="Color Secundario"
-              value={colorSecundario}
-              onChange={(e) =>
-                setColorSecundario(
-                  e.target.value
-                )
-              }
-              className="border rounded-xl p-3"
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <label className="flex items-center gap-3 rounded-xl border p-2 text-sm font-bold text-slate-700">
+                <input
+                  type="color"
+                  value={colorPrincipal || colorDeEquipo({ nombre: nombre || "Equipo" })}
+                  onChange={(e) => setColorPrincipal(e.target.value)}
+                  className="h-10 w-12 shrink-0 cursor-pointer rounded-lg"
+                  aria-label="Color principal del equipo"
+                />
+                Color principal
+              </label>
+              <label className="flex items-center gap-3 rounded-xl border p-2 text-sm font-bold text-slate-700">
+                <input
+                  type="color"
+                  value={colorSecundario || "#ffffff"}
+                  onChange={(e) => setColorSecundario(e.target.value)}
+                  className="h-10 w-12 shrink-0 cursor-pointer rounded-lg"
+                  aria-label="Color secundario del equipo"
+                />
+                Color secundario
+              </label>
+            </div>
 
             <button
               type="submit"

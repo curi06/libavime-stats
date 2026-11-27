@@ -1334,7 +1334,7 @@ if (!respuesta.ok) {
           </p>
         </header>
 
-        <section className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_390px]">
+        <section className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_390px]">
           <div className="space-y-5 rounded-3xl bg-white p-5 shadow-sm md:p-6">
             <div>
               <label className="mb-2 block text-sm font-bold">
@@ -2647,7 +2647,7 @@ if (!respuesta.ok) {
                       <p className={`text-center font-black tracking-[0.22em] text-red-400 ${
                         formato === "post" ? "mt-1 text-[9px]" : "mt-3 text-xs"
                       }`}>
-                        RECONOCIMIENTO OFICIAL · TEMPORADA 2026
+                        RECONOCIMIENTO OFICIAL · TEMPORADA {temporada}
                       </p>
 
                       <h2
@@ -2787,7 +2787,7 @@ if (!respuesta.ok) {
                     <p className={`text-xs font-black tracking-[0.2em] text-red-400 ${
   formato === "historia" ? "mt-3" : "mt-2"
 }`}>
-                      TEMPORADA 2026
+                      TEMPORADA {temporada}
                     </p>
 
 <h2
@@ -2862,7 +2862,7 @@ i === 0
                 )}
 
 
-{tipo === "ruta_final" && <RutaFinal serie={serieFinal} formato={formato} equipos={equiposLiga} />}
+{tipo === "ruta_final" && <RutaFinal serie={serieFinal} formato={formato} equipos={equiposLiga} temporada={temporada} />}
 
 {tipo === "finales" && !serieFinal && (
   <div className="relative z-10 flex flex-1 items-center justify-center px-6 text-center text-sm font-bold text-slate-200">
