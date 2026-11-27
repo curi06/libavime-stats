@@ -108,13 +108,23 @@ export default function PlanillaPage() {
   >({});
   const [historial, setHistorial] = useState<Accion[]>([]);
   const [cargando, setCargando] = useState(true);
-  const [guardando, setGuardando] = useState<number | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  // Jugadas que todavía no llegaron a la base (sin internet o en camino).
+  const [porSubir, setPorSubir] = useState<Record<number, true>>({});
+  const [sinConexion, setSinConexion] = useState(false);
   const [finalizando, setFinalizando] = useState(false);
   const [resultadoFinal, setResultadoFinal] = useState<{ partidoId: number; puntosLocal: number; puntosVisitante: number } | null>(null);
   const [mensaje, setMensaje] = useState("Listo para comenzar.");
   const [corrigiendo, setCorrigiendo] = useState(false);
   const [error, setError] = useState("");
-  const colasGuardado = useRef<Record<number, Promise<void>>>({});
+  // Cola de guardado sin conexión: la ÚLTIMA fila de cada jugador que falta
+  // subir. Cada fila es el total del jugador (no un "+2"), así que reenviarla
+  // nunca duplica nada. Se copia en el almacenamiento de la tablet para no
+  // perderla si se cierra o recarga la página.
+  const pendientesRef = useRef<Record<number, Estadistica>>({});
+  const partidoIdRef = useRef("");
+  const sincronizandoRef = useRef<Promise<void> | null>(null);
+  const otraVueltaRef = useRef(false);
 
   const [autorizado, setAutorizado] = useState<boolean | null>(null);
   const [correo, setCorreo] = useState("");
@@ -284,6 +294,31 @@ export default function PlanillaPage() {
     void cargar();
   }, [autorizado]);
 
+  // Reintentos: al volver la señal y cada 5 s mientras quede algo por subir.
+  const cantidadEnCola = Object.keys(porSubir).length;
+  useEffect(() => {
+    const alVolver = () => {
+      setSinConexion(false);
+      void sincronizar();
+    };
+    const alPerder = () => setSinConexion(true);
+    window.addEventListener("online", alVolver);
+    window.addEventListener("offline", alPerder);
+    const intervalo = cantidadEnCola > 0 ? window.setInterval(() => void sincronizar(), 5000) : undefined;
+    // Aviso si se intenta cerrar o recargar con jugadas sin subir.
+    const antesDeSalir = (e: BeforeUnloadEvent) => {
+      if (Object.keys(pendientesRef.current).length > 0) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", antesDeSalir);
+    return () => {
+      window.removeEventListener("online", alVolver);
+      window.removeEventListener("offline", alPerder);
+      window.removeEventListener("beforeunload", antesDeSalir);
+      if (intervalo) window.clearInterval(intervalo);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- sincronizar lee todo de refs
+  }, [cantidadEnCola]);
+
   const partido = useMemo(
     () => partidos.find((item) => item.id === Number(partidoId)) ?? null,
     [partidos, partidoId]
@@ -344,7 +379,17 @@ export default function PlanillaPage() {
   }, [jugadores, partido]);
 
   async function cargarEstadisticas(id: string) {
+    const sinSubir = Object.keys(pendientesRef.current).length;
+    if (sinSubir > 0 && id !== partidoIdRef.current) {
+      window.alert(
+        `Hay ${sinSubir} jugador(es) con jugadas sin subir en este partido.\n\nEspera a que vuelva la conexión antes de cambiar de partido.`
+      );
+      return;
+    }
     setPartidoId(id);
+    partidoIdRef.current = id;
+    pendientesRef.current = {};
+    setPorSubir({});
     setHistorial([]);
     setMensaje("");
     setError("");
@@ -394,8 +439,20 @@ export default function PlanillaPage() {
       };
     });
 
+    // Jugadas que quedaron guardadas en esta tablet sin subir (p. ej. se
+    // cerró la página sin internet): son más nuevas que lo de la base.
+    const guardadas = leerPendientes(id);
+    for (const fila of Object.values(guardadas)) mapa[fila.jugador_id] = fila;
+    pendientesRef.current = guardadas;
+    actualizarPendientes();
+
     setEstadisticas(mapa);
-    setMensaje("Estadísticas cargadas.");
+    if (Object.keys(guardadas).length) {
+      setMensaje(`Se recuperaron jugadas sin subir de ${Object.keys(guardadas).length} jugador(es); subiendo…`);
+      void sincronizar();
+    } else {
+      setMensaje("Estadísticas cargadas.");
+    }
   }
 
   // =========================================================
@@ -566,6 +623,16 @@ export default function PlanillaPage() {
 
     if (!confirmar) return;
 
+    // Antes de cerrar, todas las jugadas tienen que estar en la base.
+    await sincronizar();
+    const sinSubir = Object.keys(pendientesRef.current).length;
+    if (sinSubir > 0) {
+      window.alert(
+        `No se puede finalizar todavía: hay jugadas de ${sinSubir} jugador(es) sin subir.\n\nEstán guardadas en esta tablet. Finaliza cuando vuelva la conexión.`
+      );
+      return;
+    }
+
     setFinalizando(true);
     setError("");
     setMensaje("⏳ Cerrando partido...");
@@ -598,95 +665,114 @@ export default function PlanillaPage() {
     }
   }
 
-  function guardarFila(
-    jugadorId: number,
-    nueva: Estadistica
-  ) {
-    if (!partidoId) {
-      return Promise.resolve();
+  const clavePendientes = (id: string) => `quinteto-planilla:${liga.id}:${id}`;
+
+  function leerPendientes(id: string): Record<number, Estadistica> {
+    try {
+      const crudo = localStorage.getItem(clavePendientes(id));
+      return crudo ? (JSON.parse(crudo) as Record<number, Estadistica>) : {};
+    } catch {
+      return {};
     }
+  }
 
-    const anterior =
-      colasGuardado.current[jugadorId] ??
-      Promise.resolve();
+  function actualizarPendientes() {
+    const id = partidoIdRef.current;
+    const hay = Object.keys(pendientesRef.current).length > 0;
+    try {
+      if (hay) localStorage.setItem(clavePendientes(id), JSON.stringify(pendientesRef.current));
+      else localStorage.removeItem(clavePendientes(id));
+    } catch {
+      // Sin almacenamiento (modo privado): la cola sigue en memoria.
+    }
+    setPorSubir(Object.fromEntries(Object.keys(pendientesRef.current).map((k) => [Number(k), true as const])));
+  }
 
-    const siguiente = anterior
-      .catch(() => undefined)
-      .then(async () => {
-        setGuardando(jugadorId);
-        setError("");
+  const esErrorDeRed = (e: unknown) => {
+    const texto = String((e as { message?: string })?.message ?? e ?? "");
+    return (
+      (typeof navigator !== "undefined" && !navigator.onLine) ||
+      /fetch|network|load failed|timeout|conexi/i.test(texto)
+    );
+  };
 
-        const {
-          error: saveError,
-        } = await supabase
-          .from("estadisticas_partido")
-          .upsert(
-            {
-              partido_id: Number(partidoId),
-              jugador_id: jugadorId,
-              puntos: Math.max(0, nueva.puntos),
-              rebotes: Math.max(0, nueva.rebotes),
-              asistencias: Math.max(
-                0,
-                nueva.asistencias
-              ),
-              faltas: Math.max(0, nueva.faltas),
-              flagrantes: Math.max(
-                0,
-                nueva.flagrantes
-              ),
-              tiros_encestados: Math.max(
-                0,
-                nueva.tiros_encestados
-              ),
-              tiros_fallados: Math.max(
-                0,
-                nueva.tiros_fallados
-              ),
-              estado: nueva.estado,
-            },
-            {
-              onConflict: "partido_id,jugador_id",
-            }
-          );
+  /** Sube la cola (una sola subida a la vez; si llegan jugadas nuevas, repite). */
+  function sincronizar(): Promise<void> {
+    if (sincronizandoRef.current) {
+      otraVueltaRef.current = true;
+      return sincronizandoRef.current;
+    }
+    const tarea = (async () => {
+      setGuardando(true);
+      for (;;) {
+        otraVueltaRef.current = false;
+        const id = partidoIdRef.current;
+        const lote = { ...pendientesRef.current };
+        const filas = Object.values(lote);
+        if (!id || filas.length === 0) break;
+
+        const { error: saveError } = await supabase.from("estadisticas_partido").upsert(
+          filas.map((n) => ({
+            partido_id: Number(id),
+            jugador_id: n.jugador_id,
+            puntos: Math.max(0, n.puntos),
+            rebotes: Math.max(0, n.rebotes),
+            asistencias: Math.max(0, n.asistencias),
+            faltas: Math.max(0, n.faltas),
+            flagrantes: Math.max(0, n.flagrantes),
+            tiros_encestados: Math.max(0, n.tiros_encestados),
+            tiros_fallados: Math.max(0, n.tiros_fallados),
+            estado: n.estado,
+          })),
+          { onConflict: "partido_id,jugador_id" }
+        );
 
         if (saveError) {
-          setError(saveError.message);
-          setMensaje(
-            "No se pudo guardar esta acción."
-          );
-          throw saveError;
+          if (esErrorDeRed(saveError)) {
+            setSinConexion(true);
+          } else {
+            setError(saveError.message);
+            setMensaje("No se pudo guardar. Las jugadas siguen en la tablet y se reintentarán.");
+          }
+          break;
         }
+
+        // Se quita de la cola solo lo que no cambió mientras se subía.
+        for (const fila of filas) {
+          if (pendientesRef.current[fila.jugador_id] === lote[fila.jugador_id]) {
+            delete pendientesRef.current[fila.jugador_id];
+          }
+        }
+        actualizarPendientes();
+        setSinConexion(false);
+        setError("");
 
         try {
-          await sincronizarMarcadorPartido(Number(partidoId));
-        } catch (syncError: any) {
-          console.error("Error sincronizando marcador:", syncError);
-          setError(
-            syncError?.message ??
-              "La estadística se guardó, pero no se pudo sincronizar el marcador."
-          );
+          await sincronizarMarcadorPartido(Number(id));
+        } catch (syncError: unknown) {
+          if (esErrorDeRed(syncError)) setSinConexion(true);
+          else console.error("Error sincronizando marcador:", syncError);
         }
 
-        setMensaje(
-          "🟢 Guardado en tiempo real · marcador sincronizado"
-        );
-      })
-      .finally(() => {
-        setGuardando((actual) =>
-          actual === jugadorId
-            ? null
-            : actual
-        );
-      });
+        if (!otraVueltaRef.current && Object.keys(pendientesRef.current).length === 0) {
+          setMensaje((m) => (m.startsWith("Se recuperaron") ? "✅ Jugadas recuperadas y subidas." : m));
+          break;
+        }
+      }
+    })().finally(() => {
+      sincronizandoRef.current = null;
+      setGuardando(false);
+    });
+    sincronizandoRef.current = tarea;
+    return tarea;
+  }
 
-    colasGuardado.current[jugadorId] =
-      siguiente.then(
-        () => undefined,
-        () => undefined
-      );
-
-    return siguiente;
+  function guardarFila(jugadorId: number, nueva: Estadistica) {
+    if (!partidoIdRef.current) return Promise.resolve();
+    // Primero a la tablet (no se pierde aunque se corte la señal), luego a la base.
+    pendientesRef.current[jugadorId] = { ...nueva, jugador_id: jugadorId };
+    actualizarPendientes();
+    return sincronizar();
   }
 
   function obtenerEstadistica(
@@ -950,6 +1036,7 @@ export default function PlanillaPage() {
 
   const equipoMostrado = equipoActivo || equipos[0] || "";
   const finalizado = partido?.estado?.toLowerCase() === "finalizado";
+  const cantidadPorSubir = Object.keys(porSubir).length;
   const ultima = historial[historial.length - 1];
   const faltasEquipo = (nombreEquipo: string) =>
     jugadoresEquipo(nombreEquipo).reduce((suma, j) => suma + (estadisticas[j.id]?.faltas ?? 0), 0);
@@ -1004,9 +1091,19 @@ export default function PlanillaPage() {
             )}
           </select>
           <span
-            className={`ml-auto shrink-0 rounded-lg px-2 py-2 text-xs font-black sm:ml-0 ${guardando !== null ? "bg-orange-950 text-orange-300" : "bg-slate-800 text-emerald-400"}`}
+            className={`ml-auto shrink-0 rounded-lg px-2 py-2 text-xs font-black sm:ml-0 ${
+              sinConexion
+                ? "bg-amber-500 text-slate-950"
+                : cantidadPorSubir > 0 || guardando
+                  ? "bg-orange-950 text-orange-300"
+                  : "bg-slate-800 text-emerald-400"
+            }`}
           >
-            {guardando !== null ? "● Guardando" : "● Guardado"}
+            {sinConexion
+              ? `📴 Sin internet · ${cantidadPorSubir} por subir`
+              : cantidadPorSubir > 0 || guardando
+                ? "● Guardando…"
+                : "● Guardado"}
           </span>
         </div>
 
@@ -1029,7 +1126,12 @@ export default function PlanillaPage() {
           </div>
         )}
 
-        {error && (
+        {sinConexion && (
+          <div className="mt-2 rounded-lg border border-amber-600 bg-amber-950 px-3 py-1.5 text-center text-sm font-bold text-amber-200">
+            📴 Sin internet: sigue anotando. Todo queda guardado en esta tablet y se sube solo cuando vuelva la señal.
+          </div>
+        )}
+        {error && !sinConexion && (
           <div className="mt-2 rounded-lg border border-red-900 bg-red-950 px-3 py-1.5 text-center text-sm font-bold text-red-300">
             ⚠️ {error}
           </div>
@@ -1123,7 +1225,9 @@ export default function PlanillaPage() {
                               </p>
                             </div>
                             <span className="w-12 shrink-0 text-right text-3xl font-black tabular-nums">{s.puntos}</span>
-                            {guardando === jugador.id && <span className="text-xs text-orange-400">●</span>}
+                            {porSubir[jugador.id] && (
+                              <span className="text-xs text-orange-400" title="Jugada sin subir todavía">●</span>
+                            )}
                           </div>
                           <div className="mt-1.5 grid grid-cols-7 gap-1.5">
                             {BOTONES.map((boton) => {
@@ -1210,7 +1314,7 @@ export default function PlanillaPage() {
                 <button
                   type="button"
                   onClick={() => void finalizarPartido()}
-                  disabled={finalizando || guardando !== null}
+                  disabled={finalizando}
                   className="ml-auto min-h-12 rounded-xl bg-red-600 px-4 text-sm font-black active:scale-95 disabled:opacity-50"
                 >
                   {finalizando ? "⏳ Finalizando…" : "🏁 Finalizar partido"}

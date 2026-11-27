@@ -35,6 +35,9 @@ Orden (cada script imprime ✅/❌):
 16. `jugador-stats.js` → página del jugador (PJ oficial, TC%, partido por partido) y
     columnas TC/TC%/FPG en estadísticas (con el partido 32 cargado como en 15).
 17. `equipo-stats.js` → temporada del equipo y box score del partido (EQUIPO=<slug>).
+20. `planilla-sin-internet.js` → corta la señal a mitad del partido, comprueba la
+    cola, que no deje finalizar, la subida al volver y la recuperación al reabrir
+    (PARTIDO=<id sin datos>, SQL=<script que ejecuta SQL en pruebas>).
 19. `pdfs.js` → descarga los 4 PDF de Estadísticas (Finales y Serie Regular) en SALIDA.
 18. `faltas.js` → faltas por partido promediadas solo sobre partidos anotados (SLUG=<jugador>).
 
