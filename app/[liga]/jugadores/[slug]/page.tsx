@@ -146,6 +146,17 @@ export default async function JugadorPage({
         .eq("liga_id", liga.id)
         .in("id", idsPartidos)
     : { data: [] };
+  // Partidos anotados con la planilla nueva (alguien tiene tiros o faltas):
+  // las faltas por partido se promedian solo sobre esos.
+  const { data: registradosData } = idsPartidos.length
+    ? await supabase
+        .from("estadisticas_partido")
+        .select("partido_id")
+        .eq("liga_id", liga.id)
+        .in("partido_id", idsPartidos)
+        .or("faltas.gt.0,tiros_encestados.gt.0,tiros_fallados.gt.0")
+    : { data: [] };
+  const partidosRegistrados = new Set((registradosData ?? []).map((r) => Number(r.partido_id)));
   const partidosPorId = new Map((partidosData ?? []).map((p) => [Number(p.id), p as PartidoJugador]));
 
   // Mismas reglas que las estadísticas oficiales: solo partidos finalizados
@@ -201,7 +212,16 @@ export default async function JugadorPage({
       ? [{ texto: "Tiros de campo", valor: porcentaje(encestados, intentos), sigla: "TC%", fondo: "bg-violet-100", color: "text-violet-800" }]
       : []),
     ...(conFaltas
-      ? [{ texto: "Faltas", valor: promedio(faltasTotales), sigla: "FPG", fondo: "bg-amber-100", color: "text-amber-700" }]
+      ? [{
+          texto: "Faltas",
+          valor: (() => {
+            const n = jugados.filter((j) => partidosRegistrados.has(Number(j.partido.id))).length;
+            return n ? (faltasTotales / n).toFixed(1) : "0";
+          })(),
+          sigla: "FPG",
+          fondo: "bg-amber-100",
+          color: "text-amber-700",
+        }]
       : []),
   ];
   const totales = [

@@ -245,7 +245,7 @@ export default async function EquipoPage({
     error: estadisticasPartidoError,
   } = await supabase
     .from("estadisticas_partido")
-    .select("jugador_id, partido_id, puntos, rebotes, asistencias")
+    .select("jugador_id, partido_id, puntos, rebotes, asistencias, faltas, tiros_encestados, tiros_fallados, estado")
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id);
 
@@ -442,80 +442,139 @@ export default async function EquipoPage({
         String(estadistica.partido_id) === partidoSeleccionadoId
     );
 
-  const estadisticasDelPartidoPorJugador =
-    new Map<
-      number,
-      {
-        puntos: number;
-        rebotes: number;
-        asistencias: number;
-      }
-    >();
-
-  estadisticasPartidoSeleccionado.forEach(
-    (estadistica: any) => {
-      const jugadorId = Number(estadistica.jugador_id);
-
-      if (!jugadorId) return;
-
-      const actual =
-        estadisticasDelPartidoPorJugador.get(jugadorId) ?? {
-          puntos: 0,
-          rebotes: 0,
-          asistencias: 0,
-        };
-
-      actual.puntos += Number(estadistica.puntos) || 0;
-      actual.rebotes += Number(estadistica.rebotes) || 0;
-      actual.asistencias += Number(estadistica.asistencias) || 0;
-
-      estadisticasDelPartidoPorJugador.set(jugadorId, actual);
-    }
-  );
+  // Estadísticas de cada jugador en el partido elegido (quien no jugó no suma).
+  type LineaPartido = {
+    puntos: number;
+    rebotes: number;
+    asistencias: number;
+    faltas: number;
+    encestados: number;
+    intentos: number;
+    jugo: boolean;
+    estado: string | null;
+  };
+  const estadisticasDelPartidoPorJugador = new Map<number, LineaPartido>();
+  estadisticasPartidoSeleccionado.forEach((estadistica: any) => {
+    const jugadorId = Number(estadistica.jugador_id);
+    if (!jugadorId) return;
+    const encestados = Number(estadistica.tiros_encestados) || 0;
+    estadisticasDelPartidoPorJugador.set(jugadorId, {
+      puntos: Number(estadistica.puntos) || 0,
+      rebotes: Number(estadistica.rebotes) || 0,
+      asistencias: Number(estadistica.asistencias) || 0,
+      faltas: Number(estadistica.faltas) || 0,
+      encestados,
+      intentos: encestados + (Number(estadistica.tiros_fallados) || 0),
+      jugo: estadistica.estado !== "no_jugo" && estadistica.estado !== "lesionado",
+      estado: estadistica.estado ?? null,
+    });
+  });
 
   const boxscore = jugadores
     .map((jugador) => {
-      const estadistica =
-        estadisticasDelPartidoPorJugador.get(jugador.id);
-
+      const e = estadisticasDelPartidoPorJugador.get(jugador.id);
+      const jugo = Boolean(e?.jugo);
       return {
         ...jugador,
-        puntosTotales: estadistica?.puntos ?? 0,
-        rebotesTotales: estadistica?.rebotes ?? 0,
-        asistenciasTotales: estadistica?.asistencias ?? 0,
-        partidosBoxscore: estadistica ? 1 : 0,
+        jugo,
+        estadoPartido: e?.estado ?? null,
+        puntosTotales: jugo ? e!.puntos : 0,
+        rebotesTotales: jugo ? e!.rebotes : 0,
+        asistenciasTotales: jugo ? e!.asistencias : 0,
+        faltasPartido: jugo ? e!.faltas : 0,
+        encestadosPartido: jugo ? e!.encestados : 0,
+        intentosPartido: jugo ? e!.intentos : 0,
+        partidosBoxscore: jugo ? 1 : 0,
       };
     })
-    .sort((a, b) => {
-      if (b.puntosTotales !== a.puntosTotales) {
-        return b.puntosTotales - a.puntosTotales;
-      }
+    .sort(
+      (a, b) =>
+        Number(b.jugo) - Number(a.jugo) ||
+        b.puntosTotales - a.puntosTotales ||
+        b.rebotesTotales - a.rebotesTotales ||
+        b.asistenciasTotales - a.asistenciasTotales ||
+        a.nombre.localeCompare(b.nombre)
+    );
 
-      if (b.rebotesTotales !== a.rebotesTotales) {
-        return b.rebotesTotales - a.rebotesTotales;
-      }
+  const sumaBox = (campo: "puntosTotales" | "rebotesTotales" | "asistenciasTotales" | "faltasPartido" | "encestadosPartido" | "intentosPartido") =>
+    boxscore.reduce((total, j) => total + j[campo], 0);
+  const totalPuntosEquipo = sumaBox("puntosTotales");
+  const totalRebotesEquipo = sumaBox("rebotesTotales");
+  const totalAsistenciasEquipo = sumaBox("asistenciasTotales");
+  const totalFaltasEquipo = sumaBox("faltasPartido");
+  const totalEncestadosEquipo = sumaBox("encestadosPartido");
+  const totalIntentosEquipo = sumaBox("intentosPartido");
+  // Tiros y faltas existen desde la planilla nueva: columnas solo si el partido los tiene.
+  const partidoConTiros = totalIntentosEquipo > 0;
+  const partidoConFaltas = totalFaltasEquipo > 0;
+  const porcentaje = (enc: number, int: number) => (int > 0 ? `${Math.round((enc / int) * 100)}%` : "—");
 
-      if (b.asistenciasTotales !== a.asistenciasTotales) {
-        return b.asistenciasTotales - a.asistenciasTotales;
-      }
+  // Marcador del partido elegido desde el punto de vista del equipo.
+  const esLocalSel = partidoSeleccionado
+    ? normalizarEquipo(partidoSeleccionado.equipo_local) === nombreEquipoNormalizado
+    : false;
+  const marcadorPropio = partidoSeleccionado
+    ? Number(esLocalSel ? partidoSeleccionado.puntos_local : partidoSeleccionado.puntos_visitante) || 0
+    : 0;
+  const marcadorRival = partidoSeleccionado
+    ? Number(esLocalSel ? partidoSeleccionado.puntos_visitante : partidoSeleccionado.puntos_local) || 0
+    : 0;
+  const rivalSel = partidoSeleccionado
+    ? esLocalSel
+      ? partidoSeleccionado.equipo_visitante
+      : partidoSeleccionado.equipo_local
+    : null;
 
-      return a.nombre.localeCompare(b.nombre);
-    });
-
-  const totalPuntosEquipo = boxscore.reduce(
-    (total, jugador) => total + jugador.puntosTotales,
-    0
-  );
-
-  const totalRebotesEquipo = boxscore.reduce(
-    (total, jugador) => total + jugador.rebotesTotales,
-    0
-  );
-
-  const totalAsistenciasEquipo = boxscore.reduce(
-    (total, jugador) => total + jugador.asistenciasTotales,
-    0
-  );
+  // Temporada del equipo: todos sus partidos finalizados.
+  const idsJugadoresEquipo = new Set(jugadores.map((j) => Number(j.id)));
+  const idsPartidosEquipo = new Set(partidosEquipo.map((p: any) => String(p.id)));
+  const temporadaEquipo = { puntos: 0, rebotes: 0, asistencias: 0, faltas: 0, encestados: 0, intentos: 0, enContra: 0 };
+  (estadisticasPartidoData ?? []).forEach((e: any) => {
+    if (!idsPartidosEquipo.has(String(e.partido_id)) || !idsJugadoresEquipo.has(Number(e.jugador_id))) return;
+    if (e.estado === "no_jugo" || e.estado === "lesionado") return;
+    temporadaEquipo.rebotes += Number(e.rebotes) || 0;
+    temporadaEquipo.asistencias += Number(e.asistencias) || 0;
+    temporadaEquipo.faltas += Number(e.faltas) || 0;
+    temporadaEquipo.encestados += Number(e.tiros_encestados) || 0;
+    temporadaEquipo.intentos += (Number(e.tiros_encestados) || 0) + (Number(e.tiros_fallados) || 0);
+  });
+  partidosEquipo.forEach((p: any) => {
+    const local = normalizarEquipo(p.equipo_local) === nombreEquipoNormalizado;
+    temporadaEquipo.puntos += Number(local ? p.puntos_local : p.puntos_visitante) || 0;
+    temporadaEquipo.enContra += Number(local ? p.puntos_visitante : p.puntos_local) || 0;
+  });
+  const partidosTemporada = partidosEquipo.length;
+  // Partidos anotados con la planilla nueva (tienen tiros o faltas): las faltas
+  // por partido se promedian solo sobre ellos, no sobre toda la temporada.
+  const partidosConRegistro = new Set(
+    (estadisticasPartidoData ?? [])
+      .filter((e: any) => idsPartidosEquipo.has(String(e.partido_id)) && idsJugadoresEquipo.has(Number(e.jugador_id)))
+      .filter((e: any) => (Number(e.faltas) || 0) + (Number(e.tiros_encestados) || 0) + (Number(e.tiros_fallados) || 0) > 0)
+      .map((e: any) => String(e.partido_id))
+  ).size;
+  const porPartido = (total: number) => (partidosTemporada ? (total / partidosTemporada).toFixed(1) : "0");
+  const tarjetasTemporada = [
+    { texto: "Puntos a favor", valor: porPartido(temporadaEquipo.puntos), detalle: "por partido", clase: "bg-red-50 border-red-200 text-red-900" },
+    { texto: "Puntos en contra", valor: porPartido(temporadaEquipo.enContra), detalle: "por partido", clase: "bg-slate-50 border-slate-200 text-slate-800" },
+    { texto: "Rebotes", valor: porPartido(temporadaEquipo.rebotes), detalle: "por partido", clase: "bg-purple-50 border-purple-200 text-purple-900" },
+    { texto: "Asistencias", valor: porPartido(temporadaEquipo.asistencias), detalle: "por partido", clase: "bg-yellow-50 border-yellow-200 text-yellow-800" },
+    ...(temporadaEquipo.intentos > 0
+      ? [{
+          texto: "Tiros de campo",
+          valor: porcentaje(temporadaEquipo.encestados, temporadaEquipo.intentos),
+          detalle: `${temporadaEquipo.encestados}/${temporadaEquipo.intentos}`,
+          clase: "bg-violet-50 border-violet-200 text-violet-900",
+        }]
+      : []),
+    ...(temporadaEquipo.faltas > 0
+      ? [{
+          texto: "Faltas",
+          valor: partidosConRegistro ? (temporadaEquipo.faltas / partidosConRegistro).toFixed(1) : "0",
+          detalle: `por partido · ${partidosConRegistro} ${partidosConRegistro === 1 ? "partido anotado" : "partidos anotados"}`,
+          clase: "bg-amber-50 border-amber-200 text-amber-800",
+        }]
+      : []),
+  ];
 
   /* =========================================
      RÉCORD DEL EQUIPO
@@ -900,181 +959,208 @@ export default async function EquipoPage({
           </section>
 
           {/* =====================================
-              RESUMEN ESTADÍSTICO DEL EQUIPO
+              TEMPORADA DEL EQUIPO
           ====================================== */}
-
           <section className="mb-10">
             <div className="mb-5">
-              <h2 className="text-2xl md:text-3xl font-black text-blue-950">
-                📊 Estadísticas del equipo
-              </h2>
+              <h2 className="text-2xl md:text-3xl font-black text-blue-950">📈 Temporada del equipo</h2>
               <p className="text-gray-500 mt-1">
-                {partidoSeleccionado
-                  ? `Partido #${partidoSeleccionado.id} · ${partidoSeleccionado.equipo_local ?? "Local"} vs ${partidoSeleccionado.equipo_visitante ?? "Visitante"}`
-                  : "Sin partido seleccionado"}
+                {partidosTemporada} {partidosTemporada === 1 ? "partido finalizado" : "partidos finalizados"} · récord {ganados}-{perdidos}
               </p>
             </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="rounded-2xl bg-red-50 border border-red-200 p-5 shadow-sm text-center">
-                <p className="text-sm font-black uppercase tracking-wider text-red-700">
-                  🏀 Puntos
-                </p>
-                <p className="text-4xl font-black text-red-900 mt-1">
-                  {totalPuntosEquipo}
-                </p>
-                <p className="text-xs text-red-700/70 mt-1">TOTAL EQUIPO</p>
-              </div>
-
-              <div className="rounded-2xl bg-purple-50 border border-purple-200 p-5 shadow-sm text-center">
-                <p className="text-sm font-black uppercase tracking-wider text-purple-700">
-                  💪 Rebotes
-                </p>
-                <p className="text-4xl font-black text-purple-900 mt-1">
-                  {totalRebotesEquipo}
-                </p>
-                <p className="text-xs text-purple-700/70 mt-1">TOTAL EQUIPO</p>
-              </div>
-
-              <div className="rounded-2xl bg-yellow-50 border border-yellow-200 p-5 shadow-sm text-center">
-                <p className="text-sm font-black uppercase tracking-wider text-yellow-700">
-                  🎯 Asistencias
-                </p>
-                <p className="text-4xl font-black text-yellow-800 mt-1">
-                  {totalAsistenciasEquipo}
-                </p>
-                <p className="text-xs text-yellow-700/70 mt-1">TOTAL EQUIPO</p>
-              </div>
+            <div className={`grid grid-cols-2 gap-3 md:gap-4 ${tarjetasTemporada.length > 4 ? "md:grid-cols-3 lg:grid-cols-6" : "md:grid-cols-4"}`}>
+              {tarjetasTemporada.map((t) => (
+                <div key={t.texto} className={`rounded-2xl border p-4 text-center shadow-sm ${t.clase}`}>
+                  <p className="text-xs font-black uppercase tracking-wider opacity-80">{t.texto}</p>
+                  <p className="mt-1 text-3xl md:text-4xl font-black tabular-nums">{t.valor}</p>
+                  <p className="mt-1 text-xs opacity-70">{t.detalle}</p>
+                </div>
+              ))}
             </div>
           </section>
 
           {/* =====================================
-              BOXSCORE DE TEMPORADA
+              RESUMEN DEL PARTIDO ELEGIDO
           ====================================== */}
-
           <section className="mb-10">
-            <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200">
-              <div
-                className="px-6 py-5 text-white"
-                style={{ backgroundColor: estilo.acento }}
-              >
-                <h2 className="text-2xl md:text-3xl font-black">
-                  🏀 Boxscore del partido — {nombreEquipo}
-                </h2>
-                <p className="mt-1 opacity-90">
-                  Ranking del partido: mayor a menor en puntos. Los valores se reinician en cada partido.
+            <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+              <div>
+                <h2 className="text-2xl md:text-3xl font-black text-blue-950">📊 Estadísticas del partido</h2>
+                <p className="text-gray-500 mt-1">
+                  {partidoSeleccionado ? `${esLocalSel ? "vs" : "@"} ${rivalSel ?? "Rival"}` : "Sin partido seleccionado"}
                 </p>
               </div>
+              {partidoSeleccionado && (
+                <Link
+                  href={ruta(`/resultados/${partidoSeleccionado.id}`)}
+                  className="flex items-center gap-3 self-start rounded-2xl bg-blue-950 px-5 py-3 text-white shadow md:self-auto"
+                >
+                  <span
+                    className={`rounded-lg px-2 py-1 text-sm font-black ${marcadorPropio > marcadorRival ? "bg-green-500" : "bg-red-500"}`}
+                  >
+                    {marcadorPropio > marcadorRival ? "G" : "P"}
+                  </span>
+                  <span className="text-3xl font-black tabular-nums">
+                    {marcadorPropio} - {marcadorRival}
+                  </span>
+                  <span className="text-xs font-bold opacity-80">Box score completo →</span>
+                </Link>
+              )}
+            </div>
+            <div
+              className={`grid grid-cols-2 gap-3 md:gap-4 ${
+                3 + (partidoConTiros ? 1 : 0) + (partidoConFaltas ? 1 : 0) > 3 ? "md:grid-cols-5" : "md:grid-cols-3"
+              }`}
+            >
+              {[
+                { texto: "🏀 Puntos", valor: String(totalPuntosEquipo), clase: "bg-red-50 border-red-200 text-red-900" },
+                { texto: "💪 Rebotes", valor: String(totalRebotesEquipo), clase: "bg-purple-50 border-purple-200 text-purple-900" },
+                { texto: "🎯 Asistencias", valor: String(totalAsistenciasEquipo), clase: "bg-yellow-50 border-yellow-200 text-yellow-800" },
+                ...(partidoConTiros
+                  ? [{
+                      texto: "🏹 Tiros de campo",
+                      valor: `${porcentaje(totalEncestadosEquipo, totalIntentosEquipo)}`,
+                      detalle: `${totalEncestadosEquipo}/${totalIntentosEquipo}`,
+                      clase: "bg-violet-50 border-violet-200 text-violet-900",
+                    }]
+                  : []),
+                ...(partidoConFaltas
+                  ? [{ texto: "🟨 Faltas", valor: String(totalFaltasEquipo), clase: "bg-amber-50 border-amber-200 text-amber-800" }]
+                  : []),
+              ].map((t: { texto: string; valor: string; detalle?: string; clase: string }) => (
+                <div key={t.texto} className={`rounded-2xl border p-4 text-center shadow-sm ${t.clase}`}>
+                  <p className="text-xs font-black uppercase tracking-wider opacity-80">{t.texto}</p>
+                  <p className="mt-1 text-3xl md:text-4xl font-black tabular-nums">{t.valor}</p>
+                  <p className="mt-1 text-xs opacity-70">{t.detalle ?? "total equipo"}</p>
+                </div>
+              ))}
+            </div>
+          </section>
 
+          {/* =====================================
+              BOXSCORE DEL PARTIDO
+          ====================================== */}
+          <section className="mb-10">
+            <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200">
+              <div className="flex items-center justify-between gap-4 px-6 py-5 text-white" style={{ backgroundColor: estilo.acento }}>
+                <div>
+                  <h2 className="text-2xl md:text-3xl font-black">🏀 Box score — {nombreEquipo}</h2>
+                  <p className="mt-1 opacity-90">De mayor a menor en puntos. Los valores son solo de este partido.</p>
+                </div>
+                {partidoSeleccionado && (
+                  <p className="shrink-0 text-4xl font-black tabular-nums">{marcadorPropio}</p>
+                )}
+              </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[700px]">
+                <table className="w-full" style={{ minWidth: 420 + (4 + (partidoConTiros ? 2 : 0) + (partidoConFaltas ? 1 : 0)) * 56 }}>
                   <thead>
                     <tr className="bg-slate-100 text-slate-700">
                       <th className="px-4 py-4 text-center font-black">#</th>
                       <th className="px-5 py-4 text-left font-black">Jugador</th>
-                      <th className="px-4 py-4 text-center font-black">PJ</th>
                       <th className="px-4 py-4 text-center font-black">PTS</th>
+                      {partidoConTiros && <th className="px-4 py-4 text-center font-black">TC</th>}
+                      {partidoConTiros && <th className="px-4 py-4 text-center font-black">TC%</th>}
                       <th className="px-4 py-4 text-center font-black">REB</th>
                       <th className="px-4 py-4 text-center font-black">AST</th>
+                      {partidoConFaltas && <th className="px-4 py-4 text-center font-black">F</th>}
                     </tr>
                   </thead>
-
                   <tbody>
                     {boxscore.map((jugador, index) => {
                       const foto = obtenerFoto(jugador.foto);
-
                       return (
-                        <tr
-                          key={jugador.id}
-                          className="border-t border-slate-100 hover:bg-slate-50 transition"
-                        >
+                        <tr key={jugador.id} className={`border-t border-slate-100 transition ${jugador.jugo ? "hover:bg-slate-50" : "text-slate-400"}`}>
                           <td className="px-4 py-3 text-center">
-                            <span
-                              className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-black ${
-                                index === 0
-                                  ? "bg-yellow-400 text-yellow-950"
-                                  : index === 1
-                                    ? "bg-slate-300 text-slate-800"
-                                    : index === 2
-                                      ? "bg-orange-300 text-orange-950"
-                                      : "bg-slate-100 text-slate-600"
-                              }`}
-                            >
-                              {index + 1}
-                            </span>
+                            {jugador.jugo ? (
+                              <span
+                                className={`inline-flex h-8 w-8 items-center justify-center rounded-full font-black ${
+                                  index === 0
+                                    ? "bg-yellow-400 text-yellow-950"
+                                    : index === 1
+                                      ? "bg-slate-300 text-slate-800"
+                                      : index === 2
+                                        ? "bg-orange-300 text-orange-950"
+                                        : "bg-slate-100 text-slate-600"
+                                }`}
+                              >
+                                {index + 1}
+                              </span>
+                            ) : (
+                              "—"
+                            )}
                           </td>
-
                           <td className="px-5 py-3">
-                            <Link
-                              href={ruta(`/jugadores/${jugador.slug}`)}
-                              className="flex items-center gap-3 group"
-                            >
-                              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 bg-white" style={{ borderColor: estilo.borde }}>
+                            <Link href={ruta(`/jugadores/${jugador.slug}`)} className="flex items-center gap-3 group">
+                              <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 bg-white" style={{ borderColor: estilo.acento }}>
                                 <Image
                                   src={foto}
                                   alt={jugador.nombre}
                                   fill
                                   sizes="44px"
                                   className="object-cover"
-                                  style={{
-                                    transform: "scale(1.25)",
-                                    transformOrigin: "center center",
-                                    objectPosition: "50% 40%",
-                                  }}
+                                  style={{ transform: "scale(1.25)", transformOrigin: "center center", objectPosition: "50% 40%" }}
                                 />
                               </div>
-
                               <div>
-                                <p className="font-black text-blue-950 group-hover:text-blue-700 transition">
+                                <p className={`font-black transition group-hover:text-blue-700 ${jugador.jugo ? "text-blue-950" : "text-slate-400"}`}>
                                   {jugador.nombre}
                                 </p>
                                 <p className="text-xs text-slate-500">
                                   #{jugador.numero ?? "-"}
+                                  {!jugador.jugo && partidoSeleccionado
+                                    ? ` · ${jugador.estadoPartido === "lesionado" ? "Lesionado" : "No jugó"}`
+                                    : ""}
+                                  {jugador.jugo && jugador.faltasPartido >= 5 ? " · Eliminado por faltas" : ""}
                                 </p>
                               </div>
                             </Link>
                           </td>
-
-                          <td className="px-4 py-3 text-center font-bold text-slate-700">
-                            {jugador.partidosBoxscore}
-                          </td>
-
-                          <td className="px-4 py-3 text-center text-lg font-black text-red-700">
-                            {jugador.puntosTotales}
-                          </td>
-
-                          <td className="px-4 py-3 text-center text-lg font-black text-purple-700">
-                            {jugador.rebotesTotales}
-                          </td>
-
-                          <td className="px-4 py-3 text-center text-lg font-black text-yellow-700">
-                            {jugador.asistenciasTotales}
-                          </td>
+                          {jugador.jugo ? (
+                            <>
+                              <td className="px-4 py-3 text-center text-lg font-black text-red-700">{jugador.puntosTotales}</td>
+                              {partidoConTiros && (
+                                <td className="px-4 py-3 text-center font-bold tabular-nums">
+                                  {jugador.encestadosPartido}/{jugador.intentosPartido}
+                                </td>
+                              )}
+                              {partidoConTiros && (
+                                <td className="px-4 py-3 text-center font-bold text-slate-600">
+                                  {porcentaje(jugador.encestadosPartido, jugador.intentosPartido)}
+                                </td>
+                              )}
+                              <td className="px-4 py-3 text-center text-lg font-black text-purple-700">{jugador.rebotesTotales}</td>
+                              <td className="px-4 py-3 text-center text-lg font-black text-yellow-700">{jugador.asistenciasTotales}</td>
+                              {partidoConFaltas && (
+                                <td className={`px-4 py-3 text-center text-lg font-black ${jugador.faltasPartido >= 5 ? "text-red-600" : "text-amber-700"}`}>
+                                  {jugador.faltasPartido}
+                                </td>
+                              )}
+                            </>
+                          ) : (
+                            <td colSpan={3 + (partidoConTiros ? 2 : 0) + (partidoConFaltas ? 1 : 0)} className="px-4 py-3 text-center">
+                              —
+                            </td>
+                          )}
                         </tr>
                       );
                     })}
                   </tbody>
-
                   <tfoot>
                     <tr className="border-t-2 border-slate-300 bg-slate-50">
-                      <td className="px-4 py-4 text-center font-black text-slate-500">
-                        —
-                      </td>
-                      <td className="px-5 py-4 font-black text-blue-950">
-                        TOTAL EQUIPO
-                      </td>
-                      <td className="px-4 py-4 text-center font-black text-slate-700">
-                        —
-                      </td>
-                      <td className="px-4 py-4 text-center text-xl font-black text-red-700">
-                        {totalPuntosEquipo}
-                      </td>
-                      <td className="px-4 py-4 text-center text-xl font-black text-purple-700">
-                        {totalRebotesEquipo}
-                      </td>
-                      <td className="px-4 py-4 text-center text-xl font-black text-yellow-700">
-                        {totalAsistenciasEquipo}
-                      </td>
+                      <td className="px-4 py-4 text-center font-black text-slate-500">—</td>
+                      <td className="px-5 py-4 font-black text-blue-950">TOTAL EQUIPO</td>
+                      <td className="px-4 py-4 text-center text-xl font-black text-red-700">{totalPuntosEquipo}</td>
+                      {partidoConTiros && (
+                        <td className="px-4 py-4 text-center font-black tabular-nums">
+                          {totalEncestadosEquipo}/{totalIntentosEquipo}
+                        </td>
+                      )}
+                      {partidoConTiros && (
+                        <td className="px-4 py-4 text-center font-black">{porcentaje(totalEncestadosEquipo, totalIntentosEquipo)}</td>
+                      )}
+                      <td className="px-4 py-4 text-center text-xl font-black text-purple-700">{totalRebotesEquipo}</td>
+                      <td className="px-4 py-4 text-center text-xl font-black text-yellow-700">{totalAsistenciasEquipo}</td>
+                      {partidoConFaltas && <td className="px-4 py-4 text-center text-xl font-black text-amber-700">{totalFaltasEquipo}</td>}
                     </tr>
                   </tfoot>
                 </table>
@@ -1095,7 +1181,7 @@ export default async function EquipoPage({
             </div>
 
             <div className="bg-white border border-slate-300 rounded-xl px-5 py-3 text-sm font-bold text-slate-700">
-              Temporada 2026
+              Temporada {temporada}
             </div>
           </div>
 

@@ -169,8 +169,15 @@ export default function Estadisticas() {
         faltas: number;
         encestados: number;
         intentos: number;
+        partidosConRegistro: Set<number>;
       }
     >();
+    // Partidos anotados con la planilla nueva (alguien tiene tiros o faltas).
+    const partidosConRegistro = new Set(
+      (estadisticasData ?? [])
+        .filter((r: any) => (Number(r.faltas) || 0) + (Number(r.tiros_encestados) || 0) + (Number(r.tiros_fallados) || 0) > 0)
+        .map((r: any) => Number(r.partido_id))
+    );
 
     (estadisticasData ?? []).forEach((registro: any) => {
   const jugadorId = Number(registro.jugador_id);
@@ -209,6 +216,7 @@ export default function Estadisticas() {
       faltas: 0,
       encestados: 0,
       intentos: 0,
+      partidosConRegistro: new Set<number>(),
     });
   }
 
@@ -222,6 +230,7 @@ export default function Estadisticas() {
   acumulado.rebotes += Number(registro.rebotes) || 0;
   acumulado.asistencias += Number(registro.asistencias) || 0;
   acumulado.faltas += Number(registro.faltas) || 0;
+  if (partidosConRegistro.has(partidoId)) acumulado.partidosConRegistro.add(partidoId);
   acumulado.encestados += Number(registro.tiros_encestados) || 0;
   acumulado.intentos += (Number(registro.tiros_encestados) || 0) + (Number(registro.tiros_fallados) || 0);
 });
@@ -248,7 +257,10 @@ export default function Estadisticas() {
           intentos: acumulado?.intentos ?? 0,
           // % de tiros de campo y faltas por partido (desde la planilla nueva).
           tcPct: acumulado?.intentos ? Math.round((acumulado.encestados / acumulado.intentos) * 100) : null,
-          fpg: partidosJugados > 0 ? Number(((acumulado?.faltas ?? 0) / partidosJugados).toFixed(1)) : 0,
+          // Faltas por partido: solo sobre los partidos anotados con faltas/tiros.
+          fpg: acumulado?.partidosConRegistro.size
+            ? Number(((acumulado.faltas ?? 0) / acumulado.partidosConRegistro.size).toFixed(1))
+            : 0,
 
           ppg:
             partidosJugados > 0

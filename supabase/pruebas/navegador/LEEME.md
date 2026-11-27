@@ -34,6 +34,8 @@ Orden (cada script imprime ✅/❌):
     uno viejo (31) sin columnas vacías, en computadora y celular.
 16. `jugador-stats.js` → página del jugador (PJ oficial, TC%, partido por partido) y
     columnas TC/TC%/FPG en estadísticas (con el partido 32 cargado como en 15).
+17. `equipo-stats.js` → temporada del equipo y box score del partido (EQUIPO=<slug>).
+18. `faltas.js` → faltas por partido promediadas solo sobre partidos anotados (SLUG=<jugador>).
 
 `clave.py <correo>` pone una contraseña temporal a un usuario de prueba y la imprime.
 Ejemplo: `NODE_PATH=/tmp/e2e/node_modules CORREO=... CLAVE=$(python3 -I supabase/pruebas/navegador/clave.py ...) node supabase/pruebas/navegador/crear.js`
