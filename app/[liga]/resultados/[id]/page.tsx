@@ -38,6 +38,10 @@ type Estadistica = {
   puntos: number | null;
   rebotes: number | null;
   asistencias: number | null;
+  faltas: number | null;
+  tiros_encestados: number | null;
+  tiros_fallados: number | null;
+  estado: string | null;
 };
 
 function normalizar(valor: string | null | undefined) {
@@ -156,7 +160,7 @@ export default async function PartidoPage({
     supabase
       .from("estadisticas_partido")
       .select(
-        "jugador_id, partido_id, puntos, rebotes, asistencias"
+        "jugador_id, partido_id, puntos, rebotes, asistencias, faltas, tiros_encestados, tiros_fallados, estado"
       )
       .eq("liga_id", liga.id)
       .eq("partido_id", partidoId),
@@ -217,269 +221,217 @@ export default async function PartidoPage({
     );
   }
 
-  const localEquipo = obtenerEquipo(equipos, 
-    partido.equipo_local
-  );
+  const localEquipo = obtenerEquipo(equipos, partido.equipo_local);
+  const visitanteEquipo = obtenerEquipo(equipos, partido.equipo_visitante);
+  const jugadores = (jugadoresData ?? []) as Jugador[];
+  const estadisticas = (estadisticasData ?? []) as Estadistica[];
+  const statsMap = new Map<number, Estadistica>();
+  estadisticas.forEach((stat) => statsMap.set(Number(stat.jugador_id), stat));
 
-  const visitanteEquipo = obtenerEquipo(equipos, 
-    partido.equipo_visitante
-  );
-
-  const jugadores =
-    (jugadoresData ?? []) as Jugador[];
-
-  const estadisticas =
-    (estadisticasData ?? []) as Estadistica[];
-
-  const statsMap = new Map<
-    number,
-    Estadistica
-  >();
-
-  estadisticas.forEach((stat) => {
-    statsMap.set(
-      Number(stat.jugador_id),
-      stat
-    );
-  });
-
-  const construirRoster = (
-    nombreEquipo: string | null
-  ) =>
+  const construirRoster = (nombreEquipo: string | null) =>
     jugadores
-      .filter(
-        (jugador) =>
-          normalizar(jugador.equipo) ===
-          normalizar(nombreEquipo)
-      )
+      .filter((jugador) => normalizar(jugador.equipo) === normalizar(nombreEquipo))
       .map((jugador) => {
-        const stat = statsMap.get(
-          Number(jugador.id)
-        );
-
+        const stat = statsMap.get(Number(jugador.id));
+        const encestados = Number(stat?.tiros_encestados) || 0;
+        const fallados = Number(stat?.tiros_fallados) || 0;
         return {
           ...jugador,
-          puntos:
-            Number(stat?.puntos) || 0,
-          rebotes:
-            Number(stat?.rebotes) || 0,
-          asistencias:
-            Number(stat?.asistencias) || 0,
+          // Sin fila en el partido o marcado "no jugó"/"lesionado": no suma.
+          jugo: Boolean(stat) && stat?.estado !== "no_jugo" && stat?.estado !== "lesionado",
+          estado: stat?.estado ?? null,
+          puntos: Number(stat?.puntos) || 0,
+          rebotes: Number(stat?.rebotes) || 0,
+          asistencias: Number(stat?.asistencias) || 0,
+          faltas: Number(stat?.faltas) || 0,
+          encestados,
+          intentos: encestados + fallados,
         };
       })
       .sort(
         (a, b) =>
+          Number(b.jugo) - Number(a.jugo) ||
           b.puntos - a.puntos ||
           b.rebotes - a.rebotes ||
           b.asistencias - a.asistencias ||
           a.nombre.localeCompare(b.nombre)
       );
 
-  const localJugadores =
-    construirRoster(
-      partido.equipo_local
-    );
+  type Fila = ReturnType<typeof construirRoster>[number];
+  const localJugadores = construirRoster(partido.equipo_local);
+  const visitanteJugadores = construirRoster(partido.equipo_visitante);
 
-  const visitanteJugadores =
-    construirRoster(
-      partido.equipo_visitante
-    );
+  const total = (lista: Fila[]) => {
+    const jugaron = lista.filter((j) => j.jugo);
+    const suma = (campo: "puntos" | "rebotes" | "asistencias" | "faltas" | "encestados" | "intentos") =>
+      jugaron.reduce((s, j) => s + j[campo], 0);
+    return {
+      puntos: suma("puntos"),
+      rebotes: suma("rebotes"),
+      asistencias: suma("asistencias"),
+      faltas: suma("faltas"),
+      encestados: suma("encestados"),
+      intentos: suma("intentos"),
+    };
+  };
+  const localTotal = total(localJugadores);
+  const visitanteTotal = total(visitanteJugadores);
+  const marcadorLocal = partido.puntos_local ?? localTotal.puntos;
+  const marcadorVisitante = partido.puntos_visitante ?? visitanteTotal.puntos;
+  const finalizado = String(partido.estado ?? "").toLowerCase() === "finalizado";
+  const ganador = !finalizado || marcadorLocal === marcadorVisitante ? null : marcadorLocal > marcadorVisitante ? "local" : "visitante";
 
-  const total = (
-    lista: typeof localJugadores
-  ) => ({
-    puntos: lista.reduce(
-      (s, j) => s + j.puntos,
-      0
-    ),
+  // Los partidos anotados antes de la planilla nueva no tienen tiros ni faltas:
+  // en ellos se ocultan esas columnas en vez de mostrar ceros.
+  const conTiros = localTotal.intentos + visitanteTotal.intentos > 0;
+  const conFaltas = localTotal.faltas + visitanteTotal.faltas > 0;
 
-    rebotes: lista.reduce(
-      (s, j) => s + j.rebotes,
-      0
-    ),
+  const porcentaje = (encestados: number, intentos: number) =>
+    intentos > 0 ? `${Math.round((encestados / intentos) * 100)}%` : "—";
 
-    asistencias: lista.reduce(
-      (s, j) => s + j.asistencias,
-      0
-    ),
-  });
+  // Figuras del partido (entre quienes jugaron).
+  const todos = [...localJugadores, ...visitanteJugadores].filter((j) => j.jugo);
+  const mejor = (campo: "puntos" | "rebotes" | "asistencias") =>
+    todos.reduce<Fila | null>((m, j) => (j[campo] > 0 && (!m || j[campo] > m[campo]) ? j : m), null);
+  const figuras = [
+    { titulo: "Máximo anotador", jugador: mejor("puntos"), campo: "puntos" as const, unidad: "PTS" },
+    { titulo: "Máximo reboteador", jugador: mejor("rebotes"), campo: "rebotes" as const, unidad: "REB" },
+    { titulo: "Máximo asistidor", jugador: mejor("asistencias"), campo: "asistencias" as const, unidad: "AST" },
+  ].filter((f) => f.jugador);
 
-  const localTotal =
-    total(localJugadores);
+  const comparativa = [
+    { texto: "Puntos", local: localTotal.puntos, visita: visitanteTotal.puntos },
+    ...(conTiros
+      ? [
+          {
+            texto: "Tiros de campo",
+            local: localTotal.encestados,
+            visita: visitanteTotal.encestados,
+            detalleLocal: `${localTotal.encestados}/${localTotal.intentos}`,
+            detalleVisita: `${visitanteTotal.encestados}/${visitanteTotal.intentos}`,
+          },
+          {
+            texto: "% de tiros",
+            local: localTotal.intentos ? (localTotal.encestados / localTotal.intentos) * 100 : 0,
+            visita: visitanteTotal.intentos ? (visitanteTotal.encestados / visitanteTotal.intentos) * 100 : 0,
+            detalleLocal: porcentaje(localTotal.encestados, localTotal.intentos),
+            detalleVisita: porcentaje(visitanteTotal.encestados, visitanteTotal.intentos),
+          },
+        ]
+      : []),
+    { texto: "Rebotes", local: localTotal.rebotes, visita: visitanteTotal.rebotes },
+    { texto: "Asistencias", local: localTotal.asistencias, visita: visitanteTotal.asistencias },
+    // En faltas, gana quien tiene MENOS.
+    ...(conFaltas ? [{ texto: "Faltas", local: localTotal.faltas, visita: visitanteTotal.faltas, menosEsMejor: true }] : []),
+  ] as { texto: string; local: number; visita: number; detalleLocal?: string; detalleVisita?: string; menosEsMejor?: boolean }[];
 
-  const visitanteTotal =
-    total(visitanteJugadores);
-
-  const filas = (
-    lista: typeof localJugadores
-  ) =>
-    lista.map((jugador, index) => (
-      <tr
-        key={jugador.id}
-        className="border-b border-slate-100 last:border-0 hover:bg-slate-50"
-      >
-        <td className="px-3 py-3 text-center font-black text-blue-950">
-          {index + 1}
-        </td>
-
-        <td className="px-3 py-3">
-          <Link
-            href={ruta(`/jugadores/${jugador.slug}`)}
-            className="flex items-center gap-3 font-black text-slate-800 hover:text-blue-700"
-          >
-            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-blue-600 bg-white">
-              <Image
-                src={obtenerFoto(
-                  jugador.foto
-                )}
-                unoptimized
-                alt={jugador.nombre}
-                fill
-                sizes="44px"
-                className="object-cover"
-                style={{
-                  transform:
-                    "scale(1.35)",
-                  objectPosition:
-                    "50% 42%",
-                }}
-              />
-            </div>
-
-            <span>
-              {jugador.nombre}
-            </span>
-          </Link>
-        </td>
-
-        <td className="px-3 py-3 text-center font-black text-red-700">
-          {jugador.puntos}
-        </td>
-
-        <td className="px-3 py-3 text-center font-bold">
-          {jugador.rebotes}
-        </td>
-
-        <td className="px-3 py-3 text-center font-bold">
-          {jugador.asistencias}
-        </td>
-      </tr>
-    ));
-
+  const celda = "px-2 py-2.5 text-center tabular-nums";
   const tarjeta = (
     nombre: string | null,
     equipo: typeof localEquipo,
-    score: number | null,
+    marcador: number,
+    gano: boolean,
     resumen: ReturnType<typeof total>,
-    lista: typeof localJugadores
+    lista: Fila[]
   ) => (
     <section className="overflow-hidden rounded-3xl bg-white shadow-xl">
-      <div className="flex items-center gap-4 bg-blue-950 p-5 text-white">
+      <div className="flex items-center gap-3 bg-blue-950 p-4 text-white md:p-5">
         {equipo?.logo ? (
-          <Image
-            src={equipo.logo}
-            unoptimized
-            alt={nombre ?? "Equipo"}
-            width={72}
-            height={72}
-            className="h-[72px] w-[72px] object-contain"
-          />
+          <Image src={equipo.logo} unoptimized alt={nombre ?? "Equipo"} width={64} height={64} className="h-14 w-14 shrink-0 object-contain md:h-16 md:w-16" />
         ) : null}
-
-        <div>
-          <h2 className="text-2xl font-black md:text-3xl">
-            {nombre}
-          </h2>
-
-          <p className="text-sm font-bold text-blue-200">
-            BOX SCORE DEL PARTIDO
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate text-xl font-black md:text-2xl">{nombre}</h2>
+          <p className="text-xs font-bold text-blue-200">
+            {gano ? "🏆 GANADOR · " : ""}BOX SCORE
           </p>
         </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2 border-b bg-slate-50 p-4 text-center">
-        <div>
-          <p className="text-xs font-black text-gray-500">
-            PTS
-          </p>
-
-          <p className="text-2xl font-black text-red-700">
-            {resumen.puntos}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-xs font-black text-gray-500">
-            REB
-          </p>
-
-          <p className="text-2xl font-black text-purple-700">
-            {resumen.rebotes}
-          </p>
-        </div>
-
-        <div>
-          <p className="text-xs font-black text-gray-500">
-            AST
-          </p>
-
-          <p className="text-2xl font-black text-yellow-600">
-            {resumen.asistencias}
-          </p>
-        </div>
+        <p className={`shrink-0 text-4xl font-black tabular-nums md:text-5xl ${gano ? "text-amber-300" : ""}`}>{marcador}</p>
       </div>
 
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[560px]">
+        {/* Ancho mínimo según las columnas: en el celular se desplaza de lado con el nombre fijo. */}
+        <table className="w-full text-sm" style={{ minWidth: 170 + (3 + (conTiros ? 2 : 0) + (conFaltas ? 1 : 0)) * 46 }}>
           <thead>
-            <tr className="bg-slate-100 text-xs font-black text-gray-500">
-              <th className="px-3 py-3 text-center">
-                POS
-              </th>
-
-              <th className="px-3 py-3 text-left">
-                JUGADOR
-              </th>
-
-              <th className="px-3 py-3 text-center">
-                PTS
-              </th>
-
-              <th className="px-3 py-3 text-center">
-                REB
-              </th>
-
-              <th className="px-3 py-3 text-center">
-                AST
-              </th>
+            <tr className="bg-slate-100 text-[11px] font-black uppercase text-gray-500">
+              <th className="sticky left-0 z-10 bg-slate-100 px-3 py-2.5 text-left">Jugador</th>
+              <th className={celda}>PTS</th>
+              {conTiros && <th className={celda}>TC</th>}
+              {conTiros && <th className={celda}>TC%</th>}
+              <th className={celda}>REB</th>
+              <th className={celda}>AST</th>
+              {conFaltas && <th className={celda}>F</th>}
             </tr>
           </thead>
-
           <tbody>
-            {filas(lista)}
+            {lista.map((jugador) => (
+              <tr key={jugador.id} className={`border-b border-slate-100 last:border-0 ${jugador.jugo ? "hover:bg-slate-50" : "text-slate-400"}`}>
+                <td className="sticky left-0 z-10 bg-white px-3 py-2">
+                  <Link href={ruta(`/jugadores/${jugador.slug}`)} className="flex items-center gap-2.5 font-black text-slate-800 hover:text-blue-700">
+                    <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-blue-600 bg-white">
+                      <Image
+                        src={obtenerFoto(jugador.foto)}
+                        unoptimized
+                        alt={jugador.nombre}
+                        fill
+                        sizes="36px"
+                        className="object-cover"
+                        style={{ transform: "scale(1.35)", objectPosition: "50% 42%" }}
+                      />
+                    </div>
+                    <span className="min-w-0">
+                      <span className={`block max-w-[150px] truncate md:max-w-none ${jugador.jugo ? "" : "text-slate-400"}`}>
+                        {jugador.numero != null && <span className="mr-1 text-slate-400">#{jugador.numero}</span>}
+                        {jugador.nombre}
+                      </span>
+                      {!jugador.jugo && (
+                        <span className="text-[11px] font-bold text-slate-400">
+                          {jugador.estado === "lesionado" ? "Lesionado" : "No jugó"}
+                        </span>
+                      )}
+                      {jugador.jugo && jugador.faltas >= 5 && (
+                        <span className="text-[11px] font-bold text-red-600">Eliminado por faltas</span>
+                      )}
+                    </span>
+                  </Link>
+                </td>
+                {jugador.jugo ? (
+                  <>
+                    <td className={`${celda} text-base font-black text-red-700`}>{jugador.puntos}</td>
+                    {conTiros && (
+                      <td className={`${celda} font-bold`}>
+                        {jugador.encestados}/{jugador.intentos}
+                      </td>
+                    )}
+                    {conTiros && <td className={`${celda} font-bold text-slate-600`}>{porcentaje(jugador.encestados, jugador.intentos)}</td>}
+                    <td className={`${celda} font-bold`}>{jugador.rebotes}</td>
+                    <td className={`${celda} font-bold`}>{jugador.asistencias}</td>
+                    {conFaltas && (
+                      <td className={`${celda} font-bold ${jugador.faltas >= 5 ? "text-red-600" : jugador.faltas >= 4 ? "text-amber-600" : ""}`}>
+                        {jugador.faltas}
+                      </td>
+                    )}
+                  </>
+                ) : (
+                  <td colSpan={4 + (conTiros ? 2 : 0) + (conFaltas ? 1 : 0)} className="px-2 py-2.5 text-center text-xs font-bold">
+                    —
+                  </td>
+                )}
+              </tr>
+            ))}
           </tbody>
-
           <tfoot>
-            <tr className="bg-blue-950 text-white">
-              <td
-                colSpan={2}
-                className="px-3 py-4 text-right font-black"
-              >
-                TOTAL
-              </td>
-
-              <td className="px-3 py-4 text-center text-lg font-black">
-                {score ??
-                  resumen.puntos}
-              </td>
-
-              <td className="px-3 py-4 text-center font-black">
-                {resumen.rebotes}
-              </td>
-
-              <td className="px-3 py-4 text-center font-black">
-                {resumen.asistencias}
-              </td>
+            <tr className="bg-blue-950 font-black text-white">
+              <td className="sticky left-0 z-10 bg-blue-950 px-3 py-3 text-right">TOTAL</td>
+              <td className={`${celda} text-lg`}>{marcador}</td>
+              {conTiros && (
+                <td className={celda}>
+                  {resumen.encestados}/{resumen.intentos}
+                </td>
+              )}
+              {conTiros && <td className={celda}>{porcentaje(resumen.encestados, resumen.intentos)}</td>}
+              <td className={celda}>{resumen.rebotes}</td>
+              <td className={celda}>{resumen.asistencias}</td>
+              {conFaltas && <td className={celda}>{resumen.faltas}</td>}
             </tr>
           </tfoot>
         </table>
@@ -493,197 +445,65 @@ export default async function PartidoPage({
 
       <main className="min-h-screen bg-slate-100 px-4 pb-16 pt-28 md:px-8">
         <div className="mx-auto max-w-7xl">
-
-          <div className="mb-8 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950 via-blue-900 to-slate-950 p-6 text-white shadow-2xl md:p-10">
-
+          {/* Marcador */}
+          <div className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950 via-blue-900 to-slate-950 p-6 text-white shadow-2xl md:p-10">
             <p className="text-center text-xs font-black uppercase tracking-[0.25em] text-blue-200">
-              {nombreLiga} · BOX SCORE OFICIAL
+              {nombreLiga} · Box score oficial
             </p>
-
             <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8">
-
-              <div className="text-center">
-                {localEquipo?.logo ? (
-                  <Image
-                    src={localEquipo.logo}
-                    unoptimized
-                    alt={
-                      partido.equipo_local ??
-                      "Local"
-                    }
-                    width={110}
-                    height={110}
-                    className="mx-auto h-20 w-20 object-contain md:h-28 md:w-28"
-                  />
-                ) : null}
-
-                <h1 className="mt-2 text-xl font-black md:text-3xl">
-                  {partido.equipo_local}
-                </h1>
-              </div>
-
-              <div className="text-center">
-                <p className="text-sm font-black text-blue-200">
-                  FINAL
-                </p>
-
-                <p className="mt-1 text-5xl font-black md:text-7xl">
-                  {partido.puntos_local ?? 0}
-
-                  <span className="text-2xl text-blue-300 md:text-4xl">
-                    {" "}
-                    -{" "}
-                  </span>
-
-                  {partido.puntos_visitante ?? 0}
-                </p>
-              </div>
-
-              <div className="text-center">
-                {visitanteEquipo?.logo ? (
-                  <Image
-                    src={visitanteEquipo.logo}
-                    unoptimized
-                    alt={
-                      partido.equipo_visitante ??
-                      "Visitante"
-                    }
-                    width={110}
-                    height={110}
-                    className="mx-auto h-20 w-20 object-contain md:h-28 md:w-28"
-                  />
-                ) : null}
-
-                <h1 className="mt-2 text-xl font-black md:text-3xl">
-                  {partido.equipo_visitante}
-                </h1>
-              </div>
-
+              {[
+                { nombre: partido.equipo_local, equipo: localEquipo, gano: ganador === "local" },
+                null,
+                { nombre: partido.equipo_visitante, equipo: visitanteEquipo, gano: ganador === "visitante" },
+              ].map((lado, i) =>
+                lado ? (
+                  <div key={i} className="min-w-0 text-center">
+                    {lado.equipo?.logo ? (
+                      <Image
+                        src={lado.equipo.logo}
+                        unoptimized
+                        alt={lado.nombre ?? "Equipo"}
+                        width={110}
+                        height={110}
+                        className="mx-auto h-16 w-16 object-contain md:h-28 md:w-28"
+                      />
+                    ) : null}
+                    <h1 lang="es" className="mt-2 hyphens-auto text-sm font-black leading-tight sm:text-lg md:text-3xl">{lado.nombre}</h1>
+                    {lado.gano && <p className="mt-1 text-xs font-black text-amber-300">🏆 GANADOR</p>}
+                  </div>
+                ) : (
+                  <div key={i} className="text-center">
+                    <p className="text-sm font-black text-blue-200">{finalizado ? "FINAL" : "EN JUEGO"}</p>
+                    <p className="mt-1 whitespace-nowrap text-4xl font-black tabular-nums sm:text-5xl md:text-7xl">
+                      <span className={ganador === "visitante" ? "text-blue-300" : ""}>{marcadorLocal}</span>
+                      <span className="text-2xl text-blue-300 md:text-4xl"> - </span>
+                      <span className={ganador === "local" ? "text-blue-300" : ""}>{marcadorVisitante}</span>
+                    </p>
+                  </div>
+                )
+              )}
             </div>
-
-            <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm font-bold text-blue-100">
-
-              {partido.fecha ? (
-                <span className="rounded-full bg-white/10 px-4 py-2">
-                  📅 {partido.fecha}
-                </span>
-              ) : null}
-
-              {partido.hora ? (
-                <span className="rounded-full bg-white/10 px-4 py-2">
-                  🕐 {partido.hora}
-                </span>
-              ) : null}
-
-              {partido.cancha ? (
-                <span className="rounded-full bg-white/10 px-4 py-2">
-                  📍 {partido.cancha}
-                </span>
-              ) : null}
-
+            <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm font-bold text-blue-100">
+              {partido.fecha ? <span className="rounded-full bg-white/10 px-4 py-2">📅 {partido.fecha}</span> : null}
+              {partido.hora ? <span className="rounded-full bg-white/10 px-4 py-2">🕐 {partido.hora}</span> : null}
+              {partido.cancha ? <span className="rounded-full bg-white/10 px-4 py-2">📍 {partido.cancha}</span> : null}
             </div>
           </div>
 
-          <div className="mb-8 grid grid-cols-1 gap-4 md:grid-cols-2">
-
-            <div className="rounded-2xl bg-white p-5 text-center shadow-lg">
-              <p className="text-xs font-black uppercase text-gray-500">
-                Comparativa ·{" "}
-                {partido.equipo_local}
-              </p>
-
-              <div className="mt-3 grid grid-cols-3 gap-2">
-
-                <div>
-                  <p className="text-xs text-gray-500">
-                    PTS
-                  </p>
-
-                  <p className="text-2xl font-black text-red-700">
-                    {localTotal.puntos}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-gray-500">
-                    REB
-                  </p>
-
-                  <p className="text-2xl font-black text-purple-700">
-                    {localTotal.rebotes}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-gray-500">
-                    AST
-                  </p>
-
-                  <p className="text-2xl font-black text-yellow-600">
-                    {localTotal.asistencias}
-                  </p>
-                </div>
-
-              </div>
-            </div>
-
-            <div className="rounded-2xl bg-white p-5 text-center shadow-lg">
-              <p className="text-xs font-black uppercase text-gray-500">
-                Comparativa ·{" "}
-                {partido.equipo_visitante}
-              </p>
-
-              <div className="mt-3 grid grid-cols-3 gap-2">
-
-                <div>
-                  <p className="text-xs text-gray-500">
-                    PTS
-                  </p>
-
-                  <p className="text-2xl font-black text-red-700">
-                    {visitanteTotal.puntos}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-gray-500">
-                    REB
-                  </p>
-
-                  <p className="text-2xl font-black text-purple-700">
-                    {visitanteTotal.rebotes}
-                  </p>
-                </div>
-
-                <div>
-                  <p className="text-xs text-gray-500">
-                    AST
-                  </p>
-
-                  <p className="text-2xl font-black text-yellow-600">
-                    {visitanteTotal.asistencias}
-                  </p>
-                </div>
-
-              </div>
-            </div>
-
-          </div>
-
-          {String(partido.estado ?? "").toLowerCase() === "finalizado" && (
-            <div className="-mt-4 mb-8">
+          {finalizado && (
+            <div className="mb-6">
               <CompartirResultado
                 titulo={`${partido.equipo_local} vs ${partido.equipo_visitante}`}
                 texto={textoResultado({
                   liga: nombreLiga,
                   local: partido.equipo_local ?? "",
                   visitante: partido.equipo_visitante ?? "",
-                  puntosLocal: Number(partido.puntos_local ?? 0),
-                  puntosVisitante: Number(partido.puntos_visitante ?? 0),
+                  puntosLocal: Number(marcadorLocal),
+                  puntosVisitante: Number(marcadorVisitante),
                   fecha: partido.fecha,
                   lideres: [
-                    localJugadores[0] && { nombre: localJugadores[0].nombre, equipo: partido.equipo_local ?? "", puntos: localJugadores[0].puntos },
-                    visitanteJugadores[0] && { nombre: visitanteJugadores[0].nombre, equipo: partido.equipo_visitante ?? "", puntos: visitanteJugadores[0].puntos },
+                    localJugadores[0]?.jugo && { nombre: localJugadores[0].nombre, equipo: partido.equipo_local ?? "", puntos: localJugadores[0].puntos },
+                    visitanteJugadores[0]?.jugo && { nombre: visitanteJugadores[0].nombre, equipo: partido.equipo_visitante ?? "", puntos: visitanteJugadores[0].puntos },
                   ].filter((l): l is { nombre: string; equipo: string; puntos: number } => Boolean(l)),
                   url: `${origenSitio}${rutaLiga(liga.slug, `/resultados/${partido.id}`)}`,
                 })}
@@ -691,35 +511,96 @@ export default async function PartidoPage({
             </div>
           )}
 
+          <div className="mb-6 grid gap-4 lg:grid-cols-[3fr_2fr]">
+            {/* Comparación de equipos */}
+            <section className="rounded-3xl bg-white p-5 shadow-lg">
+              <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs font-black uppercase text-gray-500">
+                <span className="truncate">{partido.equipo_local}</span>
+                <span>Comparación</span>
+                <span className="truncate text-right">{partido.equipo_visitante}</span>
+              </div>
+              <div className="space-y-3">
+                {comparativa.map((fila) => {
+                  const suma = fila.local + fila.visita || 1;
+                  const mejorLocal = fila.menosEsMejor ? fila.local < fila.visita : fila.local > fila.visita;
+                  const mejorVisita = fila.menosEsMejor ? fila.visita < fila.local : fila.visita > fila.local;
+                  return (
+                    <div key={fila.texto}>
+                      <div className="flex items-baseline justify-between text-sm">
+                        <span className={`font-black tabular-nums ${mejorLocal ? "text-blue-900" : "text-slate-400"}`}>
+                          {fila.detalleLocal ?? fila.local}
+                        </span>
+                        <span className="text-xs font-bold text-slate-500">{fila.texto}</span>
+                        <span className={`font-black tabular-nums ${mejorVisita ? "text-red-700" : "text-slate-400"}`}>
+                          {fila.detalleVisita ?? fila.visita}
+                        </span>
+                      </div>
+                      <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-slate-100">
+                        <div className="bg-blue-900" style={{ width: `${(fila.local / suma) * 100}%` }} />
+                        <div className="ml-auto bg-red-600" style={{ width: `${(fila.visita / suma) * 100}%` }} />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              {(!conTiros || !conFaltas) && (
+                <p className="mt-4 text-xs text-slate-400">
+                  {!conTiros && !conFaltas
+                    ? "Este partido se anotó sin tiros de campo ni faltas."
+                    : !conTiros
+                      ? "Este partido se anotó sin tiros de campo."
+                      : "Este partido se anotó sin faltas."}
+                </p>
+              )}
+            </section>
+
+            {/* Figuras del partido */}
+            <section className="rounded-3xl bg-white p-5 shadow-lg">
+              <h2 className="text-xs font-black uppercase text-gray-500">Figuras del partido</h2>
+              {figuras.length === 0 ? (
+                <p className="mt-3 text-sm text-slate-400">Todavía no hay estadísticas.</p>
+              ) : (
+                <ul className="mt-3 space-y-3">
+                  {figuras.map((f) => (
+                    <li key={f.titulo}>
+                      <Link href={ruta(`/jugadores/${f.jugador!.slug}`)} className="flex items-center gap-3 hover:text-blue-700">
+                        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-blue-600 bg-white">
+                          <Image
+                            src={obtenerFoto(f.jugador!.foto)}
+                            unoptimized
+                            alt={f.jugador!.nombre}
+                            fill
+                            sizes="44px"
+                            className="object-cover"
+                            style={{ transform: "scale(1.35)", objectPosition: "50% 42%" }}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="text-[11px] font-bold uppercase text-slate-500">{f.titulo}</p>
+                          <p className="truncate font-black text-slate-900">{f.jugador!.nombre}</p>
+                          <p className="truncate text-xs text-slate-500">{f.jugador!.equipo}</p>
+                        </div>
+                        <p className="shrink-0 text-2xl font-black tabular-nums text-red-700">
+                          {f.jugador![f.campo]} <span className="text-xs text-slate-500">{f.unidad}</span>
+                        </p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          </div>
+
           <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-
-            {tarjeta(
-              partido.equipo_local,
-              localEquipo,
-              partido.puntos_local,
-              localTotal,
-              localJugadores
-            )}
-
-            {tarjeta(
-              partido.equipo_visitante,
-              visitanteEquipo,
-              partido.puntos_visitante,
-              visitanteTotal,
-              visitanteJugadores
-            )}
-
+            {tarjeta(partido.equipo_local, localEquipo, Number(marcadorLocal), ganador === "local", localTotal, localJugadores)}
+            {tarjeta(partido.equipo_visitante, visitanteEquipo, Number(marcadorVisitante), ganador === "visitante", visitanteTotal, visitanteJugadores)}
           </div>
 
           <div className="mt-8 text-center">
-            <Link
-              href={ruta("/resultados")}
-              className="inline-flex rounded-xl bg-blue-950 px-6 py-3 font-black text-white shadow hover:bg-blue-800"
-            >
+            <Link href={ruta("/resultados")} className="inline-flex rounded-xl bg-blue-950 px-6 py-3 font-black text-white shadow hover:bg-blue-800">
               ← Volver a resultados
             </Link>
           </div>
-
         </div>
       </main>
     </>

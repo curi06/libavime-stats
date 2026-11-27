@@ -185,7 +185,7 @@ export default function AdminPage() {
                 const ganaLocal = (p.puntos_local ?? 0) > (p.puntos_visitante ?? 0);
                 return (
                   <li key={p.id}>
-                    <Link href={ruta(`/partidos/${p.id}`)} className="flex items-center gap-3 py-2.5 hover:bg-slate-50">
+                    <Link href={ruta(`/resultados/${p.id}`)} className="flex items-center gap-3 py-2.5 hover:bg-slate-50">
                       <div className="min-w-0 flex-1 text-sm">
                         <p className={`truncate ${ganaLocal ? "font-black text-slate-900" : "text-slate-600"}`}>{p.equipo_local}</p>
                         <p className={`truncate ${!ganaLocal ? "font-black text-slate-900" : "text-slate-600"}`}>{p.equipo_visitante}</p>
