@@ -9,7 +9,7 @@ persona con un **dominio propio verificado**. Mientras la plataforma use
 `libavime.vercel.app`, Gmail es la opción gratuita (≈500 correos al día).
 
 > Recomendado: crear una cuenta de Gmail **solo para la plataforma**
-> (p. ej. `quintetopro.rd@gmail.com`). Así las ligas no ven tu correo
+> (la de la plataforma: `quintetoprord@gmail.com`). Así las ligas no ven tu correo
 > personal y no se mezclan los mensajes.
 
 ## 1. Contraseña de aplicación en Google (5 min)
@@ -63,6 +63,21 @@ la contraseña.
 <p><a href="{{ .ConfirmationURL }}">Crear mi contraseña</a></p>
 <p>Si no esperabas esta invitación, ignora este correo.</p>
 ```
+
+## Probado en el proyecto de pruebas (2026-11-26)
+
+Gmail `quintetoprord@gmail.com` + contraseña de aplicación: la invitación
+llegó, el enlace abrió `/bienvenida` y se creó la contraseña. Lecciones:
+
+- El token de Supabase de las pruebas solo tiene permiso de **Database**: la
+  configuración de correo (pasos 2–4) se hace a mano en el panel.
+- Revisar que **Username** sea exactamente igual a **Sender email** (un error
+  de una letra da "Error sending invite email" y el panel cae al enlace por
+  WhatsApp).
+- El límite de envíos solo se puede cambiar **después** de guardar el SMTP.
+- En producción: Site URL `https://libavime.vercel.app` y Redirect URL
+  `https://libavime.vercel.app/bienvenida**` (en pruebas era localhost:3931).
+- La contraseña de aplicación está en `.env.correo` (no se sube a GitHub).
 
 ## Verificación
 
