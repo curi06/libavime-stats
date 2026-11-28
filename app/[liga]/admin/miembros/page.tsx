@@ -11,7 +11,15 @@ type Miembro = {
   rol: "Administrador" | "Planilla" | "Consulta";
   puede_planilla: boolean;
   activo: boolean;
+  acceso_heredado?: boolean;
+  rol_heredado?: string | null;
+  correo_respaldo?: boolean;
 };
+
+type SoloAnterior = { nombre: string | null; correo: string | null; rol: string | null };
+
+const AVISO_HEREDADO =
+  "En LIBAVIME esta persona conserva acceso por el sistema anterior (admin_usuarios) hasta que se retire allí. ¿Continuar?";
 
 const DESCRIPCION_ROL = {
   Administrador: "Todo: equipos, jugadores, partidos, diseños, miembros y configuración.",
@@ -23,6 +31,7 @@ export default function MiembrosPage() {
   const { liga, nombre: nombreLiga } = useLiga();
   const [miembros, setMiembros] = useState<Miembro[]>([]);
   const [yo, setYo] = useState("");
+  const [soloAnterior, setSoloAnterior] = useState<SoloAnterior[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -40,6 +49,7 @@ export default function MiembrosPage() {
     else {
       setMiembros(datos.miembros);
       setYo(datos.yo);
+      setSoloAnterior(datos.solo_sistema_anterior ?? []);
     }
     setCargando(false);
   }, [api]);
@@ -93,8 +103,26 @@ export default function MiembrosPage() {
     }
   }
 
+  const conAccesoAnterior = (m: Miembro) => Boolean(m.acceso_heredado || m.correo_respaldo);
+
+  async function cambiarActivo(m: Miembro) {
+    if (m.activo) {
+      const texto = conAccesoAnterior(m)
+        ? `¿Desactivar a ${m.nombre ?? m.correo}?\n\n${AVISO_HEREDADO}`
+        : `¿Desactivar a ${m.nombre ?? m.correo} en ${nombreLiga}?`;
+      if (!window.confirm(texto)) return;
+    }
+    if (await llamar("PATCH", { usuario_id: m.usuario_id, activo: !m.activo })) {
+      setMensaje(`${m.nombre ?? m.correo} fue ${m.activo ? "desactivado" : "reactivado"}.`);
+      void cargar();
+    }
+  }
+
   async function quitar(m: Miembro) {
-    if (!window.confirm(`¿Quitar a ${m.nombre ?? m.correo} de ${nombreLiga}?`)) return;
+    const texto = conAccesoAnterior(m)
+      ? `¿Quitar a ${m.nombre ?? m.correo} de ${nombreLiga}?\n\n${AVISO_HEREDADO}`
+      : `¿Quitar a ${m.nombre ?? m.correo} de ${nombreLiga}?`;
+    if (!window.confirm(texto)) return;
     if (await llamar("DELETE", undefined, `&usuario=${m.usuario_id}`)) {
       setMensaje(`${m.nombre ?? m.correo} ya no forma parte de la liga.`);
       void cargar();
@@ -151,6 +179,11 @@ export default function MiembrosPage() {
                     {!m.activo && <span className="ml-2 rounded bg-slate-200 px-2 text-xs font-bold text-slate-600">inactivo</span>}
                   </p>
                   <p className="text-sm text-slate-500">{m.correo}</p>
+                  {conAccesoAnterior(m) && (
+                    <span className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
+                      Acceso también por el sistema anterior
+                    </span>
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <select
@@ -161,6 +194,9 @@ export default function MiembrosPage() {
                   >
                     {Object.keys(DESCRIPCION_ROL).map((r) => <option key={r}>{r}</option>)}
                   </select>
+                  <button onClick={() => void cambiarActivo(m)} className="rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-700 hover:bg-slate-50">
+                    {m.activo ? "Desactivar" : "Reactivar"}
+                  </button>
                   <button onClick={() => void quitar(m)} className="rounded-xl border border-red-200 px-3 py-2 font-bold text-red-700 hover:bg-red-50">
                     Quitar
                   </button>
@@ -170,6 +206,22 @@ export default function MiembrosPage() {
           </ul>
         )}
       </section>
+
+      {soloAnterior.length > 0 && (
+        <section className="mt-6 rounded-3xl border border-amber-200 bg-amber-50 p-6">
+          <h2 className="text-lg font-black text-amber-900">Con acceso por el sistema anterior, sin membresía aquí</h2>
+          <ul className="mt-3 space-y-1 text-sm text-amber-900">
+            {soloAnterior.map((a, i) => (
+              <li key={`${a.correo}-${i}`}>
+                <span className="font-bold">{a.nombre ?? "Sin nombre"}</span> · {a.correo} · {a.rol}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-sm font-bold text-amber-800">
+            Quitar o desactivar desde esta pantalla no les retira ese acceso. La transición está pendiente de autorización de EMMI.
+          </p>
+        </section>
+      )}
     </div>
   );
 }

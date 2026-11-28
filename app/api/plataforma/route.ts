@@ -187,18 +187,19 @@ export async function POST(request: Request) {
       }
     }
     if (usuarioId) {
-      await servicio.from("miembros_liga").upsert(
-        {
-          liga_id: liga.id,
-          usuario_id: usuarioId,
-          rol: "Administrador",
-          puede_planilla: true,
-          activo: true,
-          nombre: solicitud.contacto_nombre,
-          correo,
-        },
-        { onConflict: "liga_id,usuario_id" }
-      );
+      const { error: errorAdmin } = await servicio.from("miembros_liga").insert({
+        liga_id: liga.id,
+        usuario_id: usuarioId,
+        rol: "Administrador",
+        puede_planilla: true,
+        activo: true,
+        nombre: solicitud.contacto_nombre,
+        correo,
+      });
+      if (errorAdmin) {
+        console.error("Error asignando administrador de la liga nueva:", errorAdmin);
+        avisoInvitacion = "La liga se creó, pero no se pudo asignar su administrador. Invítalo desde Miembros.";
+      }
     }
 
     // 4. Solicitud aprobada

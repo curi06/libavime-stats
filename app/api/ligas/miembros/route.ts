@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verificarAdministrador } from "@/lib/admin-auth";
 import { resolverLiga, supabaseServicio, type LigaApi } from "@/lib/liga-api";
 import { invitarUsuario } from "@/lib/invitaciones";
+import { LIGA_HISTORICA } from "@/lib/liga";
 
 export const runtime = "nodejs";
 
@@ -32,6 +33,16 @@ async function quedariaSinAdministrador(liga: LigaApi, usuarioId: string) {
   return otros.length === 0;
 }
 
+/** El trigger de la base de datos impide dejar a la liga sin administrador activo. */
+function esErrorUltimoAdministrador(error: { code?: string; message?: string } | null) {
+  return error?.code === "P0001" && String(error.message ?? "").includes("ultimo_administrador");
+}
+
+const YA_ES_MIEMBRO = {
+  error: "Esa persona ya es miembro de la liga. Para cambiar su rol, usa la lista de miembros.",
+  codigo: "ya_es_miembro",
+};
+
 export async function GET(request: Request) {
   try {
     const p = await prepararLiga(request, undefined, "ver los miembros");
@@ -44,7 +55,37 @@ export async function GET(request: Request) {
       .order("creado_en", { ascending: true });
 
     if (error) throw error;
-    return NextResponse.json({ miembros: data ?? [], yo: p.usuario.id });
+    const miembros = data ?? [];
+
+    if (p.liga.slug === LIGA_HISTORICA) {
+      // Acceso heredado del sistema anterior (admin_usuarios). Si falla, se sigue sin estos campos.
+      const { data: anteriores, error: errorAnteriores } = await supabaseServicio()
+        .from("admin_usuarios")
+        .select("id, nombre, correo, rol, activo, puede_planilla")
+        .eq("activo", true);
+      if (errorAnteriores) {
+        console.error("Error leyendo admin_usuarios:", errorAnteriores);
+      } else {
+        const filas = anteriores ?? [];
+        const porId = new Map(filas.map((f) => [f.id as string, f]));
+        const idsMiembros = new Set(miembros.map((m) => m.usuario_id as string));
+        const respaldo = (process.env.LIBAVIME_ADMIN_EMAIL ?? "").trim().toLowerCase();
+        return NextResponse.json({
+          miembros: miembros.map((m) => ({
+            ...m,
+            acceso_heredado: porId.has(m.usuario_id as string),
+            rol_heredado: (porId.get(m.usuario_id as string)?.rol as string | undefined) ?? null,
+            correo_respaldo: respaldo !== "" && String(m.correo ?? "").toLowerCase() === respaldo,
+          })),
+          solo_sistema_anterior: filas
+            .filter((f) => !idsMiembros.has(f.id as string))
+            .map((f) => ({ nombre: f.nombre, correo: f.correo, rol: f.rol })),
+          yo: p.usuario.id,
+        });
+      }
+    }
+
+    return NextResponse.json({ miembros, yo: p.usuario.id });
   } catch (error) {
     console.error("Error listando miembros:", error);
     return NextResponse.json({ error: "No se pudieron cargar los miembros." }, { status: 500 });
@@ -75,7 +116,24 @@ export async function POST(request: Request) {
     let invitado = false;
     let enlace: string | undefined;
 
-    if (!usuarioId) {
+    if (usuarioId) {
+      const { data: fila } = await servicio
+        .from("miembros_liga")
+        .select("activo")
+        .eq("liga_id", p.liga.id)
+        .eq("usuario_id", usuarioId)
+        .maybeSingle();
+      if (fila?.activo) return NextResponse.json(YA_ES_MIEMBRO, { status: 409 });
+      if (fila) {
+        return NextResponse.json(
+          {
+            error: "Esa persona está desactivada en esta liga. Reactívala desde la lista de miembros.",
+            codigo: "miembro_inactivo",
+          },
+          { status: 409 }
+        );
+      }
+    } else {
       const origen = new URL(request.url).origin;
       const resultado = await invitarUsuario(
         servicio,
@@ -84,25 +142,23 @@ export async function POST(request: Request) {
         `${origen}/bienvenida?liga=${encodeURIComponent(p.liga.slug)}`
       );
       if (resultado.error !== undefined) {
-        return NextResponse.json({ error: `No se pudo invitar: ${resultado.error}` }, { status: 502 });
+        return NextResponse.json({ error: "No se pudo enviar la invitación. Inténtalo de nuevo más tarde." }, { status: 502 });
       }
       usuarioId = resultado.usuarioId;
       invitado = true;
       enlace = resultado.enlace; // solo si el correo no se pudo enviar
     }
 
-    const { error: errorMiembro } = await servicio.from("miembros_liga").upsert(
-      {
-        liga_id: p.liga.id,
-        usuario_id: usuarioId,
-        rol,
-        puede_planilla: puedePlanilla,
-        activo: true,
-        nombre,
-        correo,
-      },
-      { onConflict: "liga_id,usuario_id" }
-    );
+    const { error: errorMiembro } = await servicio.from("miembros_liga").insert({
+      liga_id: p.liga.id,
+      usuario_id: usuarioId,
+      rol,
+      puede_planilla: puedePlanilla,
+      activo: true,
+      nombre,
+      correo,
+    });
+    if (errorMiembro?.code === "23505") return NextResponse.json(YA_ES_MIEMBRO, { status: 409 });
     if (errorMiembro) throw errorMiembro;
 
     return NextResponse.json({ ok: true, invitado, enlace }, { status: 201 });
@@ -149,6 +205,12 @@ export async function PATCH(request: Request) {
       .eq("liga_id", p.liga.id)
       .eq("usuario_id", usuarioId)
       .select("usuario_id");
+    if (esErrorUltimoAdministrador(error)) {
+      return NextResponse.json(
+        { error: "La liga debe tener al menos un administrador activo." },
+        { status: 409 }
+      );
+    }
     if (error) throw error;
     if (!data?.length) return NextResponse.json({ error: "El miembro no existe." }, { status: 404 });
 
@@ -180,6 +242,12 @@ export async function DELETE(request: Request) {
       .delete()
       .eq("liga_id", p.liga.id)
       .eq("usuario_id", usuarioId);
+    if (esErrorUltimoAdministrador(error)) {
+      return NextResponse.json(
+        { error: "No puedes quitar al último administrador de la liga." },
+        { status: 409 }
+      );
+    }
     if (error) throw error;
 
     return NextResponse.json({ ok: true });
