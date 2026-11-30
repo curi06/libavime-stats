@@ -30,7 +30,7 @@ pg_ctl -D "$DATOS/pg" -l "$DATOS/log" -w \
 
 psql_como() { # psql_como <usuario> [args...]
   local u="$1"; shift
-  psql -X -q -h "$DATOS" -p "$PUERTO" -U "$u" -d quinteto -v ON_ERROR_STOP=1 "$@"
+  psql -X -q -P pager=off -h "$DATOS" -p "$PUERTO" -U "$u" -d quinteto -v ON_ERROR_STOP=1 "$@"
 }
 
 psql -X -q -h "$DATOS" -p "$PUERTO" -U postgres -d postgres -c "create database quinteto" >/dev/null
@@ -48,6 +48,12 @@ TOTAL=$(psql_como postgres -At -c "select count(*) from public.prueba_resultados
 
 echo "— Concurrencia"
 bash "$AQUI/concurrencia.sh" "$DATOS" "$PUERTO" || FALLAS=$((FALLAS + 1))
+TOTAL=$((TOTAL + 1))
+
+echo "— Regresión G-5j / DA6 (clúster desechable independiente)"
+# Cierra el primer clúster antes de crear el segundo para limitar recursos.
+pg_ctl -D "$DATOS/pg" -m fast -w stop >/dev/null
+bash "$AQUI/regresion_g5j.sh" || FALLAS=$((FALLAS + 1))
 TOTAL=$((TOTAL + 1))
 
 echo

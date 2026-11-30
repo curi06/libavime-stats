@@ -4,8 +4,10 @@
 > pase» de EMMI, y cada operación de producción con su propia autorización.
 > Documentos vigentes: *Auditoría de seguridad membresías y permisos v2.7*,
 > *Plan de correcciones de seguridad v1.8* y *Especificación técnica SaaS v1.2*.
-> **Migraciones del pase: 002 a 007, aplicadas en una sola transacción**
-> (decisión de EMMI del 2026-11-28). **La 008 no entra en el pase.**
+> **Alcance autorizado para preparar el pase: migraciones 002 a 007 y 009,
+> en ese orden y dentro de una sola transacción.** EMMI autorizó incluir la 009
+> el 2026-11-30 tras validarla en PRUEBAS. Esta autorización **no autoriza
+> ejecutar el pase en producción**. **La 008 no entra en el pase.**
 
 Ensayado dos veces el 2026-11-26 sobre una copia fresca de producción
 (datos y 57 políticas de seguridad reales). El segundo ensayo incluyó
@@ -29,7 +31,10 @@ queda migrada. Eso es seguro únicamente si el código desplegado funciona con
 la base migrada. En el ensayo del 2026-11-26, `compatibilidad.py` dio 15/15
 sobre 002–006, pero probó el comportamiento de la base por la API, no el
 código desplegado. **Pendiente de verificar:** qué commit está desplegado hoy
-en producción y que funcione con 002–007.
+en producción y que funcione con 002–007 y 009. La corrida más reciente de las
+suites, sobre el código de aplicación de HEAD `3a8e16d` y con la 009 presente
+en PRUEBAS, pasó 31/31, 15/15 y 47/47. El commit final del pase todavía no
+existe y deberá incluir la 009 y esta guía actualizada.
 
 ## Antes de empezar (la administradora)
 
@@ -48,8 +53,9 @@ en producción y que funcione con 002–007.
 |---|---|---|---|
 | 1 | **Respaldo parcial** (sección *Respaldo parcial*): exportar en modo lectura los datos de `public`, la lista de políticas y la definición de las funciones. No incluye `auth.users` ni Storage y **no es una recuperación completa** | Claude | No seguir |
 | 2 | Comprobar que las vistas `estadisticas_jugadores*` tienen las mismas columnas y tipos que las de 001 (comprobado en solo lectura el 2026-11-28: coinciden) | Claude | No seguir |
-| 3 | Aplicar `002` a `007` **en una sola transacción** (sección *Aplicación conjunta 002–007*). Se envía una sola vez por la API, en modo escritura | Claude | La transacción se deshace entera y no queda nada aplicado. No reintentar sin revisar el error |
-| 4 | Lecturas de solo lectura: objetos de 002–007 presentes (`ligas`, `miembros_liga`, `ligas.configuracion`, `liga_de_archivo(text)`, `mi_rol_en_liga(uuid)`, `estadisticas_partido.temporada_id`) y trigger `miembros_conservar_administrador` activo | Claude | Detenerse antes del paso 7 |
+| 2a | Ejecutar `supabase/preflight/guardia_g5j.sql` por separado, en modo de solo lectura. Debe devolver una fila con `postgres_existe = true` y `g5j_ok = true` | Claude | No seguir ni enviar el lote 002–007 + 009 |
+| 3 | Aplicar `002` a `007` y después `009` **en una sola transacción** (sección *Aplicación conjunta 002–007 + 009*). Se envía una sola vez por la API, en modo escritura | Claude | La transacción se deshace entera y no queda nada aplicado. No reintentar sin revisar el error |
+| 4 | Lecturas de solo lectura: objetos de 002–007 presentes (`ligas`, `miembros_liga`, `ligas.configuracion`, `liga_de_archivo(text)`, `mi_rol_en_liga(uuid)`, `estadisticas_partido.temporada_id`) y trigger `miembros_conservar_administrador` activo. Verificar también los 24 privilegios prohibidos por la 009 y que se conservan los permisos funcionales | Claude | Detenerse antes del paso 7 |
 | 4c | **La 008 (E-2) no se aplica en esta fase.** Decisión de EMMI del 2026-11-28: queda fuera del pase y se reprograma después de probar `libavime-admin`. El archivo `supabase/migraciones/008_es_administrador_stable.sql` no se aplica | — | — |
 | 4b | Mitigación de seguridad: quitar el **listado público** del bucket `libavime-disenos` (ver sección *Mitigación: listado público de diseños*). Solo si Emmi lo autoriza expresamente en ese pase | Claude | Volver a crear la política anterior (SQL de reversión en la sección) |
 | 5 | Verificar con lecturas que el sitio actual sigue igual (portada, estadísticas, galería, planilla) | Claude | Revisar antes de publicar código |
@@ -145,15 +151,33 @@ create policy liga_storage_lectura on storage.objects for select
 commit;
 ```
 
-## Aplicación conjunta 002–007 (paso 3)
+## Aplicación conjunta 002–007 + 009 (paso 3)
+
+### Guardia previa G-5j (paso 2a)
+
+Antes de construir o enviar el lote, ejecutar por separado
+`supabase/preflight/guardia_g5j.sql` en el proyecto de producción verificado,
+con la API en modo de solo lectura. La consulta devuelve una fila y no modifica
+datos, catálogos, roles ni privilegios. Debe cumplirse todo lo siguiente:
+
+- `postgres_existe = true`;
+- `g5j_ok = true`.
+
+Si no devuelve exactamente una fila, hay un error, o `g5j_ok` es `false`,
+detener el pase antes de enviar 002–007 + 009. No intentar reparar ACL ni cambiar
+roles como parte de esta comprobación. El resultado `true` solo acredita la
+condición G-5j sobre la ACL predicha para la función nueva; no sustituye las
+demás guardias ni garantiza por sí solo que las migraciones completas pasen.
+La consulta es independiente y no se agrega al texto de 002–007 + 009.
 
 **Construcción del texto** (mecánica, sin modificar los archivos):
 
-1. Comprobar que cada archivo de `002` a `007` tiene exactamente una línea
-   `begin;` (su primera sentencia) y una línea `commit;` (su última).
-2. Formar un único texto: `begin;`, después el contenido de `002`…`007` en
-   ese orden **sin** esas dos líneas de cada archivo, y `commit;` al final.
-   Sin ningún otro añadido.
+1. Comprobar que cada archivo de `002` a `007`, y el archivo `009`, tiene
+   exactamente una línea `begin;` (su primera sentencia) y una línea `commit;`
+   (su última).
+2. Formar un único texto: `begin;`, después el contenido de `002`…`007` y
+   luego `009`, en ese orden **sin** las líneas `begin;` y `commit;` de cada
+   archivo, y `commit;` al final. Sin ningún otro añadido.
 3. Registrar la SHA-256 de cada archivo y la del texto conjunto antes de
    enviarlo.
 
@@ -164,12 +188,47 @@ commit;
 | Aplicarlas juntas frente a por separado | Local, PostgreSQL 16, datos sintéticos | Mismo esquema y mismos datos |
 | Fallo forzado durante la 006, con `ON_ERROR_STOP` 1 y 0 | Local | Estado idéntico al inicial: no queda nada de 002–006 |
 | Una transacción explícita con un error a mitad, por la API | PRUEBAS, PostgreSQL 17.12 | La API deshace toda la transacción, `create table` incluido |
-| Crear una política en `storage.objects` por la API (prueba que se deshace) | PRUEBAS | Funciona. El catálogo no muestra que `postgres` herede del propietario `supabase_storage_admin`; no se sabe por qué funciona, pero funciona |
+| Operaciones de Storage de 004/005, con reversión forzada y lectura previa/posterior | PRUEBAS, PostgreSQL 17.12 | Las operaciones llegaron a la excepción final y la transacción se revirtió; las 12 columnas del inventario posterior coincidieron con el previo |
 | Lecturas previas en producción (solo lectura) | Producción, PostgreSQL 17.6 | La 002 no está aplicada; las 8 tablas, las columnas y las vistas son las esperadas; 0 `slug` duplicados o en conflicto; 0 estadísticas sin temporada; los 4 administradores tienen cuenta |
 
-**Pendiente de verificar:** que crear políticas en `storage.objects` por la
-API también funcione en producción (misma plataforma; no comprobado). Si no
-funcionara, la transacción se desharía entera sin dejar nada aplicado.
+**Pendiente de verificar:** que las operaciones de Storage de 004/005 también
+funcionen en producción. La prueba reversible de PRUEBAS no demuestra
+equivalencia: producción usa PostgreSQL 17.6, PRUEBAS 17.12, y producción
+conserva políticas heredadas distintas. Si una operación falla en el pase,
+la transacción se deshace entera y no queda nada aplicado.
+
+### Validación posterior (2026-11-30)
+
+| Comprobación | Dónde | Resultado y límite |
+|---|---|---|
+| I1: guardias, G-F, P-O, V-F y lote 002–007 + 009 | Local, PostgreSQL 16.16, datos sintéticos | 259 pasos registrados; lote confirmado; V-F1 `hallazgos = 0`. Las hipótesis de resolución se confirmaron solo en PostgreSQL 16.16. No es una ejecución de la API ni de PostgreSQL 17 |
+| Regresión G-5j/DA6 | Local, PostgreSQL 16.16 | 2/2: ACL normal permite aplicar 007; DA6 se bloquea en la preflight y 007, al probarse directamente, falla al crear el trigger y revierte la transacción |
+| Migración 009 y privilegios | PRUEBAS, PostgreSQL 17.12 | 009 aplicada. Los 24 privilegios efectivos `TRUNCATE`, `REFERENCES` y `TRIGGER` de `anon`/`authenticated` en las cuatro tablas quedaron revocados; los permisos funcionales comprobados se conservaron |
+| Suites de aplicación con 009 presente | PRUEBAS | `aislamiento.py` 31/31, `compatibilidad.py` 15/15 y `plataforma.py` 47/47; todas con salida 0. Corresponden al código de aplicación en HEAD `3a8e16d`, no al commit final del pase |
+| Ensayo reversible de Storage (004/005) | PRUEBAS, PostgreSQL 17.12 | Las operaciones de Storage se completaron y revirtieron; inventario previo y posterior idéntico. No prueba producción |
+
+La aplicación de 009 en PRUEBAS también creó la entrada de historial
+`20261130165420 / 009_restringir_privilegios`. Esa fila describe PRUEBAS, no
+producción. Antes y después del pase se debe leer el historial del proyecto de
+producción y dejar constancia del método usado para registrar la migración.
+
+### Límites de la matriz local
+
+- En N3a/N3d, la falta de `USAGE` produjo un error directo de PostgreSQL antes
+  de las guardias previstas. El lote se revirtió; esos casos **no prueban**
+  G-3 ni G-5b. No interpretar el error como un bypass ni como una prueba de la
+  guardia objetivo.
+- P-O falla si falta el rol `postgres`. Antes de usarlo, comprobar
+  `postgres_existe = true`; su tolerancia a la ausencia del rol sigue
+  pendiente de corrección.
+- El grupo C de P-O no se pudo preparar sin que G-5 bloqueara antes. Se registra
+  como no probado, no como condición aprobada por la matriz.
+- La 009 no revoca INSERT, UPDATE ni DELETE a `anon`. La migración conserva el
+  diseño de RLS y no decide por sí sola si esos privilegios deben retirarse.
+  Ese alcance requiere una decisión separada; no ampliar la migración durante
+  el pase sin aprobar y probar el cambio.
+- H12 queda pendiente. No condiciona la protección F-1b estricta elegida para
+  la matriz.
 
 ## Respaldo parcial (paso 1)
 
@@ -204,11 +263,22 @@ autoriza** ninguna operación.
 - **R-2 (`miembros_liga`):** nota de evidencia histórica no verificada, sin
   nivel ni prioridad. Se retira la consulta T0-a de la versión anterior de
   esta guía.
-- **Pruebas de la 007, por corridas separadas (no se suman):** prueba local
-  30/30 y, con G3/G4, 32/32; en PRUEBAS, `aislamiento.py` 31/31,
-  `compatibilidad.py` 15/15 y `plataforma.py` 43/43 y después 47/47, con el
-  código del árbol de trabajo de cada momento, sin identificar.
-  **Ninguna corrida es todavía del código candidato del pase.**
+- **009 (`supabase/migraciones/009_restringir_privilegios.sql`):** EMMI
+  autorizó incluirla en el pase después de validarla en PRUEBAS. SHA-256 actual:
+  `1d63b76d85fa2087c82eb9f902bc80e9d2b98eb76cc33c7f44677156180cd4b5`. Retira
+  `TRUNCATE`, `REFERENCES` y `TRIGGER` a `PUBLIC`, `anon` y `authenticated` en
+  las cuatro tablas de plataforma. No revoca el CRUD de `anon`; esa decisión
+  sigue separada.
+- **G-5j/DA6:** la preflight y la migración 007 reales pasaron la regresión
+  local 2/2 en PostgreSQL 16.16. PRUEBAS no prueba por sí sola las ACL de
+  producción; se ejecuta la preflight del paso 2a allí antes del lote.
+- **I1 y H12:** la matriz completa de I1 se ejecutó localmente en PostgreSQL
+  16.16. H12 sigue pendiente, pero no condiciona F-1b estricta. Los límites de
+  N3a/N3d, P-O y el grupo C se describen en *Límites de la matriz local*.
+- **Pruebas de aplicación:** los resultados 30/30, 32/32 y 43/43 son de
+  corridas históricas. Los resultados actuales con 009 presente en PRUEBAS
+  son 31/31, 15/15 y 47/47, sobre el código de aplicación en HEAD `3a8e16d`.
+  El commit final del pase aún no está creado.
 
 ## Después
 
