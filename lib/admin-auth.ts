@@ -14,7 +14,8 @@ type ResultadoVerificacion =
  */
 export async function verificarAdministrador(
   accion: string,
-  liga: LigaApi
+  liga: LigaApi,
+  requiereLigaActiva = false
 ): Promise<ResultadoVerificacion> {
   const supabaseAuth = await crearSupabaseServidor();
   const {
@@ -49,6 +50,15 @@ export async function verificarAdministrador(
       respuesta: NextResponse.json(
         { error: `No tienes permiso para ${accion}.` },
         { status: 403 }
+      ),
+    };
+  }
+
+  if (requiereLigaActiva && liga.estado !== "activa") {
+    return {
+      respuesta: NextResponse.json(
+        { error: "La liga no está activa; no se permiten cambios." },
+        { status: 409 }
       ),
     };
   }

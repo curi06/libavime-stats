@@ -123,7 +123,7 @@ export async function PUT(request: Request) {
     const ligaRes = await resolverLiga(datos?.liga ?? new URL(request.url).searchParams.get("liga"));
     if (ligaRes.respuesta) return ligaRes.respuesta;
 
-    const acceso = await verificarAdministrador("guardar encuadres", ligaRes.liga);
+    const acceso = await verificarAdministrador("guardar encuadres", ligaRes.liga, true);
     if (acceso.respuesta) return acceso.respuesta;
 
     if (

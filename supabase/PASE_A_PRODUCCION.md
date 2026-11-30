@@ -4,10 +4,17 @@
 > pase» de EMMI, y cada operación de producción con su propia autorización.
 > Documentos vigentes: *Auditoría de seguridad membresías y permisos v2.7*,
 > *Plan de correcciones de seguridad v1.8* y *Especificación técnica SaaS v1.2*.
-> **Alcance autorizado para preparar el pase: migraciones 002 a 007 y 009,
-> en ese orden y dentro de una sola transacción.** EMMI autorizó incluir la 009
-> el 2026-11-30 tras validarla en PRUEBAS. Esta autorización **no autoriza
-> ejecutar el pase en producción**. **La 008 no entra en el pase.**
+> El commit candidato `4284d2a` está en `origin/quinteto-pro`, pero no se ha
+> integrado en `main` ni desplegado. La autorización anterior para preparar
+> `002`–`007` y `009` **no autoriza** aplicar nada en producción. La migración
+> `010_bloquear_escrituras_ligas_inactivas.sql` se ensayó localmente en
+> PostgreSQL 16.16 y se aplicó y probó con fixtures en PRUEBAS, PostgreSQL
+> 17.12, el 2026-11-30. Sigue aplicada en PRUEBAS. Las tres suites de
+> aplicación también pasaron con la 010 presente: 31/31, 15/15 y 47/47.
+> Corresponden al árbol local de `quinteto-pro` en HEAD `4284d2a`, con cambios
+> sin commit; no son una verificación de un commit limpio. Esta guía no autoriza
+> el pase ni la aplicación en producción.
+> **La 008 no entra en el pase.**
 
 Ensayado dos veces el 2026-11-26 sobre una copia fresca de producción
 (datos y 57 políticas de seguridad reales). El segundo ensayo incluyó
@@ -31,10 +38,14 @@ queda migrada. Eso es seguro únicamente si el código desplegado funciona con
 la base migrada. En el ensayo del 2026-11-26, `compatibilidad.py` dio 15/15
 sobre 002–006, pero probó el comportamiento de la base por la API, no el
 código desplegado. **Pendiente de verificar:** qué commit está desplegado hoy
-en producción y que funcione con 002–007 y 009. La corrida más reciente de las
-suites, sobre el código de aplicación de HEAD `3a8e16d` y con la 009 presente
-en PRUEBAS, pasó 31/31, 15/15 y 47/47. El commit final del pase todavía no
-existe y deberá incluir la 009 y esta guía actualizada.
+en producción y que funcione con las migraciones del pase. La corrida histórica
+de las suites sobre HEAD `3a8e16d`, con la 009 pero antes de la 010, pasó
+31/31, 15/15 y 47/47. Después de aplicar la 010 en PRUEBAS, las tres suites
+volvieron a pasar sobre el árbol local de `quinteto-pro` en HEAD `4284d2a`, con
+cambios sin commit. El commit candidato `4284d2a` está subido a
+`origin/quinteto-pro`, pero no se ha integrado ni desplegado; no contiene la
+010 ni los cambios locales probados. Ninguna de estas corridas equivale a
+verificar un commit limpio para el pase.
 
 ## Antes de empezar (la administradora)
 
@@ -53,9 +64,10 @@ existe y deberá incluir la 009 y esta guía actualizada.
 |---|---|---|---|
 | 1 | **Respaldo parcial** (sección *Respaldo parcial*): exportar en modo lectura los datos de `public`, la lista de políticas y la definición de las funciones. No incluye `auth.users` ni Storage y **no es una recuperación completa** | Claude | No seguir |
 | 2 | Comprobar que las vistas `estadisticas_jugadores*` tienen las mismas columnas y tipos que las de 001 (comprobado en solo lectura el 2026-11-28: coinciden) | Claude | No seguir |
-| 2a | Ejecutar `supabase/preflight/guardia_g5j.sql` por separado, en modo de solo lectura. Debe devolver una fila con `postgres_existe = true` y `g5j_ok = true` | Claude | No seguir ni enviar el lote 002–007 + 009 |
-| 3 | Aplicar `002` a `007` y después `009` **en una sola transacción** (sección *Aplicación conjunta 002–007 + 009*). Se envía una sola vez por la API, en modo escritura | Claude | La transacción se deshace entera y no queda nada aplicado. No reintentar sin revisar el error |
-| 4 | Lecturas de solo lectura: objetos de 002–007 presentes (`ligas`, `miembros_liga`, `ligas.configuracion`, `liga_de_archivo(text)`, `mi_rol_en_liga(uuid)`, `estadisticas_partido.temporada_id`) y trigger `miembros_conservar_administrador` activo. Verificar también los 24 privilegios prohibidos por la 009 y que se conservan los permisos funcionales | Claude | Detenerse antes del paso 7 |
+| 2a | Ejecutar `supabase/preflight/guardia_g5j.sql` por separado, en modo de solo lectura. Debe devolver una fila con `postgres_existe = true` y `g5j_ok = true` | Claude | No seguir ni enviar el lote |
+| 2b | Ensayar la 010 en local y PRUEBAS, incluidas las escrituras bloqueadas en estados pendiente/suspendida, la reactivación por plataforma y la aprobación. **Completado el 2026-11-30** en PostgreSQL 16.16 local y PostgreSQL 17.12 en PRUEBAS. Las suites con la 010 presente pasaron 31/31, 15/15 y 47/47 en el árbol local sucio de HEAD `4284d2a`; la guía registra esa limitación abajo. La 010 sigue aplicada en PRUEBAS | Claude | No seguir hasta recibir autorización expresa para el pase |
+| 3 | Aplicar `002` a `007`, luego `009` y `010` **en una sola transacción**, solo tras completar 2b y recibir autorización expresa para el pase (sección *Aplicación conjunta 002–007 + 009 + 010*) | Claude | La transacción se deshace entera. No reintentar sin revisar el error |
+| 4 | Lecturas de solo lectura: objetos de 002–007 presentes y funciones/triggers de 010 (`es_admin_liga_activa`, `validar_liga_activa_para_escritura`, `bloquear_escritura_liga_inactiva`, `bloquear_edicion_liga_inactiva`, `aprobar_solicitud_liga`). Verificar `puede_administrar_archivo`, `miembros_conservar_administrador`, los 24 privilegios prohibidos por la 009 y los permisos funcionales | Claude | Detenerse antes del paso 7 |
 | 4c | **La 008 (E-2) no se aplica en esta fase.** Decisión de EMMI del 2026-11-28: queda fuera del pase y se reprograma después de probar `libavime-admin`. El archivo `supabase/migraciones/008_es_administrador_stable.sql` no se aplica | — | — |
 | 4b | Mitigación de seguridad: quitar el **listado público** del bucket `libavime-disenos` (ver sección *Mitigación: listado público de diseños*). Solo si Emmi lo autoriza expresamente en ese pase | Claude | Volver a crear la política anterior (SQL de reversión en la sección) |
 | 5 | Verificar con lecturas que el sitio actual sigue igual (portada, estadísticas, galería, planilla) | Claude | Revisar antes de publicar código |
@@ -151,7 +163,7 @@ create policy liga_storage_lectura on storage.objects for select
 commit;
 ```
 
-## Aplicación conjunta 002–007 + 009 (paso 3)
+## Aplicación conjunta 002–007 + 009 + 010 (paso 3)
 
 ### Guardia previa G-5j (paso 2a)
 
@@ -164,19 +176,19 @@ datos, catálogos, roles ni privilegios. Debe cumplirse todo lo siguiente:
 - `g5j_ok = true`.
 
 Si no devuelve exactamente una fila, hay un error, o `g5j_ok` es `false`,
-detener el pase antes de enviar 002–007 + 009. No intentar reparar ACL ni cambiar
+detener el pase antes de enviar el lote. No intentar reparar ACL ni cambiar
 roles como parte de esta comprobación. El resultado `true` solo acredita la
 condición G-5j sobre la ACL predicha para la función nueva; no sustituye las
 demás guardias ni garantiza por sí solo que las migraciones completas pasen.
-La consulta es independiente y no se agrega al texto de 002–007 + 009.
+La consulta es independiente y no se agrega al texto de migración.
 
 **Construcción del texto** (mecánica, sin modificar los archivos):
 
-1. Comprobar que cada archivo de `002` a `007`, y el archivo `009`, tiene
+1. Comprobar que cada archivo de `002` a `007`, y los archivos `009` y `010`, tienen
    exactamente una línea `begin;` (su primera sentencia) y una línea `commit;`
    (su última).
-2. Formar un único texto: `begin;`, después el contenido de `002`…`007` y
-   luego `009`, en ese orden **sin** las líneas `begin;` y `commit;` de cada
+2. Formar un único texto: `begin;`, después el contenido de `002`…`007`,
+   `009` y `010`, en ese orden **sin** las líneas `begin;` y `commit;` de cada
    archivo, y `commit;` al final. Sin ningún otro añadido.
 3. Registrar la SHA-256 de cada archivo y la del texto conjunto antes de
    enviarlo.
@@ -205,12 +217,50 @@ la transacción se deshace entera y no queda nada aplicado.
 | Regresión G-5j/DA6 | Local, PostgreSQL 16.16 | 2/2: ACL normal permite aplicar 007; DA6 se bloquea en la preflight y 007, al probarse directamente, falla al crear el trigger y revierte la transacción |
 | Migración 009 y privilegios | PRUEBAS, PostgreSQL 17.12 | 009 aplicada. Los 24 privilegios efectivos `TRUNCATE`, `REFERENCES` y `TRIGGER` de `anon`/`authenticated` en las cuatro tablas quedaron revocados; los permisos funcionales comprobados se conservaron |
 | Suites de aplicación con 009 presente | PRUEBAS | `aislamiento.py` 31/31, `compatibilidad.py` 15/15 y `plataforma.py` 47/47; todas con salida 0. Corresponden al código de aplicación en HEAD `3a8e16d`, no al commit final del pase |
+| Suites de aplicación después de aplicar 010 | PRUEBAS, PostgreSQL 17.12 | `aislamiento.py` 31/31, `compatibilidad.py` 15/15 y `plataforma.py` 47/47. Se ejecutaron desde el árbol local de `quinteto-pro` en HEAD `4284d2a`, con cambios sin commit; no validan un commit limpio |
+| Comprobación manual de páginas con Next | Local, variables de PRUEBAS, ligado a `127.0.0.1:3931` | `/liga-nueva`, estadísticas, jugadores y equipos respondieron 200; al visitar `/liga-demo/admin` sin sesión se sirvió `/login` con 200. No es una comprobación de despliegue |
 | Ensayo reversible de Storage (004/005) | PRUEBAS, PostgreSQL 17.12 | Las operaciones de Storage se completaron y revirtieron; inventario previo y posterior idéntico. No prueba producción |
 
 La aplicación de 009 en PRUEBAS también creó la entrada de historial
 `20261130165420 / 009_restringir_privilegios`. Esa fila describe PRUEBAS, no
 producción. Antes y después del pase se debe leer el historial del proyecto de
 producción y dejar constancia del método usado para registrar la migración.
+
+### Bloqueo nuevo: migración 010 (2026-11-30)
+
+La 010 bloquea `INSERT`, `UPDATE` y `DELETE` de filas en ligas pendientes o
+suspendidas, también desde rutas con `service_role`, mantiene disponible el
+cambio de estado desde plataforma y hace atómica la aprobación de la solicitud,
+la liga, su temporada y su primer administrador. Storage aplica el bloqueo por
+sus políticas RLS y las rutas del servidor verifican el estado antes de escribir
+con `service_role`.
+No se añade un trigger a `storage.objects`: en producción no está acreditado
+que el ejecutor pueda crear triggers en esa tabla. La migración se ensayó
+localmente en PostgreSQL 16.16 y se aplicó y probó en PRUEBAS (PostgreSQL
+17.12); **sigue aplicada en PRUEBAS, no en producción**. La invitación de Auth
+es una operación externa y no forma parte de la transacción SQL.
+Los triggers por fila no bloquean `TRUNCATE` directo por un rol privilegiado;
+las rutas de la aplicación no usan esa operación.
+
+**Evidencia del ensayo de 010 (2026-11-30):**
+
+| Comprobación | Dónde | Resultado y límite |
+|---|---|---|
+| Migración 010 | PRUEBAS, PostgreSQL 17.12 | Aplicada; figura en el historial como `20261130183422 / 010_bloquear_escrituras_ligas_inactivas` |
+| INSERT/UPDATE/DELETE en las ocho tablas objetivo | PRUEBAS, fixtures sintéticos | 48/48 operaciones sobre ligas pendiente y suspendida rechazadas con `liga_no_activa` |
+| Escrituras en liga activa | PRUEBAS | INSERT, UPDATE y DELETE permitidos en las ocho tablas |
+| Edición de datos de liga y cambio de estado | PRUEBAS | La edición de presentación se rechaza en estados inactivos; la transición de estado y la edición una vez activa funcionan |
+| Helper de Storage y permisos de funciones | PRUEBAS | Resultados esperados con identidad sintética; **no** se simuló una petición de Storage ni se evaluaron sus políticas RLS |
+| Aprobación de solicitud | PRUEBAS | Crea liga activa, temporada y administrador; la repetición se rechaza sin crear otra liga |
+| Limpieza y estado final | PRUEBAS | Fixtures eliminados dentro del bloque. Los conteos coinciden con la lectura previa; no quedan ligas ni solicitudes `qp010` |
+| Regresión local de 010 | PostgreSQL 16.16, clúster desechable | 48 rechazos y casos de escritura activa, estados, helper de Storage, ACL y aprobación; clúster borrado |
+
+**Comprobado en PRUEBAS (2026-11-30):** las tres suites de aplicación pasaron
+con la 010 presente; `plataforma.py` incluyó aprobación desde la aplicación.
+La corrida se hizo sobre el árbol local sucio de HEAD `4284d2a`, no sobre un
+commit limpio. El ensayo de 010 no prueba la RLS real de Storage para una
+escritura en una liga inactiva. La aplicación de 010 en PRUEBAS no autoriza
+incluirla en producción.
 
 ### Límites de la matriz local
 
@@ -276,9 +326,13 @@ autoriza** ninguna operación.
   16.16. H12 sigue pendiente, pero no condiciona F-1b estricta. Los límites de
   N3a/N3d, P-O y el grupo C se describen en *Límites de la matriz local*.
 - **Pruebas de aplicación:** los resultados 30/30, 32/32 y 43/43 son de
-  corridas históricas. Los resultados actuales con 009 presente en PRUEBAS
-  son 31/31, 15/15 y 47/47, sobre el código de aplicación en HEAD `3a8e16d`.
-  El commit final del pase aún no está creado.
+  corridas históricas. También hay una corrida anterior a 010, con 009 en
+  PRUEBAS y HEAD `3a8e16d`: 31/31, 15/15 y 47/47. Tras aplicar 010 en PRUEBAS,
+  las suites volvieron a pasar 31/31, 15/15 y 47/47 sobre el árbol local de
+  `quinteto-pro` en HEAD `4284d2a`, con cambios sin commit. El commit candidato
+  `4284d2a` está en `origin/quinteto-pro`, pero no está integrado ni desplegado,
+  y no contiene la 010 ni los cambios locales probados. Antes del pase hay que
+  revisar y fijar el conjunto exacto de archivos del commit candidato.
 
 ## Después
 

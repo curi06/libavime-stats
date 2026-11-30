@@ -211,7 +211,10 @@ fila = sql("select l.estado, (select count(*) from admin_temporadas t where t.li
 check('…activa, con su primera temporada y el contacto como Administrador', fila == {'estado': 'activa', 'temporadas': 1, 'rol': 'Administrador'}, fila)
 s, _ = anon.pedir('GET', '/liga-nueva'); check('La página pública de la liga nueva abre', s == 200, s)
 s, d = N['plataforma'].pedir('POST', '/api/plataforma', {'accion': 'aprobar', 'solicitud_id': sid, 'slug': 'otra'})
-check('Una solicitud no se puede aprobar dos veces', s == 409, s)
+cuenta_liga_nueva = sql("select count(*) as n from ligas where slug='liga-nueva'")[0]['n']
+check('Una solicitud ya aprobada se rechaza y conserva una sola liga',
+      s == 409 and d.get('error') == 'Esta solicitud ya fue revisada.'
+      and cuenta_liga_nueva == 1, (s, d, cuenta_liga_nueva))
 lib_id = '00000000-0000-0000-0000-00000000a001'
 s, d = N['plataforma'].pedir('POST', '/api/plataforma', {'accion': 'estado', 'liga_id': lib_id, 'estado': 'suspendida'})
 check('No se puede suspender la liga principal por accidente', s == 409, s)

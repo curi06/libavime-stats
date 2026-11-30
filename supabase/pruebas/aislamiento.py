@@ -39,10 +39,36 @@ for nombre in ['admin_lib','admin_demo','planilla_demo','plataforma']:
         s,r=req('PUT',f'/auth/v1/admin/users/{u}',{'password':pw},key=SEC, extra={'Authorization':'Bearer '+SEC}); ids[nombre]=u
     else: ids[nombre]=r['id']
 sql(f"""
+begin;
+do $$
+begin
+  if exists (
+       select 1 from public.ligas
+       where id = '00000000-0000-0000-0000-0000000d3e01'
+         and (slug <> 'liga-demo' or nombre <> 'Liga Demo de Pruebas')
+     ) or exists (
+       select 1 from public.ligas
+       where id = '00000000-0000-0000-0000-0000000d3e02'
+         and (slug <> 'liga-pendiente' or nombre <> 'Liga Pendiente de Pruebas')
+     ) or exists (
+       select 1 from public.ligas
+       where slug = 'liga-demo'
+         and id <> '00000000-0000-0000-0000-0000000d3e01'
+     ) or exists (
+       select 1 from public.ligas
+       where slug = 'liga-pendiente'
+         and id <> '00000000-0000-0000-0000-0000000d3e02'
+     ) then
+    raise exception 'fixture de aislamiento: liga-demo o liga-pendiente pertenece a otra liga';
+  end if;
+end
+$$;
+-- La 010 bloquea escrituras mientras la liga está pendiente. Reactiva solo
+-- los dos fixtures verificados, prepara sus filas y restaura el estado luego.
 insert into ligas (id, slug, nombre, estado) values
  ('00000000-0000-0000-0000-0000000d3e01','liga-demo','Liga Demo de Pruebas','activa'),
- ('00000000-0000-0000-0000-0000000d3e02','liga-pendiente','Liga Pendiente de Pruebas','pendiente')
-on conflict (id) do nothing;
+ ('00000000-0000-0000-0000-0000000d3e02','liga-pendiente','Liga Pendiente de Pruebas','activa')
+on conflict (id) do update set estado = 'activa';
 insert into miembros_liga (liga_id, usuario_id, rol, puede_planilla) values
  ('{LIB}','{ids['admin_lib']}','Administrador',true),
  ('00000000-0000-0000-0000-0000000d3e01','{ids['admin_demo']}','Administrador',true),
@@ -52,6 +78,9 @@ insert into administradores_plataforma (usuario_id) values ('{ids['plataforma']}
 insert into admin_temporadas (nombre, liga_id) select 'Temporada Pendiente','00000000-0000-0000-0000-0000000d3e02'
  where not exists (select 1 from admin_temporadas where liga_id='00000000-0000-0000-0000-0000000d3e02');
 insert into equipos (nombre, slug, liga_id) values ('Equipo Oculto','oculto','00000000-0000-0000-0000-0000000d3e02') on conflict do nothing;
+update public.ligas set estado = 'pendiente'
+where id = '00000000-0000-0000-0000-0000000d3e02';
+commit;
 """)
 tok={}
 for n,(c,p) in claves.items():

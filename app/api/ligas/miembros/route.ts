@@ -16,7 +16,7 @@ async function prepararLiga(request: Request, cuerpo?: { liga?: unknown }, accio
     new URL(request.url).searchParams.get("liga");
   const ligaRes = await resolverLiga(slug);
   if (ligaRes.respuesta) return { respuesta: ligaRes.respuesta };
-  const acceso = await verificarAdministrador(accion, ligaRes.liga);
+  const acceso = await verificarAdministrador(accion, ligaRes.liga, request.method !== "GET");
   if (acceso.respuesta) return { respuesta: acceso.respuesta };
   return { liga: ligaRes.liga, usuario: acceso.user };
 }

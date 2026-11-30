@@ -39,11 +39,18 @@ export async function POST(request: Request) {
     const servicio = supabaseServicio();
 
     // Límite simple contra abuso: máximo 3 solicitudes pendientes por correo.
-    const { count } = await servicio
+    const { count, error: errorConteo } = await servicio
       .from("solicitudes_liga")
       .select("id", { count: "exact", head: true })
       .eq("contacto_correo", solicitud.contacto_correo)
       .eq("estado", "pendiente");
+    if (errorConteo) {
+      console.error("Error verificando el límite de solicitudes:", errorConteo);
+      return NextResponse.json(
+        { error: "No se pudo verificar el límite de solicitudes. Inténtalo más tarde." },
+        { status: 503 }
+      );
+    }
     if ((count ?? 0) >= 3) {
       return NextResponse.json(
         { error: "Ya recibimos tus solicitudes. Te contactaremos pronto." },

@@ -72,7 +72,7 @@ const medir = (paso: string) => {
     if (ligaRes.respuesta) return ligaRes.respuesta;
     const liga = ligaRes.liga;
 
-    const acceso = await verificarAdministrador("publicar diseños", liga);
+    const acceso = await verificarAdministrador("publicar diseños", liga, true);
     if (acceso.respuesta) return acceso.respuesta;
     medir("Sesión verificada");
 
@@ -255,7 +255,7 @@ export async function DELETE(request: Request) {
     if (!ligaDelDiseno) {
       return NextResponse.json({ error: "No se encontró la liga del diseño." }, { status: 404 });
     }
-    const acceso = await verificarAdministrador("eliminar publicaciones", ligaDelDiseno);
+    const acceso = await verificarAdministrador("eliminar publicaciones", ligaDelDiseno, true);
     if (acceso.respuesta) return acceso.respuesta;
 
 
@@ -323,7 +323,7 @@ export async function PATCH(request: Request) {
     if (!ligaDelDiseno) {
       return NextResponse.json({ error: "El borrador no existe." }, { status: 404 });
     }
-    const acceso = await verificarAdministrador("publicar borradores", ligaDelDiseno);
+    const acceso = await verificarAdministrador("publicar borradores", ligaDelDiseno, true);
     if (acceso.respuesta) return acceso.respuesta;
 
     const supabase = obtenerSupabaseAdmin();

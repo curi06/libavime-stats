@@ -12,7 +12,8 @@ export function supabaseServicio() {
   });
 }
 
-export type LigaApi = { id: string; slug: string };
+export type EstadoLigaApi = "activa" | "pendiente" | "suspendida";
+export type LigaApi = { id: string; slug: string; estado: EstadoLigaApi };
 
 /**
  * Obtiene la liga indicada por la petición (?liga=slug o campo "liga" del
@@ -40,15 +41,17 @@ export async function resolverLiga(
   if (!data) {
     return { respuesta: NextResponse.json({ error: "La liga no existe." }, { status: 404 }) };
   }
-  return { liga: { id: data.id, slug: data.slug } };
+  return { liga: { id: data.id, slug: data.slug, estado: data.estado as EstadoLigaApi } };
 }
 
 /** Liga dueña de un diseño (para autorizar borrar/publicar ese diseño). */
 export async function ligaDeDiseno(id: string): Promise<LigaApi | null> {
   const { data } = await supabaseServicio()
     .from("libavime_disenos")
-    .select("liga_id, ligas(slug)")
+    .select("liga_id, ligas(slug, estado)")
     .eq("id", id)
-    .maybeSingle<{ liga_id: string; ligas: { slug: string } | null }>();
-  return data?.ligas ? { id: data.liga_id, slug: data.ligas.slug } : null;
+    .maybeSingle<{ liga_id: string; ligas: { slug: string; estado: EstadoLigaApi } | null }>();
+  return data?.ligas
+    ? { id: data.liga_id, slug: data.ligas.slug, estado: data.ligas.estado }
+    : null;
 }
