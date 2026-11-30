@@ -4,16 +4,21 @@
 > pase» de EMMI, y cada operación de producción con su propia autorización.
 > Documentos vigentes: *Auditoría de seguridad membresías y permisos v2.7*,
 > *Plan de correcciones de seguridad v1.8* y *Especificación técnica SaaS v1.2*.
-> El commit candidato `4284d2a` está en `origin/quinteto-pro`, pero no se ha
-> integrado en `main` ni desplegado. La autorización anterior para preparar
+> El commit local `bc69ef9` contiene la migración 010 y los cambios de
+> aplicación y pruebas aquí descritos. La referencia local
+> `origin/quinteto-pro` está en `5cfd66a` y aún no contiene ese commit.
+> `bc69ef9` no se ha subido, integrado en `main` ni desplegado. La autorización
+> anterior para preparar
 > `002`–`007` y `009` **no autoriza** aplicar nada en producción. La migración
 > `010_bloquear_escrituras_ligas_inactivas.sql` se ensayó localmente en
 > PostgreSQL 16.16 y se aplicó y probó con fixtures en PRUEBAS, PostgreSQL
 > 17.12, el 2026-11-30. Sigue aplicada en PRUEBAS. Las tres suites de
 > aplicación también pasaron con la 010 presente: 31/31, 15/15 y 47/47.
-> Corresponden al árbol local de `quinteto-pro` en HEAD `4284d2a`, con cambios
-> sin commit; no son una verificación de un commit limpio. Esta guía no autoriza
-> el pase ni la aplicación en producción.
+> Las suites se ejecutaron en el árbol local basado en HEAD `4284d2a`, antes de
+> crear `bc69ef9`. Los cambios de aplicación, pruebas y migración de esa corrida
+> están en el commit; entre los archivos ensayados, después de las suites solo
+> se actualizó un comentario de cabecera de la 010. No se repitieron sobre el
+> commit. Esta guía no autoriza el pase ni la aplicación en producción.
 > **La 008 no entra en el pase.**
 
 Ensayado dos veces el 2026-11-26 sobre una copia fresca de producción
@@ -41,11 +46,13 @@ código desplegado. **Pendiente de verificar:** qué commit está desplegado hoy
 en producción y que funcione con las migraciones del pase. La corrida histórica
 de las suites sobre HEAD `3a8e16d`, con la 009 pero antes de la 010, pasó
 31/31, 15/15 y 47/47. Después de aplicar la 010 en PRUEBAS, las tres suites
-volvieron a pasar sobre el árbol local de `quinteto-pro` en HEAD `4284d2a`, con
-cambios sin commit. El commit candidato `4284d2a` está subido a
-`origin/quinteto-pro`, pero no se ha integrado ni desplegado; no contiene la
-010 ni los cambios locales probados. Ninguna de estas corridas equivale a
-verificar un commit limpio para el pase.
+pasaron sobre el árbol local basado en HEAD `4284d2a`; sus cambios de aplicación,
+pruebas y migración se incorporaron después a `bc69ef9`. Entre los archivos
+ensayados, solo cambió un comentario de cabecera de la 010, que no afecta al
+comportamiento; las suites no se repitieron sobre el commit. `bc69ef9` sigue
+solo en la rama local: `origin/quinteto-pro` apunta a `5cfd66a` y aún no lo
+contiene. No está integrado en `main` ni desplegado. Ninguna corrida verifica
+un despliegue de producción.
 
 ## Antes de empezar (la administradora)
 
@@ -65,7 +72,7 @@ verificar un commit limpio para el pase.
 | 1 | **Respaldo parcial** (sección *Respaldo parcial*): exportar en modo lectura los datos de `public`, la lista de políticas y la definición de las funciones. No incluye `auth.users` ni Storage y **no es una recuperación completa** | Claude | No seguir |
 | 2 | Comprobar que las vistas `estadisticas_jugadores*` tienen las mismas columnas y tipos que las de 001 (comprobado en solo lectura el 2026-11-28: coinciden) | Claude | No seguir |
 | 2a | Ejecutar `supabase/preflight/guardia_g5j.sql` por separado, en modo de solo lectura. Debe devolver una fila con `postgres_existe = true` y `g5j_ok = true` | Claude | No seguir ni enviar el lote |
-| 2b | Ensayar la 010 en local y PRUEBAS, incluidas las escrituras bloqueadas en estados pendiente/suspendida, la reactivación por plataforma y la aprobación. **Completado el 2026-11-30** en PostgreSQL 16.16 local y PostgreSQL 17.12 en PRUEBAS. Las suites con la 010 presente pasaron 31/31, 15/15 y 47/47 en el árbol local sucio de HEAD `4284d2a`; la guía registra esa limitación abajo. La 010 sigue aplicada en PRUEBAS | Claude | No seguir hasta recibir autorización expresa para el pase |
+| 2b | Ensayar la 010 en local y PRUEBAS, incluidas las escrituras bloqueadas en estados pendiente/suspendida, la reactivación por plataforma y la aprobación. **Completado el 2026-11-30** en PostgreSQL 16.16 local y PostgreSQL 17.12 en PRUEBAS. Las suites con la 010 presente pasaron 31/31, 15/15 y 47/47 en el árbol local sucio basado en HEAD `4284d2a`; los cambios probados de aplicación, pruebas y migración están en `bc69ef9`. Solo se actualizó un comentario de la 010 después de las suites, que no se repitieron sobre el commit. La 010 sigue aplicada en PRUEBAS | Claude | No seguir hasta recibir autorización expresa para el pase |
 | 3 | Aplicar `002` a `007`, luego `009` y `010` **en una sola transacción**, solo tras completar 2b y recibir autorización expresa para el pase (sección *Aplicación conjunta 002–007 + 009 + 010*) | Claude | La transacción se deshace entera. No reintentar sin revisar el error |
 | 4 | Lecturas de solo lectura: objetos de 002–007 presentes y funciones/triggers de 010 (`es_admin_liga_activa`, `validar_liga_activa_para_escritura`, `bloquear_escritura_liga_inactiva`, `bloquear_edicion_liga_inactiva`, `aprobar_solicitud_liga`). Verificar `puede_administrar_archivo`, `miembros_conservar_administrador`, los 24 privilegios prohibidos por la 009 y los permisos funcionales | Claude | Detenerse antes del paso 7 |
 | 4c | **La 008 (E-2) no se aplica en esta fase.** Decisión de EMMI del 2026-11-28: queda fuera del pase y se reprograma después de probar `libavime-admin`. El archivo `supabase/migraciones/008_es_administrador_stable.sql` no se aplica | — | — |
@@ -217,7 +224,7 @@ la transacción se deshace entera y no queda nada aplicado.
 | Regresión G-5j/DA6 | Local, PostgreSQL 16.16 | 2/2: ACL normal permite aplicar 007; DA6 se bloquea en la preflight y 007, al probarse directamente, falla al crear el trigger y revierte la transacción |
 | Migración 009 y privilegios | PRUEBAS, PostgreSQL 17.12 | 009 aplicada. Los 24 privilegios efectivos `TRUNCATE`, `REFERENCES` y `TRIGGER` de `anon`/`authenticated` en las cuatro tablas quedaron revocados; los permisos funcionales comprobados se conservaron |
 | Suites de aplicación con 009 presente | PRUEBAS | `aislamiento.py` 31/31, `compatibilidad.py` 15/15 y `plataforma.py` 47/47; todas con salida 0. Corresponden al código de aplicación en HEAD `3a8e16d`, no al commit final del pase |
-| Suites de aplicación después de aplicar 010 | PRUEBAS, PostgreSQL 17.12 | `aislamiento.py` 31/31, `compatibilidad.py` 15/15 y `plataforma.py` 47/47. Se ejecutaron desde el árbol local de `quinteto-pro` en HEAD `4284d2a`, con cambios sin commit; no validan un commit limpio |
+| Suites de aplicación después de aplicar 010 | PRUEBAS, PostgreSQL 17.12 | `aislamiento.py` 31/31, `compatibilidad.py` 15/15 y `plataforma.py` 47/47. Se ejecutaron desde el árbol local basado en HEAD `4284d2a`; los cambios probados de aplicación, suites y migración se incorporaron a `bc69ef9`. Solo se actualizó un comentario de cabecera de la 010 después de las suites; no se repitieron sobre el commit |
 | Comprobación manual de páginas con Next | Local, variables de PRUEBAS, ligado a `127.0.0.1:3931` | `/liga-nueva`, estadísticas, jugadores y equipos respondieron 200; al visitar `/liga-demo/admin` sin sesión se sirvió `/login` con 200. No es una comprobación de despliegue |
 | Ensayo reversible de Storage (004/005) | PRUEBAS, PostgreSQL 17.12 | Las operaciones de Storage se completaron y revirtieron; inventario previo y posterior idéntico. No prueba producción |
 
@@ -257,8 +264,10 @@ las rutas de la aplicación no usan esa operación.
 
 **Comprobado en PRUEBAS (2026-11-30):** las tres suites de aplicación pasaron
 con la 010 presente; `plataforma.py` incluyó aprobación desde la aplicación.
-La corrida se hizo sobre el árbol local sucio de HEAD `4284d2a`, no sobre un
-commit limpio. El ensayo de 010 no prueba la RLS real de Storage para una
+La corrida se hizo sobre el árbol local basado en HEAD `4284d2a`; los cambios
+de aplicación, pruebas y migración se incorporaron a `bc69ef9`. Solo se actualizó
+un comentario de cabecera de la 010 después de las suites, que no se repitieron
+sobre el commit. El ensayo de 010 no prueba la RLS real de Storage para una
 escritura en una liga inactiva. La aplicación de 010 en PRUEBAS no autoriza
 incluirla en producción.
 
@@ -328,11 +337,13 @@ autoriza** ninguna operación.
 - **Pruebas de aplicación:** los resultados 30/30, 32/32 y 43/43 son de
   corridas históricas. También hay una corrida anterior a 010, con 009 en
   PRUEBAS y HEAD `3a8e16d`: 31/31, 15/15 y 47/47. Tras aplicar 010 en PRUEBAS,
-  las suites volvieron a pasar 31/31, 15/15 y 47/47 sobre el árbol local de
-  `quinteto-pro` en HEAD `4284d2a`, con cambios sin commit. El commit candidato
-  `4284d2a` está en `origin/quinteto-pro`, pero no está integrado ni desplegado,
-  y no contiene la 010 ni los cambios locales probados. Antes del pase hay que
-  revisar y fijar el conjunto exacto de archivos del commit candidato.
+  las suites volvieron a pasar 31/31, 15/15 y 47/47 sobre el árbol local basado
+  en HEAD `4284d2a`; los cambios probados de aplicación, pruebas y migración se
+  incorporaron al commit local `bc69ef9`. Solo cambió un comentario de cabecera
+  de la 010 tras las suites; no se repitieron sobre el commit. La referencia
+  local `origin/quinteto-pro` apunta a `5cfd66a` y aún no contiene `bc69ef9`.
+  El commit no se ha integrado en `main` ni desplegado. Antes del pase hay que
+  revisar y aprobar el conjunto exacto de commits y archivos.
 
 ## Después
 
