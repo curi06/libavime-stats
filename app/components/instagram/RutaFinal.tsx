@@ -18,9 +18,13 @@ type Formato = "historia" | "post";
 export default function RutaFinal({
   serie,
   formato,
+  equipos,
+  temporada = "",
 }: {
   serie: SerieFinal | null;
   formato: Formato;
+  equipos?: { nombre: string; logo?: string | null; color?: string | null }[];
+  temporada?: string;
 }) {
   const post = formato === "post";
 
@@ -42,8 +46,8 @@ export default function RutaFinal({
         className="pointer-events-none absolute -inset-x-4 inset-y-0"
         style={{
           background: `
-            radial-gradient(circle at 0% 22%, ${colorEquipo(izquierda)}40, transparent 38%),
-            radial-gradient(circle at 100% 22%, ${colorEquipo(derecha)}40, transparent 38%)
+            radial-gradient(circle at 0% 22%, ${colorEquipo(izquierda, equipos)}40, transparent 38%),
+            radial-gradient(circle at 100% 22%, ${colorEquipo(derecha, equipos)}40, transparent 38%)
           `,
         }}
       />
@@ -55,7 +59,7 @@ export default function RutaFinal({
         className={`relative mt-0.5 text-center font-black uppercase italic leading-none tracking-tight text-white ${
           post ? "text-[26px]" : "text-[38px]"
         }`}
-        style={{ textShadow: "0 3px 0 #b45309, 0 0 24px rgba(251,191,36,0.45)" }}
+        style={{ textShadow: "0 3px 0 var(--ig-b45309,#b45309), 0 0 24px rgb(var(--ig-rgb-fbbf24,251 191 36) / 0.45)" }}
       >
         Ruta a la Final
       </h2>
@@ -71,13 +75,13 @@ export default function RutaFinal({
               className={`overflow-hidden rounded-full bg-black/30 ${
                 post ? "h-[50px] w-[50px]" : "h-[80px] w-[80px]"
               }`}
-              style={{ boxShadow: `0 0 22px ${colorEquipo(equipo)}80, inset 0 0 0 2px ${colorEquipo(equipo)}` }}
+              style={{ boxShadow: `0 0 22px ${colorEquipo(equipo, equipos)}80, inset 0 0 0 2px ${colorEquipo(equipo, equipos)}` }}
             >
-              <img src={logoEquipo(equipo)} alt={equipo} className="h-full w-full object-cover" />
+              <img src={logoEquipo(equipo, equipos)} alt={equipo} className="h-full w-full object-cover" />
             </div>
             <p
               className={`mt-1 font-black uppercase tracking-wider ${post ? "text-[9px]" : "text-[12px]"}`}
-              style={{ color: colorEquipo(equipo) }}
+              style={{ color: colorEquipo(equipo, equipos) }}
             >
               {equipo}
               {campeon === equipo ? " 👑" : ""}
@@ -100,8 +104,8 @@ export default function RutaFinal({
       {/* Calendario: panel central destacado */}
       <div className={`relative flex w-full flex-1 flex-col justify-center ${post ? "py-1.5" : "py-3"}`}>
         <div
-          className={`w-full rounded-2xl border-2 border-amber-300/80 bg-[#030712]/85 ${post ? "px-2 pb-2 pt-1.5" : "px-3 pb-3 pt-2.5"}`}
-          style={{ boxShadow: "0 0 28px rgba(251,191,36,0.35), inset 0 0 22px rgba(251,191,36,0.10)" }}
+          className={`w-full rounded-2xl border-2 border-amber-300/80 bg-[var(--ig-030712,#030712)]/85 ${post ? "px-2 pb-2 pt-1.5" : "px-3 pb-3 pt-2.5"}`}
+          style={{ boxShadow: "0 0 28px rgb(var(--ig-rgb-fbbf24,251 191 36) / 0.35), inset 0 0 22px rgb(var(--ig-rgb-fbbf24,251 191 36) / 0.10)" }}
         >
           <div className={`flex items-center justify-center gap-2 ${post ? "mb-1.5" : "mb-3"}`}>
             <span className="h-[2px] flex-1 bg-gradient-to-r from-transparent to-amber-300" />
@@ -122,10 +126,10 @@ export default function RutaFinal({
                   key={juego.id}
                   className={`flex items-stretch overflow-hidden rounded-xl border-2 ${
                     esProximo
-                      ? "border-amber-300 bg-gradient-to-r from-amber-500/35 via-[#0b1730] to-amber-500/35"
-                      : "border-white/20 bg-[#0b1730]"
+                      ? "border-amber-300 bg-gradient-to-r from-amber-500/35 via-[var(--ig-0b1730,#0b1730)] to-amber-500/35"
+                      : "border-white/20 bg-[var(--ig-0b1730,#0b1730)]"
                   }`}
-                  style={esProximo ? { boxShadow: "0 0 20px rgba(251,191,36,0.55)" } : undefined}
+                  style={esProximo ? { boxShadow: "0 0 20px rgb(var(--ig-rgb-fbbf24,251 191 36) / 0.55)" } : undefined}
                 >
                   {/* Fecha */}
                   <div
@@ -155,7 +159,7 @@ export default function RutaFinal({
                       {juego.finalizado ? (
                         <span
                           className={`rounded px-1 font-black text-white ${post ? "text-[7px]" : "text-[9px]"}`}
-                          style={{ backgroundColor: `${colorEquipo(juego.ganador ?? "")}99` }}
+                          style={{ backgroundColor: `${colorEquipo(juego.ganador ?? "", equipos)}99` }}
                         >
                           FINAL
                         </span>
@@ -178,7 +182,7 @@ export default function RutaFinal({
                               <span className={gano ? "text-white" : "text-slate-400"}>{String(equipo)}</span>
                               <span
                                 className="tabular-nums"
-                                style={{ color: gano ? colorEquipo(String(equipo)) : "#94a3b8" }}
+                                style={{ color: gano ? colorEquipo(String(equipo), equipos) : "var(--ig-94a3b8,#94a3b8)" }}
                               >
                                 {puntos}
                               </span>
@@ -216,7 +220,7 @@ export default function RutaFinal({
           } ${post ? "px-3 py-1 text-[9px]" : "px-4 py-2 text-[13px]"}`}
         >
           {campeon
-            ? `🏆 ${campeon} campeón 2026`
+            ? `🏆 ${campeon} campeón ${temporada}`.trim()
             : serie.decisivo
               ? `Todo se decide en el Juego ${proximo?.numero ?? ""}`
               : "¡No te lo pierdas!"}
