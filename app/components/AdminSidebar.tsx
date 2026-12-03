@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 
@@ -35,12 +35,26 @@ export default function AdminSidebar({
   const pathname = usePathname();
   const { ruta, nombre, logo } = useLiga();
   const [abierto, setAbierto] = useState(false);
+  const botonMenu = useRef<HTMLButtonElement>(null);
 
   // Cierra el menú del celular al cambiar de página.
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- sincroniza con la navegación
     setAbierto(false);
   }, [pathname]);
+
+  // Escape cierra el menú del celular y devuelve el foco al botón ☰.
+  useEffect(() => {
+    if (!abierto) return;
+    const alPulsar = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setAbierto(false);
+        botonMenu.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", alPulsar);
+    return () => document.removeEventListener("keydown", alPulsar);
+  }, [abierto]);
 
   async function cerrarSesion() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -57,26 +71,26 @@ export default function AdminSidebar({
   };
 
   const lista = (
-    <nav className="flex flex-col gap-2">
+    <nav aria-label="Panel de administración" className="flex flex-col gap-2">
       {visibles.map((e) => (
         <Link
           key={e.ruta}
           href={ruta(e.ruta)}
           target={e.externo ? "_blank" : undefined}
           className={`rounded-xl p-3 transition ${
-            activo(e) ? "bg-white font-black text-blue-900" : e.destacado ? "bg-green-600 font-bold hover:bg-green-700" : "hover:bg-blue-800"
+            activo(e) ? "bg-superficie font-black text-tinta" : e.destacado ? "bg-green-700 font-bold text-white hover:bg-green-800" : "hover:bg-black/15"
           }`}
         >
           {e.texto}
         </Link>
       ))}
-      <Link href="/cuenta" className="mt-4 rounded-xl p-3 hover:bg-blue-800">
+      <Link href="/cuenta" className="mt-4 rounded-xl p-3 hover:bg-black/15">
         👤 Mi cuenta · cambiar de liga
       </Link>
       <button
         type="button"
         onClick={() => void cerrarSesion()}
-        className="rounded-xl border border-white/30 p-3 text-left font-bold hover:bg-blue-800"
+        className="rounded-xl border border-current/40 p-3 text-left font-bold hover:bg-black/15"
       >
         🚪 Cerrar sesión
       </button>
@@ -86,40 +100,43 @@ export default function AdminSidebar({
   return (
     <>
       {/* Computadora: barra lateral */}
-      <aside className="hidden w-64 shrink-0 bg-blue-900 px-6 pb-6 pt-10 text-white md:block md:min-h-screen">
-        <h1 className="mb-8 flex items-center gap-3 text-2xl font-black">
+      <aside className="hidden w-64 shrink-0 bg-liga px-6 pb-6 pt-10 text-liga-texto md:block md:min-h-screen">
+        <p className="mb-8 flex items-center gap-3 text-2xl font-black">
           {/* eslint-disable-next-line @next/next/no-img-element -- logo de la liga */}
           <img src={logo} alt="" className="h-10 w-10 object-contain" />
           {nombre}
-        </h1>
+        </p>
         {lista}
       </aside>
 
       {/* Celular: barra superior fija + menú desplegable */}
       <div className="md:hidden">
-        <header className="fixed inset-x-0 top-0 z-40 flex items-center justify-between bg-blue-900 px-4 py-3 text-white shadow-lg">
+        <header className="fixed inset-x-0 top-0 z-40 flex h-16 items-center justify-between bg-liga px-4 text-liga-texto shadow-lg">
           <Link href={ruta("/admin")} className="flex items-center gap-2 font-black">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo de la liga */}
             <img src={logo} alt="" className="h-8 w-8 object-contain" />
             <span className="max-w-[60vw] truncate">{nombre}</span>
           </Link>
           <button
+            ref={botonMenu}
             type="button"
+            aria-controls="menu-movil"
             aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
             aria-expanded={abierto}
             onClick={() => setAbierto((v) => !v)}
-            className="rounded-xl bg-white/10 px-3 py-2 text-2xl leading-none"
+            className="min-h-11 min-w-11 rounded-xl bg-black/15 px-3 py-2 text-2xl leading-none"
           >
             {abierto ? "✕" : "☰"}
           </button>
         </header>
-        {/* Espacio para que la barra fija no tape el contenido */}
-        <div className="h-14" aria-hidden />
-        {abierto && (
-          <div className="fixed inset-x-0 bottom-0 top-14 z-30 overflow-y-auto bg-blue-950/95 p-4 text-white backdrop-blur">
-            {lista}
-          </div>
-        )}
+        {/* El contenido de la página se separa de esta barra con el padding superior de <main> (admin/layout). */}
+        <div
+          id="menu-movil"
+          hidden={!abierto}
+          className="fixed inset-x-0 bottom-0 top-16 z-30 overflow-y-auto bg-liga p-4 text-liga-texto"
+        >
+          {lista}
+        </div>
       </div>
     </>
   );

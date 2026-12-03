@@ -7,7 +7,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import GaleriaDisenos from "@/app/components/GaleriaDisenos";
 import PortadaFinales from "@/app/components/PortadaFinales";
-import SelectorTemporada from "@/app/components/SelectorTemporada";
+import Navbar from "@/app/components/Navbar";
 import { partesFecha } from "@/lib/finales";
 import { useLiga } from "@/app/components/LigaContext";
 
@@ -50,9 +50,6 @@ export default function Home() {
   const [datosCargados, setDatosCargados] = useState(false);
   const [partidosActuales, setPartidosActuales] = useState<Partido[]>([]);
   const [estadisticasPartido, setEstadisticasPartido] = useState<EstadisticaPartido[]>([]);
-  const [menuAbierto, setMenuAbierto] = useState(false);
-  const [herramientasAbierto, setHerramientasAbierto] =
-  useState(false);
   const [ahora, setAhora] = useState(new Date());
   const [actualizacionEstadisticas, setActualizacionEstadisticas] =
     useState(0);
@@ -874,248 +871,48 @@ const resultadosFinales = resumenesPartidosFinales
   .reverse();
 
   return (
-    <><div className="relative h-[45vh] md:h-[82vh] w-full">
-<nav className="absolute top-0 left-0 right-0 z-20 px-4 pt-2">
+    <>
+      <Navbar />
 
-  <div className="max-w-6xl mx-auto">
-
-    <div className="bg-blue-950/50 backdrop-blur-lg rounded-2xl shadow-2xl border border-white/10">
-
-      {/* PC */}
-<div className="hidden md:flex items-center justify-center gap-6 text-white font-semibold py-4">
-
-  <Image
-    src={logoDeLiga}
-    alt={nombreLiga}
-    width={42}
-    height={42}
-    className="object-contain"
-  />
-
-  <a
-    href={ruta("/")}
-    className="transition hover:text-red-400"
-  >
-    🏠 Inicio
-  </a>
-
-  <a
-    href={ruta("/equipos")}
-    className="transition hover:text-red-400"
-  >
-    🏀 Equipos
-  </a>
-
-  <a
-    href={ruta("/jugadores")}
-    className="transition hover:text-red-400"
-  >
-    👤 Jugadores
-  </a>
-
-  <a
-    href={ruta("/calendario")}
-    className="transition hover:text-red-400"
-  >
-    📅 Calendario
-  </a>
-
-  <a
-    href={ruta("/resultados")}
-    className="transition hover:text-red-400"
-  >
-    🏆 Resultados
-  </a>
-
-  <a
-    href={ruta("/estadisticas")}
-    className="transition hover:text-red-400"
-  >
-    📊 Estadísticas
-  </a>
-
-  <a
-    href={ruta("/mvp")}
-    className="transition hover:text-red-400"
-  >
-    🏆 MVP
-  </a>
-
-  <div className="relative">
-
-    <button
-      type="button"
-      onClick={() =>
-        setHerramientasAbierto(
-          !herramientasAbierto
-        )
-      }
-      className="flex items-center gap-1 transition hover:text-red-400"
-    >
-      🛠️ Herramientas
-      <span className="text-xs">
-        {herramientasAbierto
-          ? "▲"
-          : "▼"}
-      </span>
-    </button>
-
-    {herramientasAbierto && (
-      <div className="absolute right-0 top-full z-50 mt-3 w-48 overflow-hidden rounded-xl border border-white/10 bg-slate-950/95 shadow-2xl backdrop-blur">
-
-        <a
-          href={ruta("/planilla")}
-          className="flex items-center gap-2 px-4 py-3 text-sm font-black text-white transition hover:bg-blue-600"
-        >
-          📝 Planilla
-        </a>
-
-      </div>
-    )}
-
-  </div>
-
-</div>
-
-      {/* Móvil */}
-<div className="md:hidden">
-
-  <button
-    onClick={() => setMenuAbierto(!menuAbierto)}
-    className="w-full flex justify-between items-center px-4 py-3 text-white"
-  >
-    <div className="flex-1 flex justify-center items-center gap-3">
-
-      <Image
-        src={logoDeLiga}
-        alt={nombreLiga}
-        width={40}
-        height={40}
-        className="object-contain"
-      />
-
-      <span className="font-black text-lg">
-        {nombreLiga}
-      </span>
-
-    </div>
-
-    <span className="text-2xl">
-      ☰
-    </span>
-
-  </button>
-        {menuAbierto && (
-          <div className="flex flex-col text-center text-white pb-4 gap-3">
-
-            <a href={ruta("/")}>🏠 Inicio</a>
-            <a href={ruta("/equipos")}>🏀 Equipos</a>
-            <a href={ruta("/jugadores")}>👤 Jugadores</a>
-            <a href={ruta("/calendario")}>📅 Calendario</a>
-            <a href={ruta("/resultados")}>🏆 Resultados</a>
-<a href={ruta("/clasificacion")}>🏆 Posiciones</a>
-<a href={ruta("/estadisticas")}>📊 Estadísticas</a>
-<a href={ruta("/mvp")}>🏆 MVP</a>
-          <div className="mx-4 mt-1 overflow-hidden rounded-xl border border-red-500/30 bg-slate-900/70">
-
-            <button
-              type="button"
-              onClick={() =>
-                setHerramientasAbierto(
-                  !herramientasAbierto
-                )
-              }
-              className="flex w-full items-center justify-center gap-2 px-4 py-3 font-black text-white"
-            >
-              🛠️ HERRAMIENTAS
-
-              <span className="text-xs">
-                {herramientasAbierto
-                  ? "▲"
-                  : "▼"}
-              </span>
-            </button>
-
-            {herramientasAbierto && (
-              <div className="border-t border-white/10 py-2">
-
-                <a
-                  href={ruta("/planilla")}
-                  className="flex items-center justify-center gap-2 px-4 py-3 font-black text-blue-300 transition hover:bg-blue-600 hover:text-white"
-                >
-                  📝 Planilla
-                </a>
-
-              </div>
-            )}
-
-          </div>
+      {/* CABECERA (estilo Marcador) */}
+      <header className="bg-arena text-white" style={{ background: `linear-gradient(135deg, var(--color-arena) 55%, color-mix(in srgb, ${liga.color_primario} 35%, var(--color-arena)))` }}>
+        {liga.banner_url ? (
+          <>
+            <h1 className="sr-only">{liga.nombre}</h1>
+            <Image
+              src={liga.banner_url}
+              alt=""
+              width={1536}
+              height={1024}
+              priority
+              className="mx-auto block h-auto max-h-[70vh] w-full object-contain"
+            />
+          </>
+        ) : (
+          <div className="mx-auto flex max-w-5xl flex-col items-center justify-center gap-4 px-4 py-10 text-center md:py-16">
+            <Image src={logoDeLiga} alt="" width={140} height={140} unoptimized className="h-20 w-20 object-contain md:h-32 md:w-32" />
+            <h1 className="font-marcador font-black uppercase leading-none" style={{ fontSize: "clamp(2.25rem, 8vw, 4.5rem)" }}>
+              {liga.nombre}
+            </h1>
+            {liga.ciudad && <p className="font-bold tracking-[0.25em] text-arena-tenue">{liga.ciudad.toUpperCase()}</p>}
           </div>
         )}
+        <div className="h-1 w-full bg-liga-2" />
+      </header>
 
-      </div>
-
-    </div>
-
-  </div>
-
-</nav>
-    <div className="relative w-full bg-slate-950">
-
-  {/* MENÚ */}
-  <nav className="absolute top-0 left-0 right-0 z-20 px-4 pt-2">
-    
-    {/* AQUÍ DEJAS TODO TU MENÚ ACTUAL */}
-    
-  </nav>
-
-  {/* BANNER COMPLETO */}
-  <div className="relative h-[32vh] md:h-[70vh] w-full pt-15 md:pt-0">
-    {liga.banner_url ? (
-      <Image
-        src={liga.banner_url}
-        alt={nombreLiga}
-        width={1536}
-        height={1024}
-        priority
-        className="block h-auto w-full object-contain"
-      />
-    ) : (
-      <div
-        className="flex h-full w-full flex-col items-center justify-center gap-4 px-4 text-center text-white"
-        style={{ background: `linear-gradient(135deg, ${liga.color_primario}, #020617 70%, ${liga.color_secundario})` }}
-      >
-        <Image src={logoDeLiga} alt={nombreLiga} width={140} height={140} unoptimized className="h-24 w-24 object-contain md:h-36 md:w-36" />
-        <h1 className="text-3xl font-black md:text-6xl">{liga.nombre}</h1>
-        {liga.ciudad && <p className="font-bold tracking-[0.25em] text-white/80">{liga.ciudad.toUpperCase()}</p>}
-      </div>
-    )}
-
-    <div className="absolute inset-0 bg-black/20 pointer-events-none"></div>
-  </div>
-
-</div>
-    <div className="absolute inset-0 bg-black/20"></div>
-
-
-</div>
 
 
 <main
   id="contenido"
-  className="min-h-screen bg-slate-100 p-4 md:p-10"
+  className="min-h-screen bg-fondo p-4 md:p-10"
 >
-  
-  <div className="max-w-5xl mx-auto">
 
-  <div className="mt-4 flex justify-end">
-    <SelectorTemporada />
-  </div>
+  <div className="max-w-5xl mx-auto">
 
   <PortadaFinales partidos={partidosActuales} ahora={ahora} />
 
   {inauguracionPendiente && (
-  <div className="relative mt-0 overflow-hidden rounded-3xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 p-1 shadow-2xl md:mt-90">
+  <div className="relative mt-0 overflow-hidden rounded-3xl bg-gradient-to-br from-yellow-300 via-amber-400 to-orange-500 p-1 shadow-2xl">
           <div className="absolute -left-10 top-0 h-40 w-40 rounded-full bg-white/30 blur-3xl" />
           <div className="absolute -right-8 bottom-0 h-48 w-48 rounded-full bg-red-500/30 blur-3xl" />
 
@@ -1184,7 +981,7 @@ const resultadosFinales = resumenesPartidosFinales
           </div>
         </div>
       )}
-    
+
 
 
 
@@ -1206,7 +1003,7 @@ const resultadosFinales = resumenesPartidosFinales
 </div>
 )}
 
-        <div className="grid grid-cols-2 gap-4 md:grid-cols-4 mt-35">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4 mt-8 empty:hidden">
   {[...equipos]
     .map((e) => e.nombre)
     .sort((a, b) => {
@@ -1283,13 +1080,13 @@ const resultadosFinales = resumenesPartidosFinales
 
 <div className="grid md:grid-cols-2 gap-6 mt-10">
 
-<div className="bg-white p-6 rounded-xl shadow">
+<div className="bg-superficie border border-linea p-6 rounded-xl">
   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
     <div>
-      <h2 className="text-2xl md:text-3xl font-black">
-  🏀 LOS PROTAGONISTAS
+      <h2 className="text-xl md:text-2xl font-extrabold text-tinta">
+  <span aria-hidden="true">🏀</span> LOS PROTAGONISTAS
 </h2>
-      <p className="mt-3 text-sm sm:text-base md:text-lg font-bold text-slate-500">
+      <p className="mt-3 text-sm sm:text-base md:text-lg font-bold text-tenue">
   {resultadosFinales.length > 0
     ? `Finales · Protagonistas de ${equiposFinalistas.map((e) => e.nombre).join(" y ")}`
     : "Finales · Pendiente de estadísticas"}
@@ -1306,7 +1103,7 @@ const resultadosFinales = resumenesPartidosFinales
   {partidoResumen ? (
     <>
       <div className="mb-5 rounded-2xl bg-slate-50 p-3 text-center">
-        <p className="text-sm font-bold text-slate-500">
+        <p className="text-sm font-bold text-tenue">
           {partidoResumen.local}{" "}
           <span className="font-black text-blue-950">
             {partidoResumen.puntosLocal} - {partidoResumen.puntosVisitante}
@@ -1342,7 +1139,7 @@ const resultadosFinales = resumenesPartidosFinales
           <p className="mt-3 text-base font-black leading-tight text-slate-950">
             {maximoAnotador?.nombre || "Pendiente"}
           </p>
-          <p className="mt-1 text-xs font-bold text-slate-500">
+          <p className="mt-1 text-xs font-bold text-tenue">
             {maximoAnotador?.equipo || "Sin equipo"}
           </p>
           <p className="mt-3 text-3xl font-black text-red-600">
@@ -1378,7 +1175,7 @@ const resultadosFinales = resumenesPartidosFinales
           <p className="mt-3 text-base font-black leading-tight text-slate-950">
             {maximoReboteador?.nombre || "Pendiente"}
           </p>
-          <p className="mt-1 text-xs font-bold text-slate-500">
+          <p className="mt-1 text-xs font-bold text-tenue">
             {maximoReboteador?.equipo || "Sin equipo"}
           </p>
           <p className="mt-3 text-3xl font-black text-purple-600">
@@ -1414,7 +1211,7 @@ const resultadosFinales = resumenesPartidosFinales
           <p className="mt-3 text-base font-black leading-tight text-slate-950">
             {maximoAsistidor?.nombre || "Pendiente"}
           </p>
-          <p className="mt-1 text-xs font-bold text-slate-500">
+          <p className="mt-1 text-xs font-bold text-tenue">
             {maximoAsistidor?.equipo || "Sin equipo"}
           </p>
           <p className="mt-3 text-3xl font-black text-green-600">
@@ -1432,7 +1229,7 @@ const resultadosFinales = resumenesPartidosFinales
       <p className="text-lg font-black text-blue-950">
         Todavía no hay partidos finalizados.
       </p>
-      <p className="mt-2 text-sm font-medium text-slate-500">
+      <p className="mt-2 text-sm font-medium text-tenue">
         El resumen aparecerá automáticamente cuando se registre el primer partido de la Serie Regular.
       </p>
     </div>
@@ -1450,8 +1247,8 @@ const resultadosFinales = resumenesPartidosFinales
 
 
 
-<div className="bg-white p-6 rounded-xl shadow">
-  <h2 className="text-2xl font-bold mb-4">
+<div className="bg-superficie border border-linea p-6 rounded-xl">
+  <h2 className="text-xl md:text-2xl font-extrabold text-tinta mb-4">
     🔥 Últimos Resultados
   </h2>
 
@@ -1525,7 +1322,7 @@ const resultadosFinales = resumenesPartidosFinales
 </div>
           </div>
 
-<p className="text-sm text-gray-500 mt-3 text-center">
+<p className="text-sm text-tenue mt-3 text-center">
   {partido.fecha}
 </p>
 
@@ -1557,7 +1354,7 @@ const resultadosFinales = resumenesPartidosFinales
               <p className="text-3xl font-black text-white">{partido.puntosVisitante}</p>
             </div>
           </div>
-          <p className="mt-2 text-center text-xs text-slate-400">{partido.fecha}</p>
+          <p className="mt-2 text-center text-xs text-tenue">{partido.fecha}</p>
         </div>
       ))}
     </div>
@@ -1579,7 +1376,7 @@ const resultadosFinales = resumenesPartidosFinales
       <div className="inline-flex items-center gap-3">
         <span className="text-4xl md:text-5xl">🏀</span>
 
-        <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-blue-950">
+        <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-tinta">
           JUGADORES{" "}
           <span className="text-yellow-500">
             DESTACADOS
@@ -1587,7 +1384,7 @@ const resultadosFinales = resumenesPartidosFinales
         </h2>
       </div>
 
-      <p className="mt-3 text-sm sm:text-base md:text-lg font-bold text-slate-500">
+      <p className="mt-3 text-sm sm:text-base md:text-lg font-bold text-tenue">
   {partidoResumen
     ? `Jornada ${numeroJornadaResumen} · Último partido finalizado`
     : "Serie Regular · Pendiente"}
@@ -1735,7 +1532,7 @@ const resultadosFinales = resumenesPartidosFinales
     <p
       className={`
         mt-4
-        text-[10px] md:text-xs
+        text-xs
         font-black
         uppercase
         tracking-[0.3em]
@@ -1781,7 +1578,7 @@ const resultadosFinales = resumenesPartidosFinales
     <p
       className={`
         mt-3
-        text-[10px] md:text-xs
+        text-xs
         font-black
         uppercase
         tracking-[0.18em]
@@ -1950,7 +1747,7 @@ const resultadosFinales = resumenesPartidosFinales
       justify-center
       rounded-full
       px-4 py-1.5
-      text-[9px] md:text-[10px]
+      text-xs
       font-black
       uppercase
       tracking-wider
@@ -1987,7 +1784,7 @@ const resultadosFinales = resumenesPartidosFinales
     >
       <p
         className={`
-          text-[9px] md:text-[10px]
+          text-xs
           font-black
           tracking-wide
           ${
@@ -2037,7 +1834,7 @@ const resultadosFinales = resumenesPartidosFinales
     >
       <p
         className={`
-          text-[9px] md:text-[10px]
+          text-xs
           font-black
           tracking-wide
           ${
@@ -2087,7 +1884,7 @@ const resultadosFinales = resumenesPartidosFinales
     >
       <p
         className={`
-          text-[9px] md:text-[10px]
+          text-xs
           font-black
           tracking-wide
           ${
@@ -2141,7 +1938,7 @@ const resultadosFinales = resumenesPartidosFinales
 
               <p
                 className={`
-                  text-[10px] md:text-xs
+                  text-xs
                   font-black uppercase
                   tracking-[0.18em]
                   ${color.textoSuave}
@@ -2158,15 +1955,15 @@ const resultadosFinales = resumenesPartidosFinales
 
     </div>
 
-    <p className="mt-5 text-center text-[10px] sm:text-xs font-medium text-slate-400">
+    <p className="mt-5 text-center text-xs font-medium text-tenue">
       Estadísticas actualizadas automáticamente según los partidos registrados.
     </p>
 
   </div>
 </section>
 
-<div id="proximos-partidos" className="bg-white p-6 rounded-xl shadow mt-6">
-  <h2 className="text-3xl font-black text-blue-900 mb-6">
+<div id="proximos-partidos" className="bg-superficie border border-linea p-6 rounded-xl mt-6">
+  <h2 className="text-xl md:text-2xl font-extrabold text-tinta mb-6">
     📅 Próximos Partidos
   </h2>
 
@@ -2211,7 +2008,7 @@ const resultadosFinales = resumenesPartidosFinales
 
             <div className="flex flex-col items-center">
 
-              <span className="text-xs font-bold text-gray-500">
+              <span className="text-xs font-bold text-tenue">
                 {nombreLiga}
               </span>
 
@@ -2256,7 +2053,7 @@ const resultadosFinales = resumenesPartidosFinales
 </div>
 
 <div className="mt-10">
-  <h2 className="text-3xl font-black text-center text-blue-900 mb-8">
+  <h2 className="text-xl md:text-2xl font-extrabold text-center text-tinta mb-8">
     🏆 LÍDERES DE LA LIGA
   </h2>
 
@@ -2294,7 +2091,7 @@ const resultadosFinales = resumenesPartidosFinales
 
               <div className="min-w-0 text-center">
                 <p className="font-bold text-center leading-tight">{jugador.nombre}</p>
-                <p className="text-sm text-gray-500 text-center">
+                <p className="text-sm text-tenue text-center">
                   {jugador.equipo}
                 </p>
               </div>
@@ -2341,7 +2138,7 @@ const resultadosFinales = resumenesPartidosFinales
 
               <div className="min-w-0 text-center">
                 <p className="font-bold text-center leading-tight">{jugador.nombre}</p>
-                <p className="text-sm text-gray-500 text-center">
+                <p className="text-sm text-tenue text-center">
                   {jugador.equipo}
                 </p>
               </div>
@@ -2388,7 +2185,7 @@ const resultadosFinales = resumenesPartidosFinales
 
               <div className="min-w-0 text-center">
                 <p className="font-bold text-center leading-tight">{jugador.nombre}</p>
-                <p className="text-sm text-gray-500 text-center">
+                <p className="text-sm text-tenue text-center">
                   {jugador.equipo}
                 </p>
               </div>
@@ -2404,7 +2201,7 @@ const resultadosFinales = resumenesPartidosFinales
     </div>
 
   </div>
-</div> 
+</div>
 </div>
 
 <GaleriaDisenos />
@@ -2417,14 +2214,14 @@ const resultadosFinales = resumenesPartidosFinales
       <span>{nombreLiga}</span>
     </p>
 
-    <p className="mt-3 max-w-2xl text-center text-sm font-medium leading-relaxed text-slate-500 sm:text-base">
+    <p className="mt-3 max-w-2xl text-center text-sm font-medium leading-relaxed text-tenue sm:text-base">
       © {temporada} {nombreLiga} · Diseñado y desarrollado por{" "}
       <span className="font-black text-blue-900">
         {autorLiga(liga.slug)}
       </span>
     </p>
 
-    <p className="mt-2 text-center text-xs font-medium text-slate-400 sm:text-sm">
+    <p className="mt-2 text-center text-xs font-medium text-tenue sm:text-sm">
       Creado para {nombreLiga}
     </p>
 

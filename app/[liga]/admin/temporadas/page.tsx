@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 
 type Temporada = {
   id: number;
@@ -114,42 +115,35 @@ export default function TemporadasPage() {
     router.refresh();
   }
 
-  const campo = "mt-1 w-full rounded-xl border border-slate-300 bg-white p-3 outline-none focus:border-blue-600";
-
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-3xl font-black text-blue-950">🗓️ Temporadas</h1>
-      <p className="mt-1 text-slate-600">
-        Los partidos nuevos se crean en la temporada activa. Las anteriores quedan guardadas.
-      </p>
+      <TituloPagina subtitulo="Los partidos nuevos se crean en la temporada activa. Las anteriores quedan guardadas.">
+        🗓️ Temporadas
+      </TituloPagina>
 
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 font-bold text-red-700">{error}</p>}
-      {mensaje && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 font-bold text-green-800">{mensaje}</p>}
+      {error && <div className="mb-4"><Aviso tipo="error">{error}</Aviso></div>}
+      {mensaje && <div className="mb-4"><Aviso tipo="exito">{mensaje}</Aviso></div>}
 
-      <section className="mt-6 overflow-hidden rounded-3xl bg-white shadow">
+      <section className="overflow-hidden rounded-xl border border-linea bg-superficie">
         {temporadas.length === 0 ? (
-          <p className="p-6 text-slate-500">Esta liga todavía no tiene temporadas.</p>
+          <p className="p-6 text-tenue">Esta liga todavía no tiene temporadas.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-linea">
             {temporadas.map((t) => (
               <li key={t.id} className="flex flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <p className="font-black text-blue-950">
+                  <p className="font-bold text-tinta">
                     {t.nombre}
-                    {t.activa && <span className="ml-2 rounded-full bg-green-100 px-3 py-1 text-xs font-black text-green-800">ACTIVA</span>}
+                    {t.activa && <span className="ml-2 rounded-full bg-green-100 px-3 py-1 text-xs font-black text-green-900">ACTIVA</span>}
                   </p>
-                  <p className="text-sm text-slate-500">
+                  <p className="text-sm text-tenue">
                     {t.fecha_inicio ?? "Sin fecha de inicio"} → {t.fecha_fin ?? "en curso"} · {partidosPorTemporada[t.id] ?? 0} partidos
                   </p>
                 </div>
                 {!t.activa && (
-                  <button
-                    disabled={ocupado}
-                    onClick={() => void activar(t)}
-                    className="rounded-xl bg-blue-950 px-4 py-2 font-bold text-white disabled:opacity-50"
-                  >
+                  <Boton disabled={ocupado} onClick={() => void activar(t)}>
                     Activar
-                  </button>
+                  </Boton>
                 )}
               </li>
             ))}
@@ -157,25 +151,16 @@ export default function TemporadasPage() {
         )}
       </section>
 
-      <form onSubmit={crear} className="mt-6 rounded-3xl bg-white p-6 shadow">
-        <h2 className="text-lg font-black text-blue-950">Nueva temporada</h2>
+      <form onSubmit={crear} className="mt-6 rounded-xl border border-linea bg-superficie p-4 md:p-6">
+        <h2 className="text-lg font-bold text-tinta">Nueva temporada</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <label className="text-sm font-bold text-slate-700">
-            Nombre
-            <input className={campo} value={nueva.nombre} onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} maxLength={60} required />
-          </label>
-          <label className="text-sm font-bold text-slate-700">
-            Inicio
-            <input type="date" className={campo} value={nueva.fecha_inicio} onChange={(e) => setNueva({ ...nueva, fecha_inicio: e.target.value })} />
-          </label>
-          <label className="text-sm font-bold text-slate-700">
-            Fin
-            <input type="date" className={campo} value={nueva.fecha_fin} onChange={(e) => setNueva({ ...nueva, fecha_fin: e.target.value })} />
-          </label>
+          <Campo etiqueta="Nombre" value={nueva.nombre} onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} maxLength={60} required />
+          <Campo etiqueta="Inicio" type="date" value={nueva.fecha_inicio} onChange={(e) => setNueva({ ...nueva, fecha_inicio: e.target.value })} />
+          <Campo etiqueta="Fin" type="date" value={nueva.fecha_fin} onChange={(e) => setNueva({ ...nueva, fecha_fin: e.target.value })} />
         </div>
-        <button disabled={ocupado} className="mt-4 rounded-xl bg-blue-950 px-6 py-3 font-black text-white disabled:opacity-50">
+        <Boton type="submit" cargando={ocupado} textoCargando="Guardando…" className="mt-4">
           Crear temporada
-        </button>
+        </Boton>
       </form>
     </div>
   );

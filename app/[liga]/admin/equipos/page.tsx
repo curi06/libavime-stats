@@ -1,10 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import { colorDeEquipo } from "@/lib/liga";
+import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
+
+type EquipoFila = {
+  id: number;
+  nombre: string;
+  slug: string | null;
+  logo: string | null;
+  color?: string | null;
+  color_principal?: string | null;
+  color_secundario?: string | null;
+};
 
 export default function AdminEquipos() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
@@ -16,13 +27,29 @@ export default function AdminEquipos() {
   const [colorPrincipal, setColorPrincipal] = useState("");
   const [colorSecundario, setColorSecundario] = useState("");
 
-  const [equipos, setEquipos] = useState<any[]>([]);
+  const [equipos, setEquipos] = useState<EquipoFila[]>([]);
   const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const [eliminandoId, setEliminandoId] = useState<number | null>(null);
+  const [aviso, setAviso] = useState<{
+    tipo: "exito" | "error" | "info";
+    texto: string;
+  } | null>(null);
+  const temporizadorAviso = useRef<ReturnType<typeof setTimeout> | null>(null);
 
- useEffect(() => {
-  verificarSesion();
-  cargarEquipos();
-}, []);
+  function mostrarAviso(tipo: "exito" | "error" | "info", texto: string) {
+    if (temporizadorAviso.current) clearTimeout(temporizadorAviso.current);
+    setAviso({ tipo, texto });
+    if (tipo === "exito") {
+      temporizadorAviso.current = setTimeout(() => setAviso(null), 4000);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (temporizadorAviso.current) clearTimeout(temporizadorAviso.current);
+    };
+  }, []);
 
 async function verificarSesion() {
   const {
@@ -45,6 +72,17 @@ async function verificarSesion() {
       setEquipos(data);
     }
   }
+  async function iniciar() {
+    await verificarSesion();
+    await cargarEquipos();
+  }
+
+  useEffect(() => {
+    // Carga inicial de datos desde Supabase (no es un estado derivado).
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    iniciar();
+  }, []);
+
 async function subirLogo(
   e: React.ChangeEvent<HTMLInputElement>
 ) {
@@ -64,7 +102,7 @@ async function subirLogo(
     .upload(nombreArchivo, archivo);
 
   if (error) {
-    alert(error.message);
+    mostrarAviso("error", `No se pudo subir el logo: ${error.message}. Prueba con otra imagen.`);
     setSubiendo(false);
     return;
   }
@@ -81,61 +119,66 @@ async function subirLogo(
   async function guardarEquipo(e: React.FormEvent) {
     e.preventDefault();
 
-    if (editandoId) {
-      const { error } = await supabase
-        .from("equipos")
-        .update({
-          nombre,
-          slug,
-          logo,
-          // "color" es el que usan las páginas; color_principal queda igual por compatibilidad.
-          color: colorPrincipal || colorDeEquipo({ nombre }),
-          color_principal: colorPrincipal || colorDeEquipo({ nombre }),
-          color_secundario: colorSecundario,
-        })
-      .eq("liga_id", liga.id)
-        .eq("id", editandoId);
+    setGuardando(true);
+    try {
+      if (editandoId) {
+        const { error } = await supabase
+          .from("equipos")
+          .update({
+            nombre,
+            slug,
+            logo,
+            // "color" es el que usan las páginas; color_principal queda igual por compatibilidad.
+            color: colorPrincipal || colorDeEquipo({ nombre }),
+            color_principal: colorPrincipal || colorDeEquipo({ nombre }),
+            color_secundario: colorSecundario,
+          })
+          .eq("liga_id", liga.id)
+          .eq("id", editandoId);
 
-      if (error) {
-        alert(error.message);
+        if (error) {
+          mostrarAviso("error", `No se pudo actualizar el equipo: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+          return;
+        }
+
+        mostrarAviso("exito", `Se actualizó el equipo ${nombre}.`);
+
+        setEditandoId(null);
+        limpiarFormulario();
+        cargarEquipos();
+        router.refresh(); // actualiza la lista de equipos de la liga
+
         return;
       }
 
-      alert("Equipo actualizado");
+      const { error } = await supabase
+        .from("equipos")
+        .insert([
+          {
+            liga_id: liga.id,
+            nombre,
+            slug,
+            logo,
+            // "color" es el que usan las páginas; color_principal queda igual por compatibilidad.
+            color: colorPrincipal || colorDeEquipo({ nombre }),
+            color_principal: colorPrincipal || colorDeEquipo({ nombre }),
+            color_secundario: colorSecundario,
+          },
+        ]);
 
-      setEditandoId(null);
+      if (error) {
+        mostrarAviso("error", `No se pudo guardar el equipo: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+        return;
+      }
+
+      mostrarAviso("exito", `Se guardó el equipo ${nombre}.`);
+
       limpiarFormulario();
       cargarEquipos();
       router.refresh(); // actualiza la lista de equipos de la liga
-
-      return;
+    } finally {
+      setGuardando(false);
     }
-
-    const { error } = await supabase
-      .from("equipos")
-      .insert([
-        {
-          liga_id: liga.id,
-          nombre,
-          slug,
-          logo,
-          // "color" es el que usan las páginas; color_principal queda igual por compatibilidad.
-          color: colorPrincipal || colorDeEquipo({ nombre }),
-          color_principal: colorPrincipal || colorDeEquipo({ nombre }),
-          color_secundario: colorSecundario,
-        },
-      ]);
-
-    if (error) {
-      alert(error.message);
-      return;
-    }
-
-    alert("Equipo guardado");
-
-    limpiarFormulario();
-    cargarEquipos();
-    router.refresh(); // actualiza la lista de equipos de la liga
   }
 
   function limpiarFormulario() {
@@ -145,35 +188,40 @@ async function subirLogo(
     setColorPrincipal("");
     setColorSecundario("");
   }
-async function eliminarEquipo(id: number) {
+async function eliminarEquipo(equipo: EquipoFila) {
   const confirmar = confirm(
-    "¿Deseas eliminar este equipo?"
+    `¿Eliminar el equipo ${equipo.nombre}? Esta acción no se puede deshacer.`
   );
 
   if (!confirmar) return;
 
-  const { error } = await supabase
-    .from("equipos")
-    .delete()
+  setEliminandoId(equipo.id);
+  try {
+    const { error } = await supabase
+      .from("equipos")
+      .delete()
       .eq("liga_id", liga.id)
-    .eq("id", id);
+      .eq("id", equipo.id);
 
-  if (error) {
-    alert(error.message);
-    return;
+    if (error) {
+      mostrarAviso("error", `No se pudo eliminar el equipo ${equipo.nombre}: ${error.message}.`);
+      return;
+    }
+
+    setEditandoId(null);
+
+    mostrarAviso("exito", `Se eliminó el equipo ${equipo.nombre}.`);
+
+    limpiarFormulario();
+
+    cargarEquipos();
+    router.refresh(); // actualiza la lista de equipos de la liga
+  } finally {
+    setEliminandoId(null);
   }
-
-  setEditandoId(null);
-
-  alert("Formulario limpiado");
-
-  limpiarFormulario();
-
-  cargarEquipos();
-  router.refresh(); // actualiza la lista de equipos de la liga
 }
 
-  function editarEquipo(equipo: any) {
+  function editarEquipo(equipo: EquipoFila) {
     setEditandoId(equipo.id);
 
     setNombre(equipo.nombre || "");
@@ -182,204 +230,147 @@ async function eliminarEquipo(id: number) {
     // Si antes se escribió un nombre ("Verde"), se traduce al color.
     setColorPrincipal(colorDeEquipo(equipo));
     setColorSecundario(
-      /^#[0-9a-f]{6}$/i.test(equipo.color_secundario ?? "") ? equipo.color_secundario : "#ffffff"
+      /^#[0-9a-f]{6}$/i.test(equipo.color_secundario ?? "") ? (equipo.color_secundario as string) : "#ffffff"
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 p-6 md:p-10">
-<div className="flex justify-end mb-6">
-  <button
-    onClick={async () => {
-      await supabase.auth.signOut();
-      router.push("/login");
-    }}
-    className="bg-red-500 hover:bg-red-600 text-white font-bold px-5 py-3 rounded-xl"
-  >
-    🚪 Cerrar sesión
-  </button>
-</div>
-      <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl">
+      <TituloPagina subtitulo={`Registra y edita los equipos de ${nombreLiga}.`}>
+        Equipos
+      </TituloPagina>
 
-        <h1 className="text-4xl font-black text-blue-900 text-center mb-2">
-          ⚙️ Panel Administrativo {nombreLiga}
-        </h1>
+      {aviso && (
+        <div className="mb-4">
+          <Aviso tipo={aviso.tipo} onCerrar={() => setAviso(null)}>
+            {aviso.texto}
+          </Aviso>
+        </div>
+      )}
 
-        <h2 className="text-2xl font-bold text-center mb-8">
-          🏀 Gestión de Equipos
+      <div className="rounded-xl border border-linea bg-superficie p-5 md:p-8">
+        <h2 className="mb-6 text-xl font-bold text-tinta">
+          {editandoId ? "Editando equipo" : "Nuevo equipo"}
         </h2>
 
-        <div className="bg-white rounded-2xl shadow-lg p-8">
+        <form
+          onSubmit={guardarEquipo}
+          className="grid grid-cols-[minmax(0,1fr)] gap-4"
+        >
+          <Campo
+            etiqueta="Nombre"
+            type="text"
+            placeholder="Nombre"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
+          />
 
-          <h3 className="text-2xl font-bold mb-6">
-            {editandoId
-              ? "✏️ Editando Equipo"
-              : "➕ Nuevo Equipo"}
-          </h3>
+          <Campo
+            etiqueta="Slug"
+            ayuda="Identificador para la dirección web, sin espacios."
+            type="text"
+            placeholder="Slug"
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+          />
 
-          <form
-            onSubmit={guardarEquipo}
-            className="grid grid-cols-[minmax(0,1fr)] gap-4"
-          >
-
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="logo-equipo" className="text-sm font-bold text-tinta">
+              Logo del equipo
+            </label>
             <input
-              type="text"
-              placeholder="Nombre"
-              value={nombre}
-              onChange={(e) =>
-                setNombre(e.target.value)
-              }
-              className="border rounded-xl p-3"
+              id="logo-equipo"
+              type="file"
+              accept="image/*"
+              onChange={subirLogo}
+              className="w-full min-w-0 rounded-lg border border-linea-fuerte p-3 text-sm text-tenue file:mr-3 file:rounded-lg file:border-0 file:bg-liga file:px-3 file:py-2 file:font-bold file:text-liga-texto"
             />
-
-            <input
-              type="text"
-              placeholder="Slug"
-              value={slug}
-              onChange={(e) =>
-                setSlug(e.target.value)
-              }
-              className="border rounded-xl p-3"
-            />
-
-            <input
-
-  type="file"
-  accept="image/*"
-  onChange={subirLogo}
-  className="w-full min-w-0 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-2 file:font-bold file:text-white rounded-xl border p-3"
-/>
-
-{subiendo && (
-  <p className="text-blue-700 font-semibold">
-    Subiendo logo...
-  </p>
-)}
-
-{logo && (
-  <img
-    src={logo}
-    alt="Logo del equipo"
-    className="w-24 h-24 object-contain mx-auto"
-  />
-)}
-
-            
-            <div className="grid grid-cols-2 gap-3">
-              <label className="flex items-center gap-3 rounded-xl border p-2 text-sm font-bold text-slate-700">
-                <input
-                  type="color"
-                  value={colorPrincipal || colorDeEquipo({ nombre: nombre || "Equipo" })}
-                  onChange={(e) => setColorPrincipal(e.target.value)}
-                  className="h-10 w-12 shrink-0 cursor-pointer rounded-lg"
-                  aria-label="Color principal del equipo"
-                />
-                Color principal
-              </label>
-              <label className="flex items-center gap-3 rounded-xl border p-2 text-sm font-bold text-slate-700">
-                <input
-                  type="color"
-                  value={colorSecundario || "#ffffff"}
-                  onChange={(e) => setColorSecundario(e.target.value)}
-                  className="h-10 w-12 shrink-0 cursor-pointer rounded-lg"
-                  aria-label="Color secundario del equipo"
-                />
-                Color secundario
-              </label>
-            </div>
-
-            <button
-              type="submit"
-              className="
-                bg-blue-900
-                text-white
-                p-4
-                rounded-xl
-                font-bold
-              "
-            >
-              {editandoId
-                ? "✏️ Actualizar Equipo"
-                : "💾 Guardar Equipo"}
-            </button>
-
-          </form>
-
-          <hr className="my-8" />
-
-          <h3 className="text-2xl font-bold mb-4">
-            Equipos Registrados
-          </h3>
-
-          <div className="space-y-3">
-
-            {equipos.map((equipo) => (
-              <div
-                key={equipo.id}
-                className="
-                  border
-                  rounded-xl
-                  p-4
-                  bg-slate-50
-                "
-              >
-                <p className="font-bold text-lg">
-                  {equipo.nombre}
-                </p>
-
-                <p>
-                  Slug: {equipo.slug}
-                </p>
-
-                <div className="flex flex-col md:flex-row gap-2 mt-3">
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      editarEquipo(equipo)
-                    }
-                    className="
-                      bg-amber-500
-                      text-white
-                      px-4
-                      py-2
-                      rounded-lg
-                      font-bold
-                    "
-                  >
-                    ✏️ Editar
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      eliminarEquipo(
-                        equipo.id
-                      )
-                    }
-                    className="
-                      bg-red-600
-                      text-white
-                      px-4
-                      py-2
-                      rounded-lg
-                      font-bold
-                    "
-                  >
-                    🗑️ Eliminar
-                  </button>
-
-                </div>
-
-              </div>
-            ))}
-
           </div>
 
+          {subiendo && (
+            <p className="text-sm font-semibold text-tenue">
+              Subiendo logo…
+            </p>
+          )}
+
+          {logo && (
+            <img
+              src={logo}
+              alt="Logo del equipo"
+              className="mx-auto h-24 w-24 object-contain"
+            />
+          )}
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className="flex items-center gap-3 rounded-lg border border-linea-fuerte p-2 text-sm font-bold text-tinta">
+              <input
+                type="color"
+                value={colorPrincipal || colorDeEquipo({ nombre: nombre || "Equipo" })}
+                onChange={(e) => setColorPrincipal(e.target.value)}
+                className="h-10 w-12 shrink-0 cursor-pointer rounded-lg"
+                aria-label="Color principal del equipo"
+              />
+              Color principal
+            </label>
+            <label className="flex items-center gap-3 rounded-lg border border-linea-fuerte p-2 text-sm font-bold text-tinta">
+              <input
+                type="color"
+                value={colorSecundario || "#ffffff"}
+                onChange={(e) => setColorSecundario(e.target.value)}
+                className="h-10 w-12 shrink-0 cursor-pointer rounded-lg"
+                aria-label="Color secundario del equipo"
+              />
+              Color secundario
+            </label>
+          </div>
+
+          <Boton
+            type="submit"
+            tamano="lg"
+            disabled={subiendo}
+            cargando={guardando}
+            className="w-full"
+          >
+            {editandoId ? "Actualizar equipo" : "Guardar equipo"}
+          </Boton>
+        </form>
+
+        <hr className="my-8 border-linea" />
+
+        <h2 className="mb-4 text-xl font-bold text-tinta">
+          Equipos registrados
+        </h2>
+
+        <div className="space-y-3">
+          {equipos.map((equipo) => (
+            <div
+              key={equipo.id}
+              className="rounded-xl border border-linea bg-superficie p-4 text-tinta"
+            >
+              <p className="text-lg font-bold">{equipo.nombre}</p>
+
+              <p>Slug: {equipo.slug}</p>
+
+              <div className="mt-3 flex flex-col gap-2 md:flex-row">
+                <Boton
+                  variante="secundario"
+                  onClick={() => editarEquipo(equipo)}
+                >
+                  Editar
+                </Boton>
+
+                <Boton
+                  variante="peligro"
+                  disabled={eliminandoId === equipo.id}
+                  onClick={() => eliminarEquipo(equipo)}
+                >
+                  {eliminandoId === equipo.id ? "Eliminando…" : "Eliminar"}
+                </Boton>
+              </div>
+            </div>
+          ))}
         </div>
-
       </div>
-
-    </main>
+    </div>
   );
 }

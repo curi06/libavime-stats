@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { Aviso, Boton, Campo } from "@/app/components/ui";
 
 // Página a la que llega una persona invitada desde el correo de Supabase.
 // Acepta los tres formatos de enlace (código, token_hash o tokens en el
@@ -63,56 +65,54 @@ export default function BienvenidaPage() {
   const destino = liga ? `/${liga}/admin` : "/login";
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
-      <div className="w-full max-w-md rounded-3xl bg-white p-8 shadow-xl">
-        <p className="text-center text-5xl">🏀</p>
-        <h1 className="mt-3 text-center text-2xl font-black text-blue-950">Bienvenido a Quinteto Pro</h1>
+    <main className="flex min-h-screen items-center justify-center bg-fondo p-4">
+      <div className="w-full max-w-md bg-superficie border border-linea rounded-2xl p-6 md:p-8">
+        <h1 className="text-2xl md:text-3xl font-extrabold text-tinta">
+          <span aria-hidden="true">🏀 </span>Bienvenido a Quinteto Pro
+        </h1>
 
-        {estado === "verificando" && <p className="mt-6 text-center text-slate-600">Verificando tu invitación…</p>}
+        {estado === "verificando" && <p className="mt-6 text-tenue">Verificando tu invitación…</p>}
 
         {estado === "error" && (
-          <div className="mt-6 text-center text-slate-600">
+          <div className="mt-6 space-y-2 text-tenue">
             <p>El enlace de invitación no es válido o ya venció.</p>
-            <p className="mt-2">Pide al administrador de tu liga que te invite de nuevo.</p>
+            <p>Pide al administrador de tu liga que te invite de nuevo.</p>
           </div>
         )}
 
         {estado === "listo" && (
           <form onSubmit={guardar} className="mt-6 space-y-4">
-            <p className="text-center text-slate-600">
-              Crea una contraseña para <strong>{correo}</strong>.
+            <p className="text-tenue">
+              Crea una contraseña para <strong className="text-tinta">{correo}</strong>.
             </p>
-            <input
+            <Campo
+              etiqueta="Contraseña"
+              ayuda="Mínimo 10 caracteres."
               type="password"
               autoComplete="new-password"
-              placeholder="Contraseña (mínimo 10 caracteres)"
-              className="w-full rounded-xl border border-slate-300 p-3"
               value={contrasena}
               onChange={(e) => setContrasena(e.target.value)}
             />
-            <input
+            <Campo
+              etiqueta="Repite la contraseña"
               type="password"
               autoComplete="new-password"
-              placeholder="Repite la contraseña"
-              className="w-full rounded-xl border border-slate-300 p-3"
               value={confirmacion}
               onChange={(e) => setConfirmacion(e.target.value)}
             />
-            {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm font-bold text-red-700">{error}</p>}
-            <button className="w-full rounded-xl bg-blue-950 py-3 font-black text-white">Guardar contraseña</button>
-            <p className="text-center text-xs text-slate-500">
-              Al crear tu contraseña aceptas los <a href="/terminos" className="underline">Términos de uso</a> y la{" "}
-              <a href="/privacidad" className="underline">Política de privacidad</a>.
+            {error && <Aviso tipo="error">{error}</Aviso>}
+            <Boton type="submit" className="w-full">Guardar contraseña</Boton>
+            <p className="text-center text-sm text-tenue">
+              Al crear tu contraseña aceptas los <Link href="/terminos" className="underline">Términos de uso</Link> y la{" "}
+              <Link href="/privacidad" className="underline">Política de privacidad</Link>.
             </p>
           </form>
         )}
 
         {estado === "hecho" && (
-          <div className="mt-6 text-center">
-            <p className="font-bold text-green-700">✅ ¡Listo! Tu cuenta está activa.</p>
-            <a href={destino} className="mt-4 inline-block rounded-xl bg-blue-950 px-6 py-3 font-black text-white">
-              Entrar al panel de tu liga
-            </a>
+          <div className="mt-6 space-y-4">
+            <Aviso tipo="exito"><span aria-hidden="true">✅ </span>¡Listo! Tu cuenta está activa.</Aviso>
+            <Boton href={destino}>Entrar al panel de tu liga</Boton>
           </div>
         )}
       </div>

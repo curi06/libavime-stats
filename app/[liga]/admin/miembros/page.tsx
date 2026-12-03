@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useLiga } from "@/app/components/LigaContext";
 import EnlaceInvitacion from "@/app/components/EnlaceInvitacion";
+import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 
 type Miembro = {
   usuario_id: string;
@@ -129,77 +130,67 @@ export default function MiembrosPage() {
     }
   }
 
-  const campo = "mt-1 w-full rounded-xl border border-slate-300 bg-white p-3 outline-none focus:border-blue-600";
-
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="text-3xl font-black text-blue-950">👥 Miembros de {nombreLiga}</h1>
-      <p className="mt-1 text-slate-600">Quién puede administrar la liga y llevar la planilla.</p>
+      <TituloPagina subtitulo="Quién puede administrar la liga y llevar la planilla.">
+        👥 Miembros de {nombreLiga}
+      </TituloPagina>
 
-      <form onSubmit={invitar} className="mt-6 rounded-3xl bg-white p-6 shadow">
-        <h2 className="text-lg font-black text-blue-950">Invitar a una persona</h2>
+      <form onSubmit={invitar} className="rounded-xl border border-linea bg-superficie p-4 md:p-6">
+        <h2 className="text-lg font-bold text-tinta">Invitar a una persona</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
-          <label className="text-sm font-bold text-slate-700">
-            Nombre
-            <input className={campo} value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} required maxLength={120} />
-          </label>
-          <label className="text-sm font-bold text-slate-700">
-            Correo
-            <input type="email" className={campo} value={nuevo.correo} onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} required />
-          </label>
-          <label className="text-sm font-bold text-slate-700">
-            Rol
-            <select className={campo} value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as Miembro["rol"] })}>
-              {Object.keys(DESCRIPCION_ROL).map((r) => <option key={r}>{r}</option>)}
-            </select>
-          </label>
+          <Campo etiqueta="Nombre" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} required maxLength={120} />
+          <Campo etiqueta="Correo" type="email" value={nuevo.correo} onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} required />
+          <Campo etiqueta="Rol" como="select" value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as Miembro["rol"] })}>
+            {Object.keys(DESCRIPCION_ROL).map((r) => <option key={r}>{r}</option>)}
+          </Campo>
         </div>
-        <p className="mt-2 text-sm text-slate-500">{DESCRIPCION_ROL[nuevo.rol]}</p>
-        <button disabled={enviando} className="mt-4 rounded-xl bg-blue-950 px-6 py-3 font-black text-white disabled:opacity-50">
-          {enviando ? "Enviando…" : "Invitar"}
-        </button>
+        <p className="mt-2 text-sm text-tenue">{DESCRIPCION_ROL[nuevo.rol]}</p>
+        <Boton type="submit" cargando={enviando} textoCargando="Enviando…" className="mt-4">
+          Invitar
+        </Boton>
       </form>
 
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 font-bold text-red-700">{error}</p>}
-      {mensaje && <p role="status" className="mt-4 rounded-xl bg-green-50 p-3 font-bold text-green-800">{mensaje}</p>}
+      {error && <div className="mt-4"><Aviso tipo="error">{error}</Aviso></div>}
+      {mensaje && <div className="mt-4"><Aviso tipo="exito">{mensaje}</Aviso></div>}
       {enlace && <EnlaceInvitacion enlace={enlace.url} nombre={enlace.nombre} liga={nombreLiga} />}
 
-      <section className="mt-6 overflow-hidden rounded-3xl bg-white shadow">
+      <section className="mt-6 overflow-hidden rounded-xl border border-linea bg-superficie">
         {cargando ? (
-          <p className="p-6 text-slate-500">Cargando miembros…</p>
+          <p className="p-6 text-tenue">Cargando miembros…</p>
         ) : miembros.length === 0 ? (
-          <p className="p-6 text-slate-500">Aún no hay miembros registrados.</p>
+          <p className="p-6 text-tenue">Aún no hay miembros registrados.</p>
         ) : (
-          <ul className="divide-y divide-slate-100">
+          <ul className="divide-y divide-linea">
             {miembros.map((m) => (
               <li key={m.usuario_id} className="flex flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between">
                 <div>
-                  <p className="font-black text-blue-950">
-                    {m.nombre ?? "Sin nombre"} {m.usuario_id === yo && <span className="text-sm font-bold text-slate-400">(tú)</span>}
-                    {!m.activo && <span className="ml-2 rounded bg-slate-200 px-2 text-xs font-bold text-slate-600">inactivo</span>}
+                  <p className="font-bold text-tinta">
+                    {m.nombre ?? "Sin nombre"} {m.usuario_id === yo && <span className="text-sm font-bold text-tenue">(tú)</span>}
+                    {!m.activo && <span className="ml-2 rounded bg-linea px-2 py-0.5 text-xs font-bold text-tenue">inactivo</span>}
                   </p>
-                  <p className="text-sm text-slate-500">{m.correo}</p>
+                  <p className="text-sm text-tenue">{m.correo}</p>
                   {conAccesoAnterior(m) && (
-                    <span className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-800">
+                    <span className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
                       Acceso también por el sistema anterior
                     </span>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <select
                     aria-label={`Rol de ${m.nombre ?? m.correo}`}
-                    className="rounded-xl border border-slate-300 p-2 font-bold"
+                    className="min-h-11 rounded-lg border border-linea-fuerte bg-superficie px-2 text-sm font-bold text-tinta"
                     value={m.rol}
                     onChange={(e) => void cambiarRol(m, e.target.value as Miembro["rol"])}
                   >
                     {Object.keys(DESCRIPCION_ROL).map((r) => <option key={r}>{r}</option>)}
                   </select>
-                  <button onClick={() => void cambiarActivo(m)} className="rounded-xl border border-slate-300 px-3 py-2 font-bold text-slate-700 hover:bg-slate-50">
+                  <Boton variante="secundario" onClick={() => void cambiarActivo(m)}>
                     {m.activo ? "Desactivar" : "Reactivar"}
-                  </button>
-                  <button onClick={() => void quitar(m)} className="rounded-xl border border-red-200 px-3 py-2 font-bold text-red-700 hover:bg-red-50">
+                  </Boton>
+                  <Boton variante="peligro" onClick={() => void quitar(m)}>
                     Quitar
-                  </button>
+                  </Boton>
                 </div>
               </li>
             ))}
@@ -208,8 +199,8 @@ export default function MiembrosPage() {
       </section>
 
       {soloAnterior.length > 0 && (
-        <section className="mt-6 rounded-3xl border border-amber-200 bg-amber-50 p-6">
-          <h2 className="text-lg font-black text-amber-900">Con acceso por el sistema anterior, sin membresía aquí</h2>
+        <section className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-4 md:p-6">
+          <h2 className="text-lg font-bold text-amber-900">Con acceso por el sistema anterior, sin membresía aquí</h2>
           <ul className="mt-3 space-y-1 text-sm text-amber-900">
             {soloAnterior.map((a, i) => (
               <li key={`${a.correo}-${i}`}>
@@ -217,7 +208,7 @@ export default function MiembrosPage() {
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm font-bold text-amber-800">
+          <p className="mt-3 text-sm font-bold text-amber-900">
             Quitar o desactivar desde esta pantalla no les retira ese acceso. La transición está pendiente de autorización de EMMI.
           </p>
         </section>

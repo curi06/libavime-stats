@@ -5,6 +5,7 @@ import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import PrimerosPasos from "@/app/components/admin/PrimerosPasos";
 import { useLiga } from "@/app/components/LigaContext";
+import { TituloPagina } from "@/app/components/ui";
 
 type Partido = {
   id: number;
@@ -29,7 +30,7 @@ function fechaCorta(fecha: string | null) {
 }
 
 export default function AdminPage() {
-  const { liga, ruta, nombre: nombreLiga, temporada, logo, temporadaId, equipo } = useLiga();
+  const { liga, ruta, nombre: nombreLiga, temporada, temporadaId, equipo } = useLiga();
   const [totales, setTotales] = useState<{ jugadores: number; equipos: number; partidos: number } | null>(null);
   const [proximos, setProximos] = useState<Partido[]>([]);
   const [resultados, setResultados] = useState<Partido[]>([]);
@@ -88,33 +89,29 @@ export default function AdminPage() {
 
   return (
     <div className="mx-auto max-w-5xl space-y-5">
-      {/* Encabezado */}
-      <header className="flex items-center gap-3 rounded-2xl bg-white p-4 shadow-sm">
-        {/* eslint-disable-next-line @next/next/no-img-element -- logos de origen variable */}
-        <img src={logo} alt="" className="h-12 w-12 shrink-0 object-contain" />
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-            Panel · Temporada {temporada}
-          </p>
-          <h1 className="truncate text-xl font-black text-slate-900 md:text-2xl">{nombreLiga}</h1>
-        </div>
-        <Link
-          href={ruta("/")}
-          target="_blank"
-          className="shrink-0 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
-        >
-          Ver página ↗
-        </Link>
-      </header>
+      <TituloPagina
+        subtitulo={`Panel · Temporada ${temporada}`}
+        acciones={
+          <Link
+            href={ruta("/")}
+            target="_blank"
+            className="inline-flex min-h-11 items-center rounded-lg border border-linea-fuerte bg-superficie px-4 py-2 text-sm font-bold text-tinta hover:bg-fondo"
+          >
+            Ver página ↗
+          </Link>
+        }
+      >
+        {nombreLiga}
+      </TituloPagina>
 
       <PrimerosPasos />
 
       {/* Números */}
       <section className="grid grid-cols-3 gap-3">
         {numeros.map((n) => (
-          <Link key={n.texto} href={ruta(n.href)} className="rounded-2xl bg-white p-3 text-center shadow-sm transition hover:shadow-md md:p-5">
-            <p className="text-2xl font-black text-slate-900 md:text-4xl">{n.valor ?? "–"}</p>
-            <p className="mt-1 text-xs font-bold text-slate-500 md:text-sm">
+          <Link key={n.texto} href={ruta(n.href)} className="rounded-xl border border-linea bg-superficie p-3 text-center transition hover:border-linea-fuerte md:p-5">
+            <p className="text-2xl font-black text-tinta md:text-4xl">{n.valor ?? "–"}</p>
+            <p className="mt-1 text-sm font-bold text-tenue">
               {n.icono} {n.texto}
             </p>
           </Link>
@@ -123,10 +120,10 @@ export default function AdminPage() {
 
       <div className="grid gap-5 lg:grid-cols-2">
         {/* Próximo partido */}
-        <section className="rounded-2xl bg-white p-4 shadow-sm md:p-5">
+        <section className="rounded-xl border border-linea bg-superficie p-4 md:p-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-black text-slate-900">{enCurso ? "🔴 Partido en curso" : "🏀 Próximo partido"}</h2>
-            <Link href={ruta("/admin/partidos")} className="text-sm font-bold text-blue-700">
+            <h2 className="font-bold text-tinta">{enCurso ? "🔴 Partido en curso" : "🏀 Próximo partido"}</h2>
+            <Link href={ruta("/admin/partidos")} className="text-sm font-bold text-liga underline">
               Calendario →
             </Link>
           </div>
@@ -135,30 +132,30 @@ export default function AdminPage() {
             <>
               <div className="mt-4 flex items-center justify-between gap-2">
                 <Equipo nombre={siguiente.equipo_local} logo={equipo(siguiente.equipo_local)?.logo} />
-                <span className="shrink-0 rounded-lg bg-slate-900 px-2 py-1 text-xs font-black text-white">
+                <span className="shrink-0 rounded-lg bg-tinta px-2 py-1 text-xs font-black text-white">
                   {enCurso ? `${siguiente.puntos_local ?? 0} - ${siguiente.puntos_visitante ?? 0}` : "VS"}
                 </span>
                 <Equipo nombre={siguiente.equipo_visitante} logo={equipo(siguiente.equipo_visitante)?.logo} />
               </div>
-              <p className="mt-3 text-center text-sm font-semibold text-slate-600">
+              <p className="mt-3 text-center text-sm font-semibold text-tenue">
                 📅 {fechaCorta(siguiente.fecha)}
                 {siguiente.hora ? ` · 🕒 ${siguiente.hora}` : ""}
                 {siguiente.cancha ? ` · 📍 ${siguiente.cancha}` : ""}
               </p>
               <Link
                 href={ruta(`/planilla?partido=${siguiente.id}`)}
-                className="mt-4 block rounded-xl bg-orange-500 py-3 text-center font-black text-white hover:bg-orange-600"
+                className="mt-4 block rounded-xl bg-liga py-3 text-center font-bold text-liga-texto hover:brightness-110"
               >
                 {enCurso ? "Continuar en la planilla" : "Abrir en la planilla"}
               </Link>
               {proximos.length > 1 && (
-                <ul className="mt-4 space-y-1 border-t pt-3 text-sm text-slate-600">
+                <ul className="mt-4 space-y-1 border-t border-linea pt-3 text-sm text-tenue">
                   {proximos.slice(1).map((p) => (
                     <li key={p.id} className="flex justify-between gap-2">
                       <span className="truncate">
                         {p.equipo_local} vs {p.equipo_visitante}
                       </span>
-                      <span className="shrink-0 text-slate-400">{fechaCorta(p.fecha)}</span>
+                      <span className="shrink-0 text-tenue">{fechaCorta(p.fecha)}</span>
                     </li>
                   ))}
                 </ul>
@@ -166,8 +163,8 @@ export default function AdminPage() {
             </>
           ) : (
             <div className="mt-4 text-center">
-              <p className="text-sm text-slate-500">No hay partidos programados.</p>
-              <Link href={ruta("/admin/partidos")} className="mt-3 inline-block rounded-xl bg-slate-900 px-4 py-2 text-sm font-black text-white">
+              <p className="text-sm text-tenue">No hay partidos programados.</p>
+              <Link href={ruta("/admin/partidos")} className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-liga px-4 py-2 text-sm font-bold text-liga-texto">
                 Programar partidos
               </Link>
             </div>
@@ -175,26 +172,26 @@ export default function AdminPage() {
         </section>
 
         {/* Últimos resultados */}
-        <section className="rounded-2xl bg-white p-4 shadow-sm md:p-5">
-          <h2 className="font-black text-slate-900">📊 Últimos resultados</h2>
+        <section className="rounded-xl border border-linea bg-superficie p-4 md:p-5">
+          <h2 className="font-black text-tinta">📊 Últimos resultados</h2>
           {resultados.length === 0 ? (
-            <p className="mt-4 text-sm text-slate-500">Todavía no hay partidos finalizados.</p>
+            <p className="mt-4 text-sm text-tenue">Todavía no hay partidos finalizados.</p>
           ) : (
-            <ul className="mt-3 divide-y">
+            <ul className="mt-3 divide-y divide-linea">
               {resultados.map((p) => {
                 const ganaLocal = (p.puntos_local ?? 0) > (p.puntos_visitante ?? 0);
                 return (
                   <li key={p.id}>
-                    <Link href={ruta(`/resultados/${p.id}`)} className="flex items-center gap-3 py-2.5 hover:bg-slate-50">
+                    <Link href={ruta(`/resultados/${p.id}`)} className="flex items-center gap-3 py-2.5 hover:bg-fondo">
                       <div className="min-w-0 flex-1 text-sm">
-                        <p className={`truncate ${ganaLocal ? "font-black text-slate-900" : "text-slate-600"}`}>{p.equipo_local}</p>
-                        <p className={`truncate ${!ganaLocal ? "font-black text-slate-900" : "text-slate-600"}`}>{p.equipo_visitante}</p>
+                        <p className={`truncate ${ganaLocal ? "font-black text-tinta" : "text-tenue"}`}>{p.equipo_local}</p>
+                        <p className={`truncate ${!ganaLocal ? "font-black text-tinta" : "text-tenue"}`}>{p.equipo_visitante}</p>
                       </div>
                       <div className="text-right text-sm tabular-nums">
-                        <p className={ganaLocal ? "font-black" : "text-slate-600"}>{p.puntos_local}</p>
-                        <p className={!ganaLocal ? "font-black" : "text-slate-600"}>{p.puntos_visitante}</p>
+                        <p className={ganaLocal ? "font-black" : "text-tenue"}>{p.puntos_local}</p>
+                        <p className={!ganaLocal ? "font-black" : "text-tenue"}>{p.puntos_visitante}</p>
                       </div>
-                      <span className="w-16 shrink-0 text-right text-xs text-slate-400">{fechaCorta(p.fecha)}</span>
+                      <span className="w-20 shrink-0 text-right text-xs text-tenue">{fechaCorta(p.fecha)}</span>
                     </Link>
                   </li>
                 );
@@ -206,13 +203,13 @@ export default function AdminPage() {
 
       {/* Accesos */}
       <section>
-        <h2 className="mb-3 font-black text-slate-900">Accesos rápidos</h2>
+        <h2 className="mb-3 font-black text-tinta">Accesos rápidos</h2>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           {acciones.map((a) => (
-            <Link key={a.href} href={ruta(a.href)} className="rounded-2xl bg-white p-4 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+            <Link key={a.href} href={ruta(a.href)} className="rounded-xl border border-linea bg-superficie p-4 transition hover:border-linea-fuerte">
               <p className="text-2xl">{a.icono}</p>
-              <p className="mt-1 font-black text-slate-900">{a.titulo}</p>
-              <p className="text-xs text-slate-500">{a.detalle}</p>
+              <p className="mt-1 font-black text-tinta">{a.titulo}</p>
+              <p className="text-sm text-tenue">{a.detalle}</p>
             </Link>
           ))}
         </div>
@@ -228,11 +225,11 @@ function Equipo({ nombre, logo }: { nombre: string; logo?: string | null }) {
         // eslint-disable-next-line @next/next/no-img-element -- logos de origen variable
         <img src={logo} alt="" className="h-12 w-12 object-contain" />
       ) : (
-        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-lg font-black text-slate-500">
+        <span className="flex h-12 w-12 items-center justify-center rounded-full bg-fondo text-lg font-black text-tenue">
           {nombre.slice(0, 1)}
         </span>
       )}
-      <p className="w-full truncate text-sm font-black text-slate-900">{nombre}</p>
+      <p className="w-full truncate text-sm font-black text-tinta">{nombre}</p>
     </div>
   );
 }

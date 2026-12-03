@@ -75,7 +75,7 @@ export default function Presentacion() {
           }}
         />
         <div className="relative mx-auto max-w-5xl text-center">
-          <p className="text-6xl">🏀</p>
+          <p className="text-6xl" aria-hidden="true">🏀</p>
           <h1 className="mt-4 text-5xl font-black tracking-tight md:text-7xl">
             Quinteto <span className="text-orange-400">Pro</span>
           </h1>
@@ -86,7 +86,7 @@ export default function Presentacion() {
           <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
             <Link
               href="/registro"
-              className="rounded-2xl bg-orange-500 px-8 py-4 text-lg font-black shadow-lg shadow-orange-500/30 transition hover:bg-orange-600"
+              className="rounded-2xl bg-orange-700 px-8 py-4 text-lg font-black text-white shadow-lg shadow-orange-700/30 transition hover:bg-orange-800"
             >
               Solicita tu liga gratis
             </Link>
@@ -101,15 +101,15 @@ export default function Presentacion() {
       </section>
 
       {/* Funciones */}
-      <section className="bg-white px-4 py-16 text-slate-900">
+      <section className="bg-white px-4 py-16 text-tinta">
         <div className="mx-auto max-w-5xl">
           <h2 className="text-center text-3xl font-black md:text-4xl">Todo lo que tu liga necesita</h2>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {FUNCIONES.map((f) => (
-              <article key={f.titulo} className="rounded-3xl border border-slate-200 p-6 shadow-sm">
-                <p className="text-4xl">{f.icono}</p>
+              <article key={f.titulo} className="rounded-3xl border border-linea p-6 shadow-sm">
+                <p className="text-4xl" aria-hidden="true">{f.icono}</p>
                 <h3 className="mt-3 text-xl font-black">{f.titulo}</h3>
-                <p className="mt-2 text-slate-600">{f.texto}</p>
+                <p className="mt-2 text-tenue">{f.texto}</p>
               </article>
             ))}
           </div>
@@ -117,17 +117,17 @@ export default function Presentacion() {
       </section>
 
       {/* Cómo funciona */}
-      <section className="bg-slate-100 px-4 py-16 text-slate-900">
+      <section className="bg-fondo px-4 py-16 text-tinta">
         <div className="mx-auto max-w-5xl">
           <h2 className="text-center text-3xl font-black md:text-4xl">Así de fácil</h2>
           <ol className="mt-10 grid gap-5 md:grid-cols-3">
             {PASOS.map((paso, i) => (
               <li key={paso.titulo} className="rounded-3xl bg-white p-6 shadow">
-                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-500 text-lg font-black text-white">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-orange-700 text-lg font-black text-white">
                   {i + 1}
                 </span>
                 <h3 className="mt-4 text-xl font-black">{paso.titulo}</h3>
-                <p className="mt-2 text-slate-600">{paso.texto}</p>
+                <p className="mt-2 text-tenue">{paso.texto}</p>
               </li>
             ))}
           </ol>
@@ -147,24 +147,24 @@ export default function Presentacion() {
               Pro: planilla en vivo, finales, MVP y diseños para Instagram.
             </p>
           </div>
-          <Link href="/libavime" className="rounded-2xl bg-white px-6 py-3 font-black text-slate-900">
-            Ver la liga →
+          <Link href="/libavime" className="rounded-2xl bg-white px-6 py-3 font-black text-tinta">
+            Ver una liga de ejemplo →
           </Link>
         </div>
       </section>
 
       {/* Preguntas */}
-      <section className="bg-white px-4 py-16 text-slate-900">
+      <section className="bg-white px-4 py-16 text-tinta">
         <div className="mx-auto max-w-3xl">
           <h2 className="text-center text-3xl font-black md:text-4xl">Preguntas frecuentes</h2>
           <div className="mt-8 space-y-3">
             {PREGUNTAS.map((q) => (
-              <details key={q.p} className="group rounded-2xl border border-slate-200 p-5">
+              <details key={q.p} className="group rounded-2xl border border-linea p-5">
                 <summary className="cursor-pointer list-none text-lg font-black">
                   {q.p}
-                  <span className="float-right text-orange-500 transition group-open:rotate-45">+</span>
+                  <span aria-hidden="true" className="float-right text-orange-700 transition group-open:rotate-45">+</span>
                 </summary>
-                <p className="mt-3 text-slate-600">{q.r}</p>
+                <p className="mt-3 text-tenue">{q.r}</p>
               </details>
             ))}
           </div>
@@ -177,13 +177,13 @@ export default function Presentacion() {
         <p className="mt-3 text-slate-300">Gratis durante el lanzamiento.</p>
         <Link
           href="/registro"
-          className="mt-6 inline-block rounded-2xl bg-orange-500 px-8 py-4 text-lg font-black shadow-lg hover:bg-orange-600"
+          className="mt-6 inline-block rounded-2xl bg-orange-700 px-8 py-4 text-lg font-black text-white shadow-lg hover:bg-orange-800"
         >
           Solicita tu liga
         </Link>
       </section>
 
-      <footer className="border-t border-white/10 px-4 py-8 text-center text-sm text-slate-400">
+      <footer className="border-t border-white/10 px-4 py-8 text-center text-sm text-arena-tenue">
         © {new Date().getFullYear()} Quinteto Pro · <Link href="/ligas" className="underline">Ligas</Link> ·{" "}
         <Link href="/registro" className="underline">Solicitar cuenta</Link> ·{" "}
         <Link href="/login" className="underline">Iniciar sesión</Link> ·{" "}

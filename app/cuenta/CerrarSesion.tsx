@@ -12,7 +12,7 @@ export default function CerrarSesionCuenta() {
     router.refresh();
   }
   return (
-    <button type="button" onClick={() => void cerrar()} className="font-bold text-slate-500 underline">
+    <button type="button" onClick={() => void cerrar()} className="inline-flex min-h-11 items-center font-bold text-tenue underline hover:text-tinta">
       Cerrar sesión
     </button>
   );

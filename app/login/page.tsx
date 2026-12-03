@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { Aviso, Boton, Campo } from "@/app/components/ui";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -85,54 +86,53 @@ export default function LoginPage() {
     );
   }
 
+  const esExito = mensaje.startsWith("Te enviamos");
+
   return (
-    <main className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl shadow-xl p-8 w-full max-w-md">
-        <h1 className="text-3xl font-black text-center text-blue-900 mb-6">
-          🔐 Iniciar sesión · Quinteto Pro
+    <main className="min-h-screen bg-fondo flex items-center justify-center p-4">
+      <div className="bg-superficie border border-linea rounded-2xl p-6 md:p-8 w-full max-w-md">
+        <h1 className="text-2xl md:text-3xl font-extrabold text-tinta mb-1">
+          <span aria-hidden="true">🔐 </span>Iniciar sesión
         </h1>
+        <p className="text-tenue mb-6">Quinteto Pro</p>
 
         <form onSubmit={iniciarSesion} className="space-y-4">
-          <input
+          <Campo
+            etiqueta="Correo electrónico"
             type="email"
-            placeholder="Correo electrónico"
+            autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full border rounded-xl p-3"
             required
           />
 
-          <input
+          <Campo
+            etiqueta="Contraseña"
             type="password"
-            placeholder="Contraseña"
+            autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full border rounded-xl p-3"
             required
           />
 
-          <button
-            type="submit"
-            disabled={cargando}
-            className="w-full bg-blue-900 text-white p-3 rounded-xl font-bold hover:bg-blue-800 disabled:opacity-50"
-          >
-            {cargando ? "Procesando..." : "Iniciar Sesión"}
-          </button>
+          <Boton type="submit" cargando={cargando} textoCargando="Procesando..." className="w-full">
+            Iniciar Sesión
+          </Boton>
         </form>
 
-        <button
-          type="button"
+        <Boton
+          variante="fantasma"
           onClick={recuperarContrasena}
           disabled={cargando}
-          className="w-full mt-4 text-blue-900 font-bold hover:underline disabled:opacity-50"
+          className="w-full mt-4"
         >
           ¿Olvidaste tu contraseña?
-        </button>
+        </Boton>
 
         {mensaje && (
-          <p className="text-center mt-4 text-sm text-gray-700">
-            {mensaje}
-          </p>
+          <div className="mt-4">
+            <Aviso tipo={esExito ? "exito" : "error"}>{mensaje}</Aviso>
+          </div>
         )}
       </div>
     </main>

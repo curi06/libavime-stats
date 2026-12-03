@@ -199,13 +199,13 @@ export default async function PartidoPage({
       <>
         <Navbar />
 
-        <main className="min-h-screen bg-slate-100 px-4 pt-32">
-          <div className="mx-auto max-w-xl rounded-3xl bg-white p-10 text-center shadow-xl">
-            <h1 className="text-3xl font-black text-blue-950">
+        <main className="min-h-screen bg-fondo px-4 pt-12">
+          <div className="mx-auto max-w-xl rounded-xl border border-linea bg-superficie p-10 text-center">
+            <h1 className="text-3xl font-black text-tinta">
               Partido no encontrado
             </h1>
 
-            <p className="mt-3 text-gray-600">
+            <p className="mt-3 text-tenue">
               No pudimos encontrar el partido solicitado.
             </p>
 
@@ -325,7 +325,7 @@ export default async function PartidoPage({
     ...(conFaltas ? [{ texto: "Faltas", local: localTotal.faltas, visita: visitanteTotal.faltas, menosEsMejor: true }] : []),
   ] as { texto: string; local: number; visita: number; detalleLocal?: string; detalleVisita?: string; menosEsMejor?: boolean }[];
 
-  const celda = "px-2 py-2.5 text-center tabular-nums";
+  const celda = "px-2 py-2.5 text-right tabular-nums";
   const tarjeta = (
     nombre: string | null,
     equipo: typeof localEquipo,
@@ -334,39 +334,39 @@ export default async function PartidoPage({
     resumen: ReturnType<typeof total>,
     lista: Fila[]
   ) => (
-    <section className="overflow-hidden rounded-3xl bg-white shadow-xl">
-      <div className="flex items-center gap-3 bg-blue-950 p-4 text-white md:p-5">
+    <section className="overflow-hidden rounded-xl border border-linea bg-superficie">
+      <div className="flex items-center gap-3 bg-arena p-4 text-white md:p-5">
         {equipo?.logo ? (
           <Image src={equipo.logo} unoptimized alt={nombre ?? "Equipo"} width={64} height={64} className="h-14 w-14 shrink-0 object-contain md:h-16 md:w-16" />
         ) : null}
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xl font-black md:text-2xl">{nombre}</h2>
-          <p className="text-xs font-bold text-blue-200">
-            {gano ? "🏆 GANADOR · " : ""}BOX SCORE
+          <p className="text-xs font-bold text-arena-tenue">
+            {gano ? <><span aria-hidden="true">🏆</span> GANADOR · </> : ""}BOX SCORE
           </p>
         </div>
-        <p className={`shrink-0 text-4xl font-black tabular-nums md:text-5xl ${gano ? "text-amber-300" : ""}`}>{marcador}</p>
+        <p className={`shrink-0 font-marcador text-5xl font-black tabular-nums md:text-6xl ${gano ? "text-liga-2" : ""}`}>{marcador}</p>
       </div>
 
       <div className="overflow-x-auto">
         {/* Ancho mínimo según las columnas: en el celular se desplaza de lado con el nombre fijo. */}
         <table className="w-full text-sm" style={{ minWidth: 170 + (3 + (conTiros ? 2 : 0) + (conFaltas ? 1 : 0)) * 46 }}>
           <thead>
-            <tr className="bg-slate-100 text-[11px] font-black uppercase text-gray-500">
-              <th className="sticky left-0 z-10 bg-slate-100 px-3 py-2.5 text-left">Jugador</th>
-              <th className={celda}>PTS</th>
-              {conTiros && <th className={celda}>TC</th>}
-              {conTiros && <th className={celda}>TC%</th>}
-              <th className={celda}>REB</th>
-              <th className={celda}>AST</th>
-              {conFaltas && <th className={celda}>F</th>}
+            <tr className="text-xs font-semibold text-tenue border-b border-linea-fuerte">
+              <th scope="col" className="sticky left-0 z-10 bg-superficie px-3 py-2.5 text-left">Jugador</th>
+              <th scope="col" className={celda}>PTS</th>
+              {conTiros && <th scope="col" className={celda}>TC</th>}
+              {conTiros && <th scope="col" className={celda}>TC%</th>}
+              <th scope="col" className={celda}>REB</th>
+              <th scope="col" className={celda}>AST</th>
+              {conFaltas && <th scope="col" className={celda}>F</th>}
             </tr>
           </thead>
           <tbody>
             {lista.map((jugador) => (
-              <tr key={jugador.id} className={`border-b border-slate-100 last:border-0 ${jugador.jugo ? "hover:bg-slate-50" : "text-slate-400"}`}>
-                <td className="sticky left-0 z-10 bg-white px-3 py-2">
-                  <Link href={ruta(`/jugadores/${jugador.slug}`)} className="flex items-center gap-2.5 font-black text-slate-800 hover:text-blue-700">
+              <tr key={jugador.id} className={`border-b border-linea last:border-0 ${jugador.jugo ? "hover:bg-fondo" : "text-tenue"}`}>
+                <td className="sticky left-0 z-10 bg-superficie px-3 py-2">
+                  <Link href={ruta(`/jugadores/${jugador.slug}`)} className="flex items-center gap-2.5 font-black text-tinta hover:text-liga">
                     <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-blue-600 bg-white">
                       <Image
                         src={obtenerFoto(jugador.foto)}
@@ -379,17 +379,17 @@ export default async function PartidoPage({
                       />
                     </div>
                     <span className="min-w-0">
-                      <span className={`block max-w-[150px] truncate md:max-w-none ${jugador.jugo ? "" : "text-slate-400"}`}>
-                        {jugador.numero != null && <span className="mr-1 text-slate-400">#{jugador.numero}</span>}
+                      <span className={`block max-w-[150px] truncate md:max-w-none ${jugador.jugo ? "" : "text-tenue"}`}>
+                        {jugador.numero != null && <span className="mr-1 text-tenue">#{jugador.numero}</span>}
                         {jugador.nombre}
                       </span>
                       {!jugador.jugo && (
-                        <span className="text-[11px] font-bold text-slate-400">
+                        <span className="text-xs font-bold text-tenue">
                           {jugador.estado === "lesionado" ? "Lesionado" : "No jugó"}
                         </span>
                       )}
                       {jugador.jugo && jugador.faltas >= 5 && (
-                        <span className="text-[11px] font-bold text-red-600">Eliminado por faltas</span>
+                        <span className="text-xs font-bold text-error">Eliminado por faltas</span>
                       )}
                     </span>
                   </Link>
@@ -443,14 +443,14 @@ export default async function PartidoPage({
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-slate-100 px-4 pb-16 pt-28 md:px-8">
+      <main className="min-h-screen bg-fondo px-4 pb-16 pt-6 md:px-8">
         <div className="mx-auto max-w-7xl">
           {/* Marcador */}
-          <div className="mb-6 overflow-hidden rounded-3xl bg-gradient-to-br from-blue-950 via-blue-900 to-slate-950 p-6 text-white shadow-2xl md:p-10">
-            <p className="text-center text-xs font-black uppercase tracking-[0.25em] text-blue-200">
+          <div className="mb-6 overflow-hidden rounded-xl border-b-4 border-liga-2 bg-arena px-4 py-6 text-white md:p-10">
+            <p className="text-center text-xs font-black uppercase tracking-[0.25em] text-arena-tenue">
               {nombreLiga} · Box score oficial
             </p>
-            <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 md:gap-8">
+            <div className="mt-5 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 md:gap-8">
               {[
                 { nombre: partido.equipo_local, equipo: localEquipo, gano: ganador === "local" },
                 null,
@@ -465,25 +465,25 @@ export default async function PartidoPage({
                         alt={lado.nombre ?? "Equipo"}
                         width={110}
                         height={110}
-                        className="mx-auto h-16 w-16 object-contain md:h-28 md:w-28"
+                        className="mx-auto h-12 w-12 object-contain sm:h-16 sm:w-16 md:h-28 md:w-28"
                       />
                     ) : null}
-                    <h1 lang="es" className="mt-2 hyphens-auto text-sm font-black leading-tight sm:text-lg md:text-3xl">{lado.nombre}</h1>
-                    {lado.gano && <p className="mt-1 text-xs font-black text-amber-300">🏆 GANADOR</p>}
+                    <h1 className="mt-2 text-sm font-black leading-tight sm:text-xl md:text-3xl">{lado.nombre}</h1>
+                    {lado.gano && <p className="mt-1 text-xs font-black text-liga-2"><span aria-hidden="true">🏆</span> GANADOR</p>}
                   </div>
                 ) : (
                   <div key={i} className="text-center">
-                    <p className="text-sm font-black text-blue-200">{finalizado ? "FINAL" : "EN JUEGO"}</p>
-                    <p className="mt-1 whitespace-nowrap text-4xl font-black tabular-nums sm:text-5xl md:text-7xl">
-                      <span className={ganador === "visitante" ? "text-blue-300" : ""}>{marcadorLocal}</span>
-                      <span className="text-2xl text-blue-300 md:text-4xl"> - </span>
-                      <span className={ganador === "local" ? "text-blue-300" : ""}>{marcadorVisitante}</span>
+                    <p className="text-sm font-black text-arena-tenue">{finalizado ? "FINAL" : "EN JUEGO"}</p>
+                    <p className="mt-1 whitespace-nowrap font-marcador text-4xl font-black tabular-nums sm:text-6xl md:text-8xl">
+                      <span className={ganador === "local" ? "text-liga-2" : ""}>{marcadorLocal}</span>
+                      <span className="text-3xl text-arena-tenue md:text-5xl"> - </span>
+                      <span className={ganador === "visitante" ? "text-liga-2" : ""}>{marcadorVisitante}</span>
                     </p>
                   </div>
                 )
               )}
             </div>
-            <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm font-bold text-blue-100">
+            <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm font-bold text-arena-tenue">
               {partido.fecha ? <span className="rounded-full bg-white/10 px-4 py-2">📅 {partido.fecha}</span> : null}
               {partido.hora ? <span className="rounded-full bg-white/10 px-4 py-2">🕐 {partido.hora}</span> : null}
               {partido.cancha ? <span className="rounded-full bg-white/10 px-4 py-2">📍 {partido.cancha}</span> : null}
@@ -513,8 +513,8 @@ export default async function PartidoPage({
 
           <div className="mb-6 grid gap-4 lg:grid-cols-[3fr_2fr]">
             {/* Comparación de equipos */}
-            <section className="rounded-3xl bg-white p-5 shadow-lg">
-              <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs font-black uppercase text-gray-500">
+            <section className="rounded-xl border border-linea bg-superficie p-5">
+              <div className="mb-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-xs font-black uppercase text-tenue">
                 <span className="truncate">{partido.equipo_local}</span>
                 <span>Comparación</span>
                 <span className="truncate text-right">{partido.equipo_visitante}</span>
@@ -527,11 +527,11 @@ export default async function PartidoPage({
                   return (
                     <div key={fila.texto}>
                       <div className="flex items-baseline justify-between text-sm">
-                        <span className={`font-black tabular-nums ${mejorLocal ? "text-blue-900" : "text-slate-400"}`}>
+                        <span className={`font-black tabular-nums ${mejorLocal ? "text-blue-900" : "text-tenue"}`}>
                           {fila.detalleLocal ?? fila.local}
                         </span>
-                        <span className="text-xs font-bold text-slate-500">{fila.texto}</span>
-                        <span className={`font-black tabular-nums ${mejorVisita ? "text-red-700" : "text-slate-400"}`}>
+                        <span className="text-xs font-bold text-tenue">{fila.texto}</span>
+                        <span className={`font-black tabular-nums ${mejorVisita ? "text-red-700" : "text-tenue"}`}>
                           {fila.detalleVisita ?? fila.visita}
                         </span>
                       </div>
@@ -544,7 +544,7 @@ export default async function PartidoPage({
                 })}
               </div>
               {(!conTiros || !conFaltas) && (
-                <p className="mt-4 text-xs text-slate-400">
+                <p className="mt-4 text-xs text-tenue">
                   {!conTiros && !conFaltas
                     ? "Este partido se anotó sin tiros de campo ni faltas."
                     : !conTiros
@@ -555,10 +555,10 @@ export default async function PartidoPage({
             </section>
 
             {/* Figuras del partido */}
-            <section className="rounded-3xl bg-white p-5 shadow-lg">
-              <h2 className="text-xs font-black uppercase text-gray-500">Figuras del partido</h2>
+            <section className="rounded-xl border border-linea bg-superficie p-5">
+              <h2 className="text-xs font-black uppercase text-tenue">Figuras del partido</h2>
               {figuras.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-400">Todavía no hay estadísticas.</p>
+                <p className="mt-3 text-sm text-tenue">Todavía no hay estadísticas.</p>
               ) : (
                 <ul className="mt-3 space-y-3">
                   {figuras.map((f) => (
@@ -576,12 +576,12 @@ export default async function PartidoPage({
                           />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className="text-[11px] font-bold uppercase text-slate-500">{f.titulo}</p>
+                          <p className="text-xs font-bold uppercase text-tenue">{f.titulo}</p>
                           <p className="truncate font-black text-slate-900">{f.jugador!.nombre}</p>
-                          <p className="truncate text-xs text-slate-500">{f.jugador!.equipo}</p>
+                          <p className="truncate text-xs text-tenue">{f.jugador!.equipo}</p>
                         </div>
                         <p className="shrink-0 text-2xl font-black tabular-nums text-red-700">
-                          {f.jugador![f.campo]} <span className="text-xs text-slate-500">{f.unidad}</span>
+                          {f.jugador![f.campo]} <span className="text-xs text-tenue">{f.unidad}</span>
                         </p>
                       </Link>
                     </li>

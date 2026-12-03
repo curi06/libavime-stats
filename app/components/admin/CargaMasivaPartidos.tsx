@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { Aviso, Boton, Campo } from "@/app/components/ui";
 import { leerCalendario, leerHora, MAX_PARTIDOS } from "@/lib/carga-partidos";
 
 const EJEMPLO = `05/12/2026, 6:00 PM, Halcones vs Tiburones, Polideportivo Central
@@ -91,70 +92,59 @@ export default function CargaMasivaPartidos({
     onGuardado();
   }
 
-  const campo = "mt-1 w-full rounded-xl border border-slate-300 bg-white p-3";
   const fechaLegible = (f: string) => f.split("-").reverse().join("/");
 
   return (
-    <section className="mt-6 rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/50 p-4">
+    <section className="mt-6 rounded-xl border-2 border-dashed border-linea-fuerte bg-liga-suave p-4">
       <button
         type="button"
         onClick={() => setAbierta((v) => !v)}
         aria-expanded={abierta}
-        className="flex w-full items-center justify-between text-left text-lg font-black text-blue-950"
+        className="flex w-full items-center justify-between text-left text-lg font-bold text-tinta"
       >
         📋 Cargar el calendario completo
-        <span className="text-2xl">{abierta ? "−" : "+"}</span>
+        <span className="text-2xl" aria-hidden="true">{abierta ? "−" : "+"}</span>
       </button>
 
       {abierta && (
         <div className="mt-4 space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-tenue">
             Pega el calendario desde WhatsApp o Excel: <strong>un partido por línea</strong> con
             fecha, hora, <em>Local vs Visitante</em> y cancha, separados por coma.
           </p>
 
           <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-3">
-            <label className="text-sm font-bold text-slate-700">
-              Hora si no se indica
-              <input
-                className={campo}
-                value={horaDefecto}
-                onChange={(e) => setHoraDefecto(e.target.value)}
-                placeholder="6:00 PM"
-                aria-invalid={horaNormalizada === null}
-              />
-              {horaNormalizada === null && <span className="text-xs text-red-700">Hora no válida</span>}
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              Cancha si no se indica
-              <input className={campo} value={canchaDefecto} onChange={(e) => setCanchaDefecto(e.target.value)} placeholder="Polideportivo Central" />
-            </label>
-            <label className="text-sm font-bold text-slate-700">
-              Fase
-              <select className={campo} value={fase} onChange={(e) => setFase(e.target.value as typeof fase)}>
-                <option value="serie_regular">Serie regular</option>
-                <option value="finales">Finales</option>
-              </select>
-            </label>
+            <Campo
+              etiqueta="Hora si no se indica"
+              value={horaDefecto}
+              onChange={(e) => setHoraDefecto(e.target.value)}
+              placeholder="6:00 PM"
+              error={horaNormalizada === null ? "Hora no válida" : undefined}
+            />
+            <Campo etiqueta="Cancha si no se indica" value={canchaDefecto} onChange={(e) => setCanchaDefecto(e.target.value)} placeholder="Polideportivo Central" />
+            <Campo etiqueta="Fase" como="select" value={fase} onChange={(e) => setFase(e.target.value as typeof fase)}>
+              <option value="serie_regular">Serie regular</option>
+              <option value="finales">Finales</option>
+            </Campo>
           </div>
 
-          <textarea
+          <Campo
+            etiqueta="Calendario de partidos"
+            como="textarea"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             rows={8}
             placeholder={EJEMPLO}
-            aria-label="Calendario de partidos"
-            className="w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-sm"
           />
 
           {filas.length > 0 && (
-            <div className="rounded-xl bg-white p-3 shadow-sm">
-              <p className="mb-2 text-sm font-bold text-slate-700">
+            <div className="rounded-xl border border-linea bg-superficie p-3">
+              <p className="mb-2 text-sm font-bold text-tinta">
                 Vista previa: {validas.length} listos
-                {conProblema > 0 && <span className="text-amber-700"> · {conProblema} con problemas</span>}
+                {conProblema > 0 && <span className="text-amber-800"> · {conProblema} con problemas</span>}
                 {filas.length >= MAX_PARTIDOS && <span> · máximo {MAX_PARTIDOS} por carga</span>}
               </p>
-              <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto text-sm">
+              <ul className="max-h-80 divide-y divide-linea overflow-y-auto text-sm">
                 {filas.map((f) => (
                   <li key={f.linea} className="py-2">
                     {f.problema ? (
@@ -164,7 +154,7 @@ export default function CargaMasivaPartidos({
                         <span className="text-xs">{f.problema}</span>
                       </p>
                     ) : (
-                      <p className="text-slate-800">
+                      <p className="text-tinta">
                         ✅ <strong>{fechaLegible(f.fecha)}</strong> · {f.hora} · <strong>{f.local}</strong> vs{" "}
                         <strong>{f.visitante}</strong>
                         {f.cancha && ` · ${f.cancha}`}
@@ -176,17 +166,18 @@ export default function CargaMasivaPartidos({
             </div>
           )}
 
-          {error && <p role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{error}</p>}
-          {mensaje && <p role="status" className="rounded-xl bg-green-50 p-3 font-bold text-green-800">{mensaje}</p>}
+          {error && <Aviso tipo="error">{error}</Aviso>}
+          {mensaje && <Aviso tipo="exito">{mensaje}</Aviso>}
 
-          <button
-            type="button"
-            disabled={!validas.length || guardando}
+          <Boton
+            tamano="lg"
+            disabled={!validas.length}
+            cargando={guardando}
             onClick={() => void guardar()}
-            className="w-full rounded-xl bg-blue-900 px-6 py-4 font-black text-white disabled:opacity-40"
+            className="w-full"
           >
-            {guardando ? "Guardando…" : `Guardar ${validas.length} partidos`}
-          </button>
+            {`Guardar ${validas.length} partidos`}
+          </Boton>
         </div>
       )}
     </section>

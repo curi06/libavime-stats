@@ -41,8 +41,8 @@ export default function CompartirResultado({
       <button
         type="button"
         onClick={() => void compartir()}
-        className={`rounded-xl px-4 py-2.5 text-sm font-black shadow ${
-          oscuro ? "bg-white text-slate-900" : "bg-slate-900 text-white"
+        className={`inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-black ${
+          oscuro ? "bg-white text-slate-900" : "bg-liga text-liga-texto"
         }`}
       >
         {copiado ? "✅ Copiado" : "📤 Compartir resultado"}
@@ -51,7 +51,7 @@ export default function CompartirResultado({
         href={whatsapp}
         target="_blank"
         rel="noopener noreferrer"
-        className="rounded-xl bg-green-600 px-4 py-2.5 text-sm font-black text-white shadow"
+        className="inline-flex min-h-11 items-center rounded-xl bg-green-700 px-4 py-2.5 text-sm font-black text-white hover:bg-green-800"
       >
         WhatsApp
       </a>

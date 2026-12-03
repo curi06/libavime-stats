@@ -7,6 +7,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { TituloPagina } from "@/app/components/ui";
 
 export default function Estadisticas() {
   const { liga, equipos, ruta, nombre: nombreLiga, temporada, logo: logoDeLiga, temporadaId } = useLiga();
@@ -2054,10 +2055,10 @@ export default function Estadisticas() {
       <>
         <Navbar />
 
-        <main className="min-h-screen bg-slate-100 pt-24 flex items-center justify-center">
-          <h1 className="text-2xl font-bold text-blue-900">
-            Cargando estadísticas...
-          </h1>
+        <main className="min-h-screen bg-fondo flex items-center justify-center">
+          <p role="status" className="text-xl font-bold text-tinta">
+            Cargando estadísticas…
+          </p>
         </main>
       </>
     );
@@ -2067,39 +2068,39 @@ export default function Estadisticas() {
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-slate-100 pt-24 p-4 md:p-10">
-        <div className="max-w-6xl mx-auto">
+      <main className="min-h-screen bg-fondo">
+        <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
 
           {/* TÍTULO */}
 
-          <h1 className="text-3xl md:text-4xl font-black text-center text-blue-900 mb-4">
-            📊 Estadísticas {nombreLiga}
-          </h1>
+          <TituloPagina>
+            <span aria-hidden="true">📊 </span>Estadísticas {nombreLiga}
+          </TituloPagina>
 
-          <div className="flex flex-wrap justify-center gap-3 mb-8">
-            <button type="button" onClick={() => setFaseSeleccionada("serie_regular")} className={`rounded-xl px-6 py-3 font-bold shadow transition ${faseSeleccionada === "serie_regular" ? "bg-blue-900 text-white" : "bg-white text-blue-900 border border-blue-200"}`}>
+          <div className="flex flex-wrap gap-3 mb-8">
+            <button type="button" onClick={() => setFaseSeleccionada("serie_regular")} className={`rounded-xl px-6 py-3 font-bold transition ${faseSeleccionada === "serie_regular" ? "bg-liga text-liga-texto" : "bg-superficie text-liga border border-linea"}`}>
               Serie Regular
             </button>
-            <button type="button" onClick={() => setFaseSeleccionada("finales")} className={`rounded-xl px-6 py-3 font-bold shadow transition ${faseSeleccionada === "finales" ? "bg-blue-900 text-white" : "bg-white text-blue-900 border border-blue-200"}`}>
+            <button type="button" onClick={() => setFaseSeleccionada("finales")} className={`rounded-xl px-6 py-3 font-bold transition ${faseSeleccionada === "finales" ? "bg-liga text-liga-texto" : "bg-superficie text-liga border border-linea"}`}>
               Finales
             </button>
           </div>
 
 
-          <div className="mb-8 flex flex-wrap justify-center gap-3">
+          <div className="mb-8 flex flex-wrap gap-3">
             <button
               type="button"
               onClick={() => setVistaSeleccionada("estadisticas")}
-              className={`rounded-xl px-6 py-3 font-bold shadow transition ${vistaSeleccionada === "estadisticas" ? "bg-blue-900 text-white" : "bg-white text-blue-900 border border-blue-200"}`}
+              className={`rounded-xl px-6 py-3 font-bold transition ${vistaSeleccionada === "estadisticas" ? "bg-liga text-liga-texto" : "bg-superficie text-liga border border-linea"}`}
             >
-              📊 Estadísticas y lideratos
+              <span aria-hidden="true">📊 </span>Estadísticas y lideratos
             </button>
             <button
               type="button"
               onClick={() => setVistaSeleccionada("destacados")}
-              className={`rounded-xl px-6 py-3 font-bold shadow transition ${vistaSeleccionada === "destacados" ? "bg-blue-900 text-white" : "bg-white text-blue-900 border border-blue-200"}`}
+              className={`rounded-xl px-6 py-3 font-bold transition ${vistaSeleccionada === "destacados" ? "bg-liga text-liga-texto" : "bg-superficie text-liga border border-linea"}`}
             >
-              ⭐ Jugadores destacados
+              <span aria-hidden="true">⭐ </span>Jugadores destacados
             </button>
           </div>
 
@@ -2108,23 +2109,23 @@ export default function Estadisticas() {
               <div className="max-w-7xl mx-auto px-1 sm:px-2">
                 <div className="text-center mb-8 md:mb-10">
                   <div className="inline-flex items-center gap-3">
-                    <span className="text-4xl md:text-5xl">🏀</span>
-                    <h2 className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-blue-950">
-                      JUGADORES <span className="text-yellow-500">DESTACADOS</span>
+                    <span className="text-4xl md:text-5xl" aria-hidden="true">🏀</span>
+                    <h2 className="text-xl md:text-2xl font-extrabold tracking-tight text-tinta">
+                      Jugadores destacados
                     </h2>
                   </div>
-                  <p className="mt-3 text-sm sm:text-base md:text-lg font-bold text-slate-500">
+                  <p className="mt-3 text-sm sm:text-base font-semibold text-tenue">
                     {faseSeleccionada === "finales" ? "Finales" : "Serie Regular"} · Los dos mejores anotadores de cada equipo, organizados por jornada
                   </p>
-                  <div className="mx-auto mt-4 h-1 w-24 rounded-full bg-yellow-400" />
-                <div className="mx-auto mt-6 max-w-xl rounded-2xl border border-blue-100 bg-white p-4 text-left shadow-sm">
-                  <label className="mb-2 block text-sm font-black uppercase tracking-wide text-blue-950">
+                  <div className="mx-auto mt-4 h-1 w-24 rounded-full bg-liga" />
+                <div className="mx-auto mt-6 max-w-xl rounded-xl border border-linea bg-superficie p-4 text-left">
+                  <label className="mb-2 block text-sm font-black tracking-wide text-tinta">
                     Seleccionar jornada
                   </label>
                   <select
                     value={jornadaActual?.fecha ?? ""}
                     onChange={(evento) => setJornadaSeleccionada(evento.target.value)}
-                    className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 font-bold text-slate-800 outline-none focus:border-blue-700"
+                    className="w-full rounded-xl border border-linea-fuerte bg-superficie px-4 py-3 font-bold text-tinta outline-none focus:border-liga"
                   >
                     {jornadasDestacados.map((jornada) => (
                       <option key={jornada.fecha} value={jornada.fecha}>
@@ -2132,7 +2133,7 @@ export default function Estadisticas() {
                       </option>
                     ))}
                   </select>
-                  <p className="mt-2 text-xs text-slate-500">
+                  <p className="mt-2 text-xs text-tenue">
                     {jornadaActual?.cruces?.join(" · ")}
                   </p>
                 </div>
@@ -2142,10 +2143,10 @@ export default function Estadisticas() {
                 {jornadaActual && jornadaActual.equipos.length > 0 ? (
                   <div className="space-y-10">
                     <div className="text-center">
-                      <p className="text-xl font-black uppercase tracking-wide text-blue-950">
+                      <p className="text-xl font-black uppercase tracking-wide text-tinta">
                         JORNADA {jornadaActual.numero}
                       </p>
-                      <p className="text-sm font-semibold text-slate-500">
+                      <p className="text-sm font-semibold text-tenue">
                         {jornadaActual.fecha.split("-").reverse().join("/")}
                       </p>
                     </div>
@@ -2206,10 +2207,10 @@ export default function Estadisticas() {
                               />
                             </div>
                             <div>
-                              <h3 className="text-2xl font-black uppercase tracking-wide text-blue-950">
+                              <h3 className="text-xl md:text-2xl font-extrabold uppercase tracking-wide text-tinta">
                                 {equipo.nombre}
                               </h3>
-                              <p className="text-xs font-bold uppercase tracking-widest text-slate-500">
+                              <p className="text-xs font-bold uppercase tracking-widest text-tenue">
                                 Dos jugadores destacados · Tarjetas individuales
                               </p>
                             </div>
@@ -2359,9 +2360,9 @@ export default function Estadisticas() {
                     })}
                   </div>
                 ) : (
-                  <div className="rounded-2xl bg-white p-10 text-center shadow">
-                    <p className="text-lg font-black text-blue-950">Todavía no hay jornadas con jugadores destacados para esta fase.</p>
-                    <p className="mt-2 text-sm text-slate-500">Las jornadas aparecerán cuando existan partidos finalizados con estadísticas registradas.</p>
+                  <div className="rounded-xl border border-linea bg-superficie p-10 text-center">
+                    <p className="text-lg font-black text-tinta">Todavía no hay jornadas con jugadores destacados para esta fase.</p>
+                    <p className="mt-2 text-sm text-tenue">Las jornadas aparecerán cuando existan partidos finalizados con estadísticas registradas.</p>
                   </div>
                 )}
               </div>
@@ -2371,7 +2372,7 @@ export default function Estadisticas() {
           {/* MENSAJE DE ERROR */}
 
           {errorCarga && (
-            <div className="mb-6 bg-red-50 border border-red-200 text-red-700 p-4 rounded-xl text-center font-medium">
+            <div className="mb-6 bg-superficie border border-error text-error p-4 rounded-xl text-center font-medium" role="alert">
               {errorCarga}
             </div>
           )}
@@ -2381,8 +2382,8 @@ export default function Estadisticas() {
           <section className="mb-10">
 
             <div className="text-center mb-6">
-              <h2 className="text-2xl md:text-4xl font-black text-blue-900">
-                🏀 Estadísticas de Jugadores — {faseSeleccionada === "finales" ? "Finales" : "Serie Regular"}
+              <h2 className="text-xl md:text-2xl font-extrabold text-tinta">
+                <span aria-hidden="true">🏀 </span>Estadísticas de Jugadores — {faseSeleccionada === "finales" ? "Finales" : "Serie Regular"}
               </h2>
               <button
   type="button"
@@ -2395,35 +2396,34 @@ export default function Estadisticas() {
     justify-center
     gap-2
     rounded-xl
-    bg-blue-900
+    bg-liga
     px-6
     py-3
     font-bold
-    text-white
-    shadow-lg
+    text-liga-texto
     transition
-    hover:bg-blue-800
+    hover:opacity-90
     disabled:cursor-not-allowed
     disabled:opacity-50
   "
 >
-  📄 Exportar estadísticas en PDF
+  <span aria-hidden="true">📄</span> Exportar estadísticas en PDF
 </button>
 
-              <p className="text-slate-600 mt-2">
+              <p className="text-tenue mt-2">
                 Ranking completo de{" "}
                 {jugadoresOrdenados.length} jugadores
                 {" "}de {nombreLiga}
               </p>
 
-              <p className="text-sm text-slate-500 mt-1">
+              <p className="text-sm text-tenue mt-1">
                 Desplázate para ver todos los jugadores
               </p>
             </div>
 
             {jugadoresOrdenados.length > 0 ? (
 
-              <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+              <div className="bg-superficie border border-linea rounded-xl overflow-hidden">
 
                 <div
                   className="
@@ -2437,51 +2437,51 @@ export default function Estadisticas() {
 
                     <thead className="sticky top-0 z-20">
 
-                      <tr className="bg-gradient-to-r from-blue-900 to-blue-700 text-white shadow">
+                      <tr className="bg-superficie text-tenue text-xs font-semibold border-b border-linea-fuerte shadow-[0_1px_0_var(--color-linea-fuerte)]">
 
-                        <th className="p-4 text-center whitespace-nowrap">
+                        <th scope="col" className="p-4 text-center whitespace-nowrap">
                           Pos
                         </th>
 
-                        <th className="p-4 whitespace-nowrap">
+                        <th scope="col" className="p-4 whitespace-nowrap">
                           Jugador
                         </th>
 
-                        <th className="p-4 whitespace-nowrap">
+                        <th scope="col" className="p-4 whitespace-nowrap">
                           Equipo
                         </th>
 
-                        <th className="p-4 text-center whitespace-nowrap">
+                        <th scope="col" className="p-4 text-right whitespace-nowrap">
                           JJ
                         </th>
 
-                        <th className="p-4 text-center whitespace-nowrap">
+                        <th scope="col" className="p-4 text-right whitespace-nowrap">
                           PTS
                         </th>
 
-                        <th className="p-4 text-center whitespace-nowrap">
+                        <th scope="col" className="p-4 text-right whitespace-nowrap">
                           PPG
                         </th>
 
-                        <th className="p-4 text-center whitespace-nowrap">
+                        <th scope="col" className="p-4 text-right whitespace-nowrap">
                           REB
                         </th>
 
-                        <th className="p-4 text-center whitespace-nowrap">
+                        <th scope="col" className="p-4 text-right whitespace-nowrap">
                           RPG
                         </th>
 
-                        <th className="p-4 text-center whitespace-nowrap">
+                        <th scope="col" className="p-4 text-right whitespace-nowrap">
                           AST
                         </th>
 
-                        <th className="p-4 text-center whitespace-nowrap">
+                        <th scope="col" className="p-4 text-right whitespace-nowrap">
                           APG
                         </th>
 
-                        {hayTiros && <th className="p-4 text-center whitespace-nowrap">TC</th>}
-                        {hayTiros && <th className="p-4 text-center whitespace-nowrap">TC%</th>}
-                        {hayFaltas && <th className="p-4 text-center whitespace-nowrap">FPG</th>}
+                        {hayTiros && <th scope="col" className="p-4 text-right whitespace-nowrap">TC</th>}
+                        {hayTiros && <th scope="col" className="p-4 text-right whitespace-nowrap">TC%</th>}
+                        {hayFaltas && <th scope="col" className="p-4 text-right whitespace-nowrap">FPG</th>}
                       </tr>
 
                     </thead>
@@ -2511,16 +2511,16 @@ export default function Estadisticas() {
                                 `${jugador.nombre}-${index}`
                               }
                               className="
-                                border-b
+                                border-b border-linea
                                 last:border-b-0
-                                hover:bg-blue-50
+                                hover:bg-liga-suave
                                 transition
                               "
                             >
 
                               {/* POSICIÓN */}
 
-                              <td className="p-4 text-center font-black text-blue-900 text-lg">
+                              <td className="p-4 text-center font-black text-tinta text-lg">
 
                                 {index === 0
                                   ? "🥇"
@@ -2545,8 +2545,8 @@ export default function Estadisticas() {
                                       items-center
                                       gap-3
                                       font-bold
-                                      text-slate-900
-                                      hover:text-blue-700
+                                      text-tinta
+                                      hover:text-liga
                                       transition
                                     "
                                   >
@@ -2563,9 +2563,8 @@ export default function Estadisticas() {
     overflow-hidden
     rounded-full
     border-4
-    border-blue-600
-    bg-white
-    shadow-lg
+    border-liga
+    bg-superficie
   "
 >
   <Image
@@ -2600,7 +2599,7 @@ export default function Estadisticas() {
                                       items-center
                                       gap-3
                                       font-bold
-                                      text-slate-900
+                                      text-tinta
                                     "
                                   >
 
@@ -2616,9 +2615,8 @@ export default function Estadisticas() {
     overflow-hidden
     rounded-full
     border-4
-    border-blue-600
-    bg-white
-    shadow-lg
+    border-liga
+    bg-superficie
   "
 >
   <Image
@@ -2650,7 +2648,7 @@ export default function Estadisticas() {
 
                               {/* EQUIPO */}
 
-                              <td className="p-4 text-slate-600 font-medium whitespace-nowrap">
+                              <td className="p-4 text-tenue font-medium whitespace-nowrap">
 
                                 {jugador.equipo || "—"}
 
@@ -2658,7 +2656,7 @@ export default function Estadisticas() {
 
                               {/* JJ */}
 
-                              <td className="p-4 text-center font-bold">
+                              <td className="p-4 text-right font-bold">
 
                                 {jugador.partidosJugados}
 
@@ -2666,7 +2664,7 @@ export default function Estadisticas() {
 
                               {/* PUNTOS TOTALES */}
 
-                              <td className="p-4 text-center font-bold">
+                              <td className="p-4 text-right font-bold">
 
                                 {jugador.puntosTotales}
 
@@ -2674,7 +2672,7 @@ export default function Estadisticas() {
 
                               {/* PPG */}
 
-                              <td className="p-4 text-center font-black text-blue-900">
+                              <td className="p-4 text-right font-black text-tinta">
 
                                 {Number(
                                   jugador.ppg ?? 0
@@ -2684,7 +2682,7 @@ export default function Estadisticas() {
 
                               {/* REBOTES */}
 
-                              <td className="p-4 text-center font-bold">
+                              <td className="p-4 text-right font-bold">
 
                                 {jugador.rebotesTotales}
 
@@ -2692,7 +2690,7 @@ export default function Estadisticas() {
 
                               {/* RPG */}
 
-                              <td className="p-4 text-center font-black text-green-700">
+                              <td className="p-4 text-right font-black text-tinta">
 
                                 {Number(
                                   jugador.rpg ?? 0
@@ -2702,7 +2700,7 @@ export default function Estadisticas() {
 
                               {/* ASISTENCIAS */}
 
-                              <td className="p-4 text-center font-bold">
+                              <td className="p-4 text-right font-bold">
 
                                 {jugador.asistenciasTotales}
 
@@ -2710,7 +2708,7 @@ export default function Estadisticas() {
 
                               {/* APG */}
 
-                              <td className="p-4 text-center font-black text-red-700">
+                              <td className="p-4 text-right font-black text-tinta">
 
                                 {Number(
                                   jugador.apg ?? 0
@@ -2719,17 +2717,17 @@ export default function Estadisticas() {
                               </td>
 
                               {hayTiros && (
-                                <td className="p-4 text-center font-bold tabular-nums">
+                                <td className="p-4 text-right font-bold tabular-nums">
                                   {Number(jugador.intentos) > 0 ? `${jugador.encestados}/${jugador.intentos}` : "—"}
                                 </td>
                               )}
                               {hayTiros && (
-                                <td className="p-4 text-center font-black text-violet-800">
+                                <td className="p-4 text-right font-black text-tinta">
                                   {jugador.tcPct == null ? "—" : `${jugador.tcPct}%`}
                                 </td>
                               )}
                               {hayFaltas && (
-                                <td className="p-4 text-center font-black text-amber-700">
+                                <td className="p-4 text-right font-black text-tinta">
                                   {Number(jugador.fpg ?? 0).toFixed(1)}
                                 </td>
                               )}
@@ -2748,9 +2746,9 @@ export default function Estadisticas() {
 
             ) : (
 
-              <div className="bg-white rounded-2xl shadow p-8 text-center">
+              <div className="bg-superficie border border-linea rounded-xl p-8 text-center">
 
-                <p className="text-xl font-bold text-gray-600">
+                <p className="text-xl font-bold text-tenue">
                   No hay jugadores registrados todavía.
                 </p>
 
@@ -2760,40 +2758,40 @@ export default function Estadisticas() {
 
             {/* LEYENDA */}
 
-            <div className="mt-5 flex flex-wrap justify-center gap-3 text-sm font-medium text-slate-600">
+            <div className="mt-5 flex flex-wrap justify-center gap-3 text-sm font-medium text-tenue">
 
               <span>
-                📅 JJ: Partidos jugados
+                <span aria-hidden="true">📅</span> JJ: Partidos jugados
               </span>
 
               <span>•</span>
 
               <span>
-                🏀 PTS: Puntos totales
+                <span aria-hidden="true">🏀</span> PTS: Puntos totales
               </span>
 
               <span>•</span>
 
               <span>
-                💪 REB: Rebotes totales
+                <span aria-hidden="true">💪</span> REB: Rebotes totales
               </span>
 
               <span>•</span>
 
               <span>
-                🎯 AST: Asistencias totales
+                <span aria-hidden="true">🎯</span> AST: Asistencias totales
               </span>
 
               <span>•</span>
 
               <span>
-                📊 PPG / RPG / APG:
+                <span aria-hidden="true">📊</span> PPG / RPG / APG:
                 {" "}Promedios por partido
               </span>
               {hayTiros && <span>•</span>}
-              {hayTiros && <span>🎯 TC: tiros de campo encestados/intentados · TC%: porcentaje</span>}
+              {hayTiros && <span><span aria-hidden="true">🎯</span> TC: tiros de campo encestados/intentados · TC%: porcentaje</span>}
               {hayFaltas && <span>•</span>}
-              {hayFaltas && <span>🟨 FPG: faltas por partido</span>}
+              {hayFaltas && <span><span aria-hidden="true">🟨</span> FPG: faltas por partido</span>}
 
             </div>
 
@@ -2806,11 +2804,11 @@ export default function Estadisticas() {
           <section className="mb-10">
 
             <div className="text-center mb-6">
-              <h2 className="text-2xl md:text-4xl font-black text-blue-900">
-                🏆 Lideratos de la Liga
+              <h2 className="text-xl md:text-2xl font-extrabold text-tinta">
+                <span aria-hidden="true">🏆 </span>Lideratos de la Liga
               </h2>
 
-              <p className="text-slate-600 mt-2">
+              <p className="text-tenue mt-2">
                 Los 44 jugadores ordenados del 1 al 44 en cada categoría
               </p>
 
@@ -2825,14 +2823,14 @@ export default function Estadisticas() {
                   justify-center
                   gap-2
                   rounded-xl
-                  bg-emerald-700
+                  bg-liga
                   px-6
                   py-3
                   font-bold
-                  text-white
+                  text-liga-texto
                   shadow-lg
                   transition
-                  hover:bg-emerald-600
+                  hover:opacity-90
                   disabled:cursor-not-allowed
                   disabled:opacity-50
                 "
@@ -2844,10 +2842,10 @@ export default function Estadisticas() {
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
 
               {/* PUNTOS */}
-              <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+              <div className="bg-superficie border border-linea rounded-xl overflow-hidden">
                 <div className="bg-gradient-to-r from-red-700 to-red-500 p-5 text-white text-center">
                   <h3 className="text-xl md:text-2xl font-black">
-                    🏀 LÍDERES EN PUNTOS
+                    <span aria-hidden="true">🏀</span> LÍDERES EN PUNTOS
                   </h3>
                   <p className="text-red-100 text-sm mt-1">
                     Ranking 1–44 · PUNTOS TOTALES
@@ -2892,10 +2890,10 @@ export default function Estadisticas() {
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold text-slate-900 truncate">
+                          <p className="font-bold text-tinta truncate">
                             {jugador.nombre}
                           </p>
-                          <p className="text-xs text-slate-500 truncate">
+                          <p className="text-xs text-tenue truncate">
                             {jugador.equipo ?? "Sin equipo"}
                           </p>
                         </div>
@@ -2904,7 +2902,7 @@ export default function Estadisticas() {
                           <p className="text-xl font-black text-red-700">
                             {Number(jugador.puntosTotales ?? 0)}
                           </p>
-                          <p className="text-[10px] font-bold text-slate-500">
+                          <p className="text-xs font-bold text-tenue">
                             PTS
                           </p>
                         </div>
@@ -2915,7 +2913,7 @@ export default function Estadisticas() {
                       <Link
                         key={jugador.id ?? index}
                         href={ruta(`/jugadores/${jugador.slug}`)}
-                        className="flex items-center gap-3 px-4 py-3 border-b hover:bg-red-50 transition"
+                        className="flex items-center gap-3 px-4 py-3 border-b border-linea hover:bg-red-50 transition"
                       >
                         {contenido}
                       </Link>
@@ -2932,10 +2930,10 @@ export default function Estadisticas() {
               </div>
 
               {/* REBOTES */}
-              <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+              <div className="bg-superficie border border-linea rounded-xl overflow-hidden">
                 <div className="bg-gradient-to-r from-purple-800 to-purple-500 p-5 text-white text-center">
                   <h3 className="text-xl md:text-2xl font-black">
-                    💪 LÍDERES EN REBOTES
+                    <span aria-hidden="true">💪</span> LÍDERES EN REBOTES
                   </h3>
                   <p className="text-purple-100 text-sm mt-1">
                     Ranking 1–44 · REBOTES TOTALES
@@ -2980,10 +2978,10 @@ export default function Estadisticas() {
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold text-slate-900 truncate">
+                          <p className="font-bold text-tinta truncate">
                             {jugador.nombre}
                           </p>
-                          <p className="text-xs text-slate-500 truncate">
+                          <p className="text-xs text-tenue truncate">
                             {jugador.equipo ?? "Sin equipo"}
                           </p>
                         </div>
@@ -2992,7 +2990,7 @@ export default function Estadisticas() {
                           <p className="text-xl font-black text-purple-700">
                             {Number(jugador.rebotesTotales ?? 0)}
                           </p>
-                          <p className="text-[10px] font-bold text-slate-500">
+                          <p className="text-xs font-bold text-tenue">
                             REB
                           </p>
                         </div>
@@ -3003,7 +3001,7 @@ export default function Estadisticas() {
                       <Link
                         key={jugador.id ?? index}
                         href={ruta(`/jugadores/${jugador.slug}`)}
-                        className="flex items-center gap-3 px-4 py-3 border-b hover:bg-purple-50 transition"
+                        className="flex items-center gap-3 px-4 py-3 border-b border-linea hover:bg-purple-50 transition"
                       >
                         {contenido}
                       </Link>
@@ -3020,10 +3018,10 @@ export default function Estadisticas() {
               </div>
 
               {/* ASISTENCIAS */}
-              <div className="bg-white rounded-2xl shadow-xl overflow-hidden">
+              <div className="bg-superficie border border-linea rounded-xl overflow-hidden">
                 <div className="bg-gradient-to-r from-yellow-600 to-yellow-400 p-5 text-white text-center">
                   <h3 className="text-xl md:text-2xl font-black">
-                    🎯 LÍDERES EN ASISTENCIAS
+                    <span aria-hidden="true">🎯</span> LÍDERES EN ASISTENCIAS
                   </h3>
                   <p className="text-yellow-100 text-sm mt-1">
                     Ranking 1–44 · ASISTENCIAS TOTALES
@@ -3068,10 +3066,10 @@ export default function Estadisticas() {
                         </div>
 
                         <div className="min-w-0 flex-1">
-                          <p className="font-bold text-slate-900 truncate">
+                          <p className="font-bold text-tinta truncate">
                             {jugador.nombre}
                           </p>
-                          <p className="text-xs text-slate-500 truncate">
+                          <p className="text-xs text-tenue truncate">
                             {jugador.equipo ?? "Sin equipo"}
                           </p>
                         </div>
@@ -3080,7 +3078,7 @@ export default function Estadisticas() {
                           <p className="text-xl font-black text-yellow-700">
                             {Number(jugador.asistenciasTotales ?? 0)}
                           </p>
-                          <p className="text-[10px] font-bold text-slate-500">
+                          <p className="text-xs font-bold text-tenue">
                             AST
                           </p>
                         </div>
@@ -3091,7 +3089,7 @@ export default function Estadisticas() {
                       <Link
                         key={jugador.id ?? index}
                         href={ruta(`/jugadores/${jugador.slug}`)}
-                        className="flex items-center gap-3 px-4 py-3 border-b hover:bg-yellow-50 transition"
+                        className="flex items-center gap-3 px-4 py-3 border-b border-linea hover:bg-yellow-50 transition"
                       >
                         {contenido}
                       </Link>

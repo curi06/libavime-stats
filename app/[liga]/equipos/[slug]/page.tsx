@@ -176,19 +176,19 @@ export default async function EquipoPage({
       <>
         <Navbar />
 
-        <main className="min-h-screen bg-slate-100 pt-28 px-4">
-          <div className="max-w-xl mx-auto bg-white rounded-3xl shadow-xl p-10 text-center">
-            <h1 className="text-3xl font-black text-blue-950">
+        <main className="min-h-screen bg-fondo px-4 py-6 md:py-10">
+          <div className="max-w-xl mx-auto bg-superficie border border-linea rounded-xl p-10 text-center">
+            <h1 className="text-3xl font-extrabold text-tinta">
               Equipo no encontrado
             </h1>
 
-            <p className="text-gray-600 mt-3">
+            <p className="text-tenue mt-3">
               No pudimos encontrar el equipo solicitado.
             </p>
 
             <Link
               href={ruta("/equipos")}
-              className="inline-block mt-7 bg-blue-950 text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-800 transition"
+              className="inline-flex min-h-11 items-center mt-7 bg-liga text-liga-texto px-6 py-3 rounded-lg font-bold hover:brightness-110 transition"
             >
               ← Volver a equipos
             </Link>
@@ -554,16 +554,16 @@ export default async function EquipoPage({
   ).size;
   const porPartido = (total: number) => (partidosTemporada ? (total / partidosTemporada).toFixed(1) : "0");
   const tarjetasTemporada = [
-    { texto: "Puntos a favor", valor: porPartido(temporadaEquipo.puntos), detalle: "por partido", clase: "bg-red-50 border-red-200 text-red-900" },
-    { texto: "Puntos en contra", valor: porPartido(temporadaEquipo.enContra), detalle: "por partido", clase: "bg-slate-50 border-slate-200 text-slate-800" },
-    { texto: "Rebotes", valor: porPartido(temporadaEquipo.rebotes), detalle: "por partido", clase: "bg-purple-50 border-purple-200 text-purple-900" },
-    { texto: "Asistencias", valor: porPartido(temporadaEquipo.asistencias), detalle: "por partido", clase: "bg-yellow-50 border-yellow-200 text-yellow-800" },
+    { texto: "Puntos a favor", valor: porPartido(temporadaEquipo.puntos), detalle: "por partido", clase: "bg-superficie border-linea text-tinta" },
+    { texto: "Puntos en contra", valor: porPartido(temporadaEquipo.enContra), detalle: "por partido", clase: "bg-superficie border-linea text-tinta" },
+    { texto: "Rebotes", valor: porPartido(temporadaEquipo.rebotes), detalle: "por partido", clase: "bg-superficie border-linea text-tinta" },
+    { texto: "Asistencias", valor: porPartido(temporadaEquipo.asistencias), detalle: "por partido", clase: "bg-superficie border-linea text-tinta" },
     ...(temporadaEquipo.intentos > 0
       ? [{
           texto: "Tiros de campo",
           valor: porcentaje(temporadaEquipo.encestados, temporadaEquipo.intentos),
           detalle: `${temporadaEquipo.encestados}/${temporadaEquipo.intentos}`,
-          clase: "bg-violet-50 border-violet-200 text-violet-900",
+          clase: "bg-superficie border-linea text-tinta",
         }]
       : []),
     ...(temporadaEquipo.faltas > 0
@@ -571,7 +571,7 @@ export default async function EquipoPage({
           texto: "Faltas",
           valor: partidosConRegistro ? (temporadaEquipo.faltas / partidosConRegistro).toFixed(1) : "0",
           detalle: `por partido · ${partidosConRegistro} ${partidosConRegistro === 1 ? "partido anotado" : "partidos anotados"}`,
-          clase: "bg-amber-50 border-amber-200 text-amber-800",
+          clase: "bg-superficie border-linea text-tinta",
         }]
       : []),
   ];
@@ -652,14 +652,7 @@ export default async function EquipoPage({
     <>
       <Navbar />
 
-      <main
-        className="
-          min-h-screen
-          bg-slate-100
-          pt-20
-          md:pt-24
-        "
-      >
+      <main className="min-h-screen bg-fondo">
         {/* =====================================
             ENCABEZADO DEL EQUIPO
         ====================================== */}
@@ -831,43 +824,43 @@ export default async function EquipoPage({
             BARRA SECUNDARIA
         ====================================== */}
 
-        <div className="bg-white border-b border-slate-200 shadow-sm">
+        <div className="bg-superficie border-b border-linea">
           <div className="max-w-7xl mx-auto px-4 md:px-8">
             <div className="flex items-center justify-center gap-2 md:gap-10 py-3 overflow-x-auto">
-              <div className="flex items-center gap-2 bg-blue-950 text-white rounded-xl px-5 py-3 font-bold whitespace-nowrap">
-                🏀
+              <div className="flex items-center gap-2 bg-liga text-liga-texto rounded-lg px-5 py-3 font-bold whitespace-nowrap">
+                <span aria-hidden="true">🏀</span>
                 <span>Plantilla</span>
               </div>
 
               <Link
                 href={ruta("/estadisticas")}
-                className="flex items-center gap-2 px-4 py-3 font-semibold text-slate-700 hover:text-blue-900 whitespace-nowrap transition"
+                className="flex items-center gap-2 px-4 py-3 font-semibold text-tenue hover:text-liga whitespace-nowrap transition"
               >
-                📊
+                <span aria-hidden="true">📊</span>
                 <span>Estadísticas</span>
               </Link>
 
               <Link
                 href={ruta("/calendario")}
-                className="flex items-center gap-2 px-4 py-3 font-semibold text-slate-700 hover:text-blue-900 whitespace-nowrap transition"
+                className="flex items-center gap-2 px-4 py-3 font-semibold text-tenue hover:text-liga whitespace-nowrap transition"
               >
-                📅
+                <span aria-hidden="true">📅</span>
                 <span>Partidos</span>
               </Link>
 
               <Link
                 href={ruta("/resultados")}
-                className="flex items-center gap-2 px-4 py-3 font-semibold text-slate-700 hover:text-blue-900 whitespace-nowrap transition"
+                className="flex items-center gap-2 px-4 py-3 font-semibold text-tenue hover:text-liga whitespace-nowrap transition"
               >
-                🏆
+                <span aria-hidden="true">🏆</span>
                 <span>Resultados</span>
               </Link>
 
               <Link
                 href={ruta("/jugadores")}
-                className="flex items-center gap-2 px-4 py-3 font-semibold text-slate-700 hover:text-blue-900 whitespace-nowrap transition"
+                className="flex items-center gap-2 px-4 py-3 font-semibold text-tenue hover:text-liga whitespace-nowrap transition"
               >
-                👤
+                <span aria-hidden="true">👤</span>
                 <span>Jugadores</span>
               </Link>
             </div>
@@ -885,10 +878,10 @@ export default async function EquipoPage({
 
           <section className="mb-8">
             <div className="mb-4">
-              <h2 className="text-2xl md:text-3xl font-black text-blue-950">
-                🏀 Boxscore por partido
+              <h2 className="text-xl md:text-2xl font-extrabold text-tinta">
+                <span aria-hidden="true">🏀 </span>Boxscore por partido
               </h2>
-              <p className="text-gray-500 mt-1">
+              <p className="text-tenue mt-1">
                 Selecciona un partido para ver las estadísticas de ese encuentro desde 0.
               </p>
             </div>
@@ -912,39 +905,39 @@ export default async function EquipoPage({
                     <Link
                       key={partido.id}
                       href={ruta(`/equipos/${slug}?partido=${partido.id}`)}
-                      className={`rounded-2xl border-2 p-4 transition-all shadow-sm hover:-translate-y-0.5 hover:shadow-lg ${
+                      className={`rounded-xl border-2 p-4 transition-colors ${
                         esSeleccionado
-                          ? "border-blue-700 bg-blue-50 shadow-md"
-                          : "border-slate-200 bg-white hover:border-blue-300"
+                          ? "border-liga bg-liga-suave"
+                          : "border-linea bg-superficie hover:border-linea-fuerte"
                       }`}
                     >
                       <div className="flex items-center justify-between gap-3">
-                        <span className="text-xs font-black uppercase tracking-wider text-slate-500">
+                        <span className="text-xs font-semibold text-tenue">
                           Partido #{partido.id}
                         </span>
                         {esSeleccionado && (
-                          <span className="rounded-full bg-blue-700 px-3 py-1 text-[11px] font-black text-white">
+                          <span className="rounded-full bg-liga px-3 py-1 text-xs font-bold text-liga-texto">
                             SELECCIONADO
                           </span>
                         )}
                       </div>
 
                       <div className="mt-3 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                        <p className="text-sm font-black text-slate-800">
+                        <p className="text-sm font-extrabold text-tinta">
                           {local}
                         </p>
-                        <span className="text-xs font-black text-slate-400">VS</span>
-                        <p className="text-right text-sm font-black text-slate-800">
+                        <span className="text-xs font-bold text-tenue">VS</span>
+                        <p className="text-right text-sm font-extrabold text-tinta">
                           {visitante}
                         </p>
                       </div>
 
                       <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2">
-                        <p className="text-2xl font-black text-blue-950">
+                        <p className="text-2xl font-extrabold text-tinta">
                           {puntosLocal}
                         </p>
-                        <span className="text-xs font-bold text-slate-400">FINAL</span>
-                        <p className="text-right text-2xl font-black text-blue-950">
+                        <span className="text-xs font-bold text-tenue">FINAL</span>
+                        <p className="text-right text-2xl font-extrabold text-tinta">
                           {puntosVisitante}
                         </p>
                       </div>
@@ -953,7 +946,7 @@ export default async function EquipoPage({
                 })}
               </div>
             ) : (
-              <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-slate-500">
+              <div className="rounded-xl border border-linea bg-superficie p-6 text-center text-tenue">
                 Este equipo todavía no tiene partidos finalizados. El Boxscore comenzará en 0 cuando se registre el primer partido.
               </div>
             )}
@@ -964,15 +957,15 @@ export default async function EquipoPage({
           ====================================== */}
           <section className="mb-10">
             <div className="mb-5">
-              <h2 className="text-2xl md:text-3xl font-black text-blue-950">📈 Temporada del equipo</h2>
-              <p className="text-gray-500 mt-1">
+              <h2 className="text-xl md:text-2xl font-extrabold text-tinta"><span aria-hidden="true">📈 </span>Temporada del equipo</h2>
+              <p className="text-tenue mt-1">
                 {partidosTemporada} {partidosTemporada === 1 ? "partido finalizado" : "partidos finalizados"} · récord {ganados}-{perdidos}
               </p>
             </div>
             <div className={`grid grid-cols-2 gap-3 md:gap-4 ${tarjetasTemporada.length > 4 ? "md:grid-cols-3 lg:grid-cols-6" : "md:grid-cols-4"}`}>
               {tarjetasTemporada.map((t) => (
-                <div key={t.texto} className={`rounded-2xl border p-4 text-center shadow-sm ${t.clase}`}>
-                  <p className="text-xs font-black uppercase tracking-wider opacity-80">{t.texto}</p>
+                <div key={t.texto} className={`rounded-xl border p-4 text-center ${t.clase}`}>
+                  <p className="text-xs font-semibold text-tenue">{t.texto}</p>
                   <p className="mt-1 text-3xl md:text-4xl font-black tabular-nums">{t.valor}</p>
                   <p className="mt-1 text-xs opacity-70">{t.detalle}</p>
                 </div>
@@ -986,18 +979,18 @@ export default async function EquipoPage({
           <section className="mb-10">
             <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
-                <h2 className="text-2xl md:text-3xl font-black text-blue-950">📊 Estadísticas del partido</h2>
-                <p className="text-gray-500 mt-1">
+                <h2 className="text-xl md:text-2xl font-extrabold text-tinta"><span aria-hidden="true">📊 </span>Estadísticas del partido</h2>
+                <p className="text-tenue mt-1">
                   {partidoSeleccionado ? `${esLocalSel ? "vs" : "@"} ${rivalSel ?? "Rival"}` : "Sin partido seleccionado"}
                 </p>
               </div>
               {partidoSeleccionado && (
                 <Link
                   href={ruta(`/resultados/${partidoSeleccionado.id}`)}
-                  className="flex items-center gap-3 self-start rounded-2xl bg-blue-950 px-5 py-3 text-white shadow md:self-auto"
+                  className="flex items-center gap-3 self-start rounded-xl bg-liga px-5 py-3 text-liga-texto md:self-auto"
                 >
                   <span
-                    className={`rounded-lg px-2 py-1 text-sm font-black ${marcadorPropio > marcadorRival ? "bg-green-500" : "bg-red-500"}`}
+                    className={`rounded-lg px-2 py-1 text-sm font-black text-white ${marcadorPropio > marcadorRival ? "bg-exito" : "bg-error"}`}
                   >
                     {marcadorPropio > marcadorRival ? "G" : "P"}
                   </span>
@@ -1014,23 +1007,23 @@ export default async function EquipoPage({
               }`}
             >
               {[
-                { texto: "🏀 Puntos", valor: String(totalPuntosEquipo), clase: "bg-red-50 border-red-200 text-red-900" },
-                { texto: "💪 Rebotes", valor: String(totalRebotesEquipo), clase: "bg-purple-50 border-purple-200 text-purple-900" },
-                { texto: "🎯 Asistencias", valor: String(totalAsistenciasEquipo), clase: "bg-yellow-50 border-yellow-200 text-yellow-800" },
+                { texto: "🏀 Puntos", valor: String(totalPuntosEquipo), clase: "bg-superficie border-linea text-tinta" },
+                { texto: "💪 Rebotes", valor: String(totalRebotesEquipo), clase: "bg-superficie border-linea text-tinta" },
+                { texto: "🎯 Asistencias", valor: String(totalAsistenciasEquipo), clase: "bg-superficie border-linea text-tinta" },
                 ...(partidoConTiros
                   ? [{
                       texto: "🏹 Tiros de campo",
                       valor: `${porcentaje(totalEncestadosEquipo, totalIntentosEquipo)}`,
                       detalle: `${totalEncestadosEquipo}/${totalIntentosEquipo}`,
-                      clase: "bg-violet-50 border-violet-200 text-violet-900",
+                      clase: "bg-superficie border-linea text-tinta",
                     }]
                   : []),
                 ...(partidoConFaltas
-                  ? [{ texto: "🟨 Faltas", valor: String(totalFaltasEquipo), clase: "bg-amber-50 border-amber-200 text-amber-800" }]
+                  ? [{ texto: "🟨 Faltas", valor: String(totalFaltasEquipo), clase: "bg-superficie border-linea text-tinta" }]
                   : []),
               ].map((t: { texto: string; valor: string; detalle?: string; clase: string }) => (
-                <div key={t.texto} className={`rounded-2xl border p-4 text-center shadow-sm ${t.clase}`}>
-                  <p className="text-xs font-black uppercase tracking-wider opacity-80">{t.texto}</p>
+                <div key={t.texto} className={`rounded-xl border p-4 text-center ${t.clase}`}>
+                  <p className="text-xs font-semibold text-tenue">{t.texto}</p>
                   <p className="mt-1 text-3xl md:text-4xl font-black tabular-nums">{t.valor}</p>
                   <p className="mt-1 text-xs opacity-70">{t.detalle ?? "total equipo"}</p>
                 </div>
@@ -1042,7 +1035,7 @@ export default async function EquipoPage({
               BOXSCORE DEL PARTIDO
           ====================================== */}
           <section className="mb-10">
-            <div className="bg-white rounded-3xl shadow-xl overflow-hidden border border-slate-200">
+            <div className="bg-superficie rounded-xl overflow-hidden border border-linea">
               <div className="flex items-center justify-between gap-4 px-6 py-5 text-white" style={{ backgroundColor: estilo.acento }}>
                 <div>
                   <h2 className="text-2xl md:text-3xl font-black">🏀 Box score — {nombreEquipo}</h2>
@@ -1055,22 +1048,22 @@ export default async function EquipoPage({
               <div className="overflow-x-auto">
                 <table className="w-full" style={{ minWidth: 420 + (4 + (partidoConTiros ? 2 : 0) + (partidoConFaltas ? 1 : 0)) * 56 }}>
                   <thead>
-                    <tr className="bg-slate-100 text-slate-700">
-                      <th className="px-4 py-4 text-center font-black">#</th>
-                      <th className="px-5 py-4 text-left font-black">Jugador</th>
-                      <th className="px-4 py-4 text-center font-black">PTS</th>
-                      {partidoConTiros && <th className="px-4 py-4 text-center font-black">TC</th>}
-                      {partidoConTiros && <th className="px-4 py-4 text-center font-black">TC%</th>}
-                      <th className="px-4 py-4 text-center font-black">REB</th>
-                      <th className="px-4 py-4 text-center font-black">AST</th>
-                      {partidoConFaltas && <th className="px-4 py-4 text-center font-black">F</th>}
+                    <tr className="border-b border-linea-fuerte text-xs font-semibold text-tenue">
+                      <th scope="col" className="px-4 py-3 text-center">#</th>
+                      <th scope="col" className="px-5 py-3 text-left">Jugador</th>
+                      <th scope="col" className="px-4 py-3 text-right">PTS</th>
+                      {partidoConTiros && <th scope="col" className="px-4 py-3 text-right">TC</th>}
+                      {partidoConTiros && <th scope="col" className="px-4 py-3 text-right">TC%</th>}
+                      <th scope="col" className="px-4 py-3 text-right">REB</th>
+                      <th scope="col" className="px-4 py-3 text-right">AST</th>
+                      {partidoConFaltas && <th scope="col" className="px-4 py-3 text-right">F</th>}
                     </tr>
                   </thead>
                   <tbody>
                     {boxscore.map((jugador, index) => {
                       const foto = obtenerFoto(jugador.foto);
                       return (
-                        <tr key={jugador.id} className={`border-t border-slate-100 transition ${jugador.jugo ? "hover:bg-slate-50" : "text-slate-400"}`}>
+                        <tr key={jugador.id} className={`border-b border-linea ${jugador.jugo ? "" : "text-tenue"}`}>
                           <td className="px-4 py-3 text-center">
                             {jugador.jugo ? (
                               <span
@@ -1078,10 +1071,10 @@ export default async function EquipoPage({
                                   index === 0
                                     ? "bg-yellow-400 text-yellow-950"
                                     : index === 1
-                                      ? "bg-slate-300 text-slate-800"
+                                      ? "bg-linea-fuerte text-tinta"
                                       : index === 2
                                         ? "bg-orange-300 text-orange-950"
-                                        : "bg-slate-100 text-slate-600"
+                                        : "bg-fondo text-tenue"
                                 }`}
                               >
                                 {index + 1}
@@ -1103,10 +1096,10 @@ export default async function EquipoPage({
                                 />
                               </div>
                               <div>
-                                <p className={`font-black transition group-hover:text-blue-700 ${jugador.jugo ? "text-blue-950" : "text-slate-400"}`}>
+                                <p className={`font-black transition group-hover:text-liga ${jugador.jugo ? "text-tinta" : "text-tenue"}`}>
                                   {jugador.nombre}
                                 </p>
-                                <p className="text-xs text-slate-500">
+                                <p className="text-xs text-tenue">
                                   #{jugador.numero ?? "-"}
                                   {!jugador.jugo && partidoSeleccionado
                                     ? ` · ${jugador.estadoPartido === "lesionado" ? "Lesionado" : "No jugó"}`
@@ -1118,27 +1111,27 @@ export default async function EquipoPage({
                           </td>
                           {jugador.jugo ? (
                             <>
-                              <td className="px-4 py-3 text-center text-lg font-black text-red-700">{jugador.puntosTotales}</td>
+                              <td className="px-4 py-3 text-right text-lg font-extrabold text-tinta">{jugador.puntosTotales}</td>
                               {partidoConTiros && (
-                                <td className="px-4 py-3 text-center font-bold tabular-nums">
+                                <td className="px-4 py-3 text-right font-semibold tabular-nums">
                                   {jugador.encestadosPartido}/{jugador.intentosPartido}
                                 </td>
                               )}
                               {partidoConTiros && (
-                                <td className="px-4 py-3 text-center font-bold text-slate-600">
+                                <td className="px-4 py-3 text-right font-semibold text-tenue">
                                   {porcentaje(jugador.encestadosPartido, jugador.intentosPartido)}
                                 </td>
                               )}
-                              <td className="px-4 py-3 text-center text-lg font-black text-purple-700">{jugador.rebotesTotales}</td>
-                              <td className="px-4 py-3 text-center text-lg font-black text-yellow-700">{jugador.asistenciasTotales}</td>
+                              <td className="px-4 py-3 text-right text-lg font-extrabold text-tinta">{jugador.rebotesTotales}</td>
+                              <td className="px-4 py-3 text-right text-lg font-extrabold text-tinta">{jugador.asistenciasTotales}</td>
                               {partidoConFaltas && (
-                                <td className={`px-4 py-3 text-center text-lg font-black ${jugador.faltasPartido >= 5 ? "text-red-600" : "text-amber-700"}`}>
+                                <td className={`px-4 py-3 text-right text-lg font-extrabold ${jugador.faltasPartido >= 5 ? "text-error" : "text-tinta"}`}>
                                   {jugador.faltasPartido}
                                 </td>
                               )}
                             </>
                           ) : (
-                            <td colSpan={3 + (partidoConTiros ? 2 : 0) + (partidoConFaltas ? 1 : 0)} className="px-4 py-3 text-center">
+                            <td colSpan={3 + (partidoConTiros ? 2 : 0) + (partidoConFaltas ? 1 : 0)} className="px-4 py-3 text-right">
                               —
                             </td>
                           )}
@@ -1147,21 +1140,21 @@ export default async function EquipoPage({
                     })}
                   </tbody>
                   <tfoot>
-                    <tr className="border-t-2 border-slate-300 bg-slate-50">
-                      <td className="px-4 py-4 text-center font-black text-slate-500">—</td>
-                      <td className="px-5 py-4 font-black text-blue-950">TOTAL EQUIPO</td>
-                      <td className="px-4 py-4 text-center text-xl font-black text-red-700">{totalPuntosEquipo}</td>
+                    <tr className="border-t-2 border-linea-fuerte bg-liga-suave">
+                      <td className="px-4 py-3 text-center font-bold text-tenue">—</td>
+                      <td className="px-5 py-3 font-extrabold text-tinta">TOTAL EQUIPO</td>
+                      <td className="px-4 py-3 text-right text-xl font-extrabold text-tinta">{totalPuntosEquipo}</td>
                       {partidoConTiros && (
-                        <td className="px-4 py-4 text-center font-black tabular-nums">
+                        <td className="px-4 py-3 text-right font-bold tabular-nums">
                           {totalEncestadosEquipo}/{totalIntentosEquipo}
                         </td>
                       )}
                       {partidoConTiros && (
-                        <td className="px-4 py-4 text-center font-black">{porcentaje(totalEncestadosEquipo, totalIntentosEquipo)}</td>
+                        <td className="px-4 py-3 text-right font-bold">{porcentaje(totalEncestadosEquipo, totalIntentosEquipo)}</td>
                       )}
-                      <td className="px-4 py-4 text-center text-xl font-black text-purple-700">{totalRebotesEquipo}</td>
-                      <td className="px-4 py-4 text-center text-xl font-black text-yellow-700">{totalAsistenciasEquipo}</td>
-                      {partidoConFaltas && <td className="px-4 py-4 text-center text-xl font-black text-amber-700">{totalFaltasEquipo}</td>}
+                      <td className="px-4 py-3 text-right text-xl font-extrabold text-tinta">{totalRebotesEquipo}</td>
+                      <td className="px-4 py-3 text-right text-xl font-extrabold text-tinta">{totalAsistenciasEquipo}</td>
+                      {partidoConFaltas && <td className="px-4 py-3 text-right text-xl font-extrabold text-tinta">{totalFaltasEquipo}</td>}
                     </tr>
                   </tfoot>
                 </table>
@@ -1171,17 +1164,17 @@ export default async function EquipoPage({
 
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-7">
             <div>
-              <h2 className="text-3xl md:text-4xl font-black text-blue-950">
+              <h2 className="text-xl md:text-2xl font-extrabold text-tinta">
                 Jugadores ({jugadores.length})
               </h2>
 
-              <p className="text-gray-500 mt-1">
+              <p className="text-tenue mt-1">
                 Plantilla oficial de{" "}
                 {nombreEquipo}
               </p>
             </div>
 
-            <div className="bg-white border border-slate-300 rounded-xl px-5 py-3 text-sm font-bold text-slate-700">
+            <div className="bg-superficie border border-linea rounded-lg px-5 py-3 text-sm font-bold text-tinta">
               Temporada {temporada}
             </div>
           </div>
@@ -1302,7 +1295,7 @@ export default async function EquipoPage({
                                 )}
                               </p>
 
-                              <p className="text-[10px] md:text-xs font-bold text-white/80 mt-0.5">
+                              <p className="text-xs font-bold text-white/80 mt-0.5">
                                 PTS
                               </p>
                             </div>
@@ -1314,7 +1307,7 @@ export default async function EquipoPage({
                                 )}
                               </p>
 
-                              <p className="text-[10px] md:text-xs font-bold text-white/80 mt-0.5">
+                              <p className="text-xs font-bold text-white/80 mt-0.5">
                                 REB
                               </p>
                             </div>
@@ -1326,7 +1319,7 @@ export default async function EquipoPage({
                                 )}
                               </p>
 
-                              <p className="text-[10px] md:text-xs font-bold text-white/80 mt-0.5">
+                              <p className="text-xs font-bold text-white/80 mt-0.5">
                                 AST
                               </p>
                             </div>
@@ -1339,16 +1332,16 @@ export default async function EquipoPage({
               })}
             </div>
           ) : (
-            <div className="bg-white rounded-3xl shadow-xl p-12 text-center">
-              <div className="text-6xl mb-5">
+            <div className="bg-superficie border border-linea rounded-xl p-12 text-center">
+              <div aria-hidden="true" className="text-6xl mb-5">
                 🏀
               </div>
 
-              <h3 className="text-2xl font-black text-blue-950">
+              <h3 className="text-2xl font-extrabold text-tinta">
                 No hay jugadores registrados
               </h3>
 
-              <p className="text-gray-500 mt-2">
+              <p className="text-tenue mt-2">
                 Este equipo todavía no tiene
                 jugadores registrados.
               </p>
@@ -1360,7 +1353,7 @@ export default async function EquipoPage({
           <div className="flex justify-center mt-10">
             <Link
               href={ruta("/equipos")}
-              className="inline-flex items-center gap-2 bg-blue-950 text-white px-6 py-3 rounded-xl font-bold hover:bg-blue-800 transition shadow-lg"
+              className="inline-flex min-h-11 items-center gap-2 bg-liga text-liga-texto px-6 py-3 rounded-lg font-bold hover:brightness-110 transition"
             >
               ← Volver a equipos
             </Link>
@@ -1371,7 +1364,7 @@ export default async function EquipoPage({
             FOOTER
         ====================================== */}
 
-        <footer className="bg-blue-950 text-white mt-10">
+        <footer className="bg-arena text-white mt-10">
           <div className="max-w-7xl mx-auto px-5 md:px-8 py-10">
             <div className="flex flex-col md:flex-row items-center justify-between gap-8">
               <div className="flex items-center gap-4">
@@ -1399,13 +1392,13 @@ export default async function EquipoPage({
                   {liga.nombre}
                 </p>
 
-                <p className="text-blue-300 text-sm mt-1">
+                <p className="text-arena-tenue text-sm mt-1">
                   Estadísticas · Equipos · Jugadores · Partidos
                 </p>
               </div>
             </div>
 
-            <div className="border-t border-white/10 mt-8 pt-5 flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-blue-300">
+            <div className="border-t border-white/10 mt-8 pt-5 flex flex-col md:flex-row items-center justify-between gap-3 text-sm text-arena-tenue">
               <p>
                 © {temporada} {nombreLiga} · Todos los derechos
                 reservados.
@@ -1413,7 +1406,7 @@ export default async function EquipoPage({
 
               <p>
                Diseñado y desarrollado por{" "}
-               <span className="font-black text-grey-900 text-base">
+               <span className="font-black text-white text-base">
                {autorLiga(liga.slug)}
                </span>
                </p>

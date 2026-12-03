@@ -29,14 +29,13 @@ export default function SelectorTemporada({ claro = false }: { claro?: boolean }
   }
 
   return (
-    <label className={`inline-flex items-center gap-2 text-sm font-bold ${claro ? "text-white" : "text-slate-700"}`}>
-      <span aria-hidden>🗓️</span>
+    <label className={`inline-flex items-center gap-2 text-sm font-bold ${claro ? "text-inherit" : "text-tinta"}`}>
       <span className="sr-only">Temporada</span>
       <select
         value={temporadaSeleccionada?.id ?? ""}
         onChange={(e) => cambiar(e.target.value)}
         className={`rounded-lg border px-2 py-1 font-bold ${
-          claro ? "border-white/30 bg-white/10 text-white [&>option]:text-slate-900" : "border-slate-300 bg-white text-slate-800"
+          claro ? "border-current/40 bg-black/20 text-inherit [&>option]:text-slate-900" : "border-linea-fuerte bg-superficie text-tinta"
         }`}
       >
         {temporadas.map((t) => (

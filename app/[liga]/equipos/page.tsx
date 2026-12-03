@@ -6,6 +6,7 @@ import Link from "next/link";
 
 import { supabase } from "@/lib/supabase";
 import Navbar from "@/app/components/Navbar";
+import { TituloPagina } from "@/app/components/ui";
 import { useLiga } from "@/app/components/LigaContext";
 import { colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA } from "@/lib/liga";
 
@@ -224,21 +225,16 @@ export default function Equipos() {
 
   if (cargando) {
     return (
-      <main className="min-h-screen bg-slate-100">
-        <div className="max-w-6xl mx-auto px-4 py-4 md:px-8 md:py-8">
-          <Navbar />
-
-          <div className="min-h-[500px] flex items-center justify-center">
-            <div className="text-center">
-              <div className="w-12 h-12 border-4 border-blue-900 border-t-transparent rounded-full animate-spin mx-auto mb-5" />
-
-              <p className="text-xl font-bold text-blue-900">
-                Cargando equipos...
-              </p>
-            </div>
+      <>
+        <Navbar />
+        <main className="min-h-screen bg-fondo">
+          <div className="mx-auto flex min-h-[400px] max-w-6xl items-center justify-center px-4 py-6 md:py-10">
+            <p role="status" className="text-lg font-semibold text-tenue">
+              Cargando equipos…
+            </p>
           </div>
-        </div>
-      </main>
+        </main>
+      </>
     );
   }
 
@@ -254,24 +250,13 @@ export default function Equipos() {
   );
 
   return (
-    <main className="min-h-screen bg-slate-100">
-      <div className="max-w-6xl mx-auto px-4 py-4 md:px-8 md:py-8">
-        <Navbar />
-
-        <section className="mt-20 mb-10 text-center">
-          <p className="text-sm md:text-base font-bold tracking-[0.25em] text-blue-700 uppercase">
-            {nombreLiga}
-          </p>
-
-          <h1 className="text-4xl md:text-5xl font-black text-blue-950 mt-2">
-            🏀 Nuestros Equipos
-          </h1>
-
-          <p className="text-gray-600 mt-3 text-base md:text-lg">
-            Conoce los {equiposOrdenados.length} equipos que compiten
-            en {nombreLiga} {temporada}
-          </p>
-        </section>
+    <>
+    <Navbar />
+    <main className="min-h-screen bg-fondo">
+      <div className="mx-auto max-w-6xl px-4 py-6 md:py-10">
+        <TituloPagina subtitulo={`Conoce los ${equiposOrdenados.length} equipos que compiten en ${nombreLiga} ${temporada}`}>
+          Nuestros equipos
+        </TituloPagina>
 
         <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-6">
           {equiposOrdenados.map((equipo) => {
@@ -308,9 +293,9 @@ export default function Equipos() {
                 `}
                 style={propio ? { backgroundImage: propio.degradado, borderColor: propio.borde, color: propio.texto } : undefined}
               >
-                <div className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
+                <div aria-hidden="true" className="absolute -right-10 -top-10 w-40 h-40 rounded-full bg-white/10" />
 
-                <div className="absolute -left-12 -bottom-12 w-44 h-44 rounded-full bg-black/10" />
+                <div aria-hidden="true" className="absolute -left-12 -bottom-12 w-44 h-44 rounded-full bg-black/10" />
 
                 <div className="relative h-64 md:h-72 flex items-center justify-center p-8">
                  <Image
@@ -388,9 +373,8 @@ export default function Equipos() {
             );
           })}
         </section>
-
-
       </div>
     </main>
+    </>
   );
 }

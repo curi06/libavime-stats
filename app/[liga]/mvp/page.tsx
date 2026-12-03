@@ -5,6 +5,7 @@ import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, t
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
+import { TituloPagina } from "@/app/components/ui";
 export const dynamic = "force-dynamic";
 
 type Jugador = {
@@ -133,11 +134,13 @@ export const metadata = { title: "Candidatos a MVP" };
     return (
       <>
         <Navbar />
-        <main className="min-h-screen bg-slate-100 pt-40 p-4 md:p-10">
-          <div className="max-w-5xl mx-auto bg-white rounded-3xl shadow-2xl p-10 text-center">
-            <h1 className="text-3xl font-black">
+        <main className="min-h-screen bg-fondo">
+          <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
+          <div className="bg-superficie border border-linea rounded-xl p-10 text-center">
+            <h1 className="text-3xl font-extrabold text-tinta">
               No se pudieron cargar las estadísticas
             </h1>
+          </div>
           </div>
         </main>
       </>
@@ -430,15 +433,17 @@ return {
     return (
       <>
         <Navbar />
-        <main className="min-h-screen bg-slate-100 pt-32 p-4 md:p-10">
-          <div className="max-w-5xl mx-auto bg-white rounded-3xl shadow-2xl p-10 text-center">
-            <h1 className="text-3xl font-black">
+        <main className="min-h-screen bg-fondo">
+          <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
+          <div className="bg-superficie border border-linea rounded-xl p-10 text-center">
+            <h1 className="text-3xl font-extrabold text-tinta">
               Aún no hay estadísticas registradas
             </h1>
-            <p className="text-gray-600 mt-3">
+            <p className="text-tenue mt-3">
               Registra estadísticas individuales desde el panel administrativo
               para seleccionar los candidatos a MVP.
             </p>
+          </div>
           </div>
         </main>
       </>
@@ -456,17 +461,12 @@ return {
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-slate-100 pt-32 p-4 md:p-10">
-        <div className="max-w-6xl mx-auto">
-          <div className="bg-white rounded-3xl shadow-2xl p-6 md:p-10">
-            <div className="bg-gradient-to-r from-yellow-400 to-yellow-600 rounded-2xl py-5 px-6 mb-10 mt-8 md:mt-12 text-center">
-              <h1 className="text-3xl md:text-5xl font-black text-white">
-                🏆 MVP {nombreLiga} {temporada}
-              </h1>
-              <p className="text-white/90 mt-2 font-bold text-lg">
-                Candidatos a MVP de la Serie Regular
-              </p>
-            </div>
+      <main className="min-h-screen bg-fondo">
+        <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
+          <div>
+            <TituloPagina subtitulo="Candidatos a MVP de la Serie Regular">
+              <span aria-hidden="true">🏆 </span>MVP {nombreLiga} {temporada}
+            </TituloPagina>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
               {candidatos.map((candidato, index) => {
@@ -485,21 +485,21 @@ return {
                 return (
                   <div
                     key={candidato.id}
-                    className={`rounded-3xl overflow-hidden border border-slate-200 shadow-xl bg-white ${
+                    className={`rounded-xl overflow-hidden border border-linea bg-superficie ${
                       index === 0 ? "md:-translate-y-4" : ""
                     }`}
                   >
                     <div
                       className={`bg-gradient-to-r ${gradientes[index]} text-white text-center py-4 px-4`}
                     >
-                      <p className="text-4xl">{medallas[index]}</p>
+                      <p className="text-4xl" aria-hidden="true">{medallas[index]}</p>
                       <p className="font-black text-xl">
                         CANDIDATO #{index + 1}
                       </p>
                     </div>
 
                     <div className="p-6 text-center">
-                      <div className="relative mx-auto h-40 w-40 overflow-hidden rounded-full border-4 border-yellow-300 bg-white shadow-2xl ring-4 ring-yellow-200/40">
+                      <div className="relative mx-auto h-40 w-40 overflow-hidden rounded-full border-4 border-liga bg-superficie">
                         <Image
                           src={foto}
                           alt={candidato.nombre}
@@ -514,74 +514,74 @@ return {
                         />
                       </div>
 
-                      <h2 className="text-2xl font-black mt-5">
+                      <h2 className="text-xl md:text-2xl font-extrabold text-tinta mt-5">
                         {candidato.nombre}
                       </h2>
 
-                      <p className="text-lg font-bold mt-1">
+                      <p className="text-lg font-bold text-tinta mt-1">
                         {candidato.equipo ?? "Sin equipo"}
                       </p>
 
-                      <div className="mt-4 bg-slate-100 rounded-2xl p-4">
-                        <p className="text-sm text-gray-500 font-bold">
+                      <div className="mt-4 bg-liga-suave rounded-xl p-4">
+                        <p className="text-sm text-tenue font-bold">
                           POSICIÓN DEL EQUIPO
                         </p>
-                        <p className="text-3xl font-black text-blue-900">
+                        <p className="text-3xl font-black text-tinta">
                           {posicionTexto}
                         </p>
                       </div>
 
-                      <div className="mt-5 bg-yellow-50 border border-yellow-200 rounded-2xl p-4">
-                        <p className="text-sm text-gray-600 font-bold">
+                      <div className="mt-5 bg-liga-suave border border-linea rounded-xl p-4">
+                        <p className="text-sm text-tenue font-bold">
                           PUNTUACIÓN MVP
                         </p>
-                        <p className="text-4xl font-black text-yellow-600">
+                        <p className="text-4xl font-black text-liga">
                           {candidato.puntuacion_mvp.toFixed(2)}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-tenue">
                           30% puntos · 25% asistencias · 20% rebotes · 25% posición
                         </p>
                       </div>
 
-<div className="mt-3 bg-slate-50 border border-slate-200 rounded-2xl p-4 text-left">
-  <p className="text-sm font-black text-slate-700 mb-3 text-center">
+<div className="mt-3 bg-superficie border border-linea rounded-xl p-4 text-left">
+  <p className="text-sm font-black text-tinta mb-3 text-center">
     DESGLOSE DE PUNTUACIÓN
   </p>
 
   <div className="grid grid-cols-2 gap-3">
 
-    <div className="bg-white rounded-xl p-3 border border-blue-100">
-      <p className="text-xs text-gray-500 font-bold">
-        🏀 PUNTOS (30%)
+    <div className="bg-superficie rounded-lg p-3 border border-linea">
+      <p className="text-xs text-tenue font-bold">
+        <span aria-hidden="true">🏀</span> PUNTOS (30%)
       </p>
-      <p className="text-xl font-black text-blue-900">
+      <p className="text-xl font-black text-tinta">
         {candidato.puntuacion_puntos.toFixed(2)}
       </p>
     </div>
 
-    <div className="bg-white rounded-xl p-3 border border-red-100">
-      <p className="text-xs text-gray-500 font-bold">
-        🎯 ASISTENCIAS (25%)
+    <div className="bg-superficie rounded-lg p-3 border border-linea">
+      <p className="text-xs text-tenue font-bold">
+        <span aria-hidden="true">🎯</span> ASISTENCIAS (25%)
       </p>
-      <p className="text-xl font-black text-red-700">
+      <p className="text-xl font-black text-tinta">
         {candidato.puntuacion_asistencias.toFixed(2)}
       </p>
     </div>
 
-    <div className="bg-white rounded-xl p-3 border border-green-100">
-      <p className="text-xs text-gray-500 font-bold">
-        💪 REBOTES (20%)
+    <div className="bg-superficie rounded-lg p-3 border border-linea">
+      <p className="text-xs text-tenue font-bold">
+        <span aria-hidden="true">💪</span> REBOTES (20%)
       </p>
-      <p className="text-xl font-black text-green-700">
+      <p className="text-xl font-black text-tinta">
         {candidato.puntuacion_rebotes.toFixed(2)}
       </p>
     </div>
 
-    <div className="bg-white rounded-xl p-3 border border-yellow-100">
-      <p className="text-xs text-gray-500 font-bold">
-        🏆 EQUIPO (25%)
+    <div className="bg-superficie rounded-lg p-3 border border-linea">
+      <p className="text-xs text-tenue font-bold">
+        <span aria-hidden="true">🏆</span> EQUIPO (25%)
       </p>
-      <p className="text-xl font-black text-yellow-700">
+      <p className="text-xl font-black text-tinta">
         {candidato.puntuacion_posicion.toFixed(2)}
       </p>
     </div>
@@ -591,51 +591,51 @@ return {
 
 
                       <div className="mt-5">
-                        <p className="text-sm font-bold text-gray-500">
+                        <p className="text-sm font-bold text-tenue">
                           PROMEDIO ESTADÍSTICO
                         </p>
-                        <p className="text-3xl font-black text-blue-900">
+                        <p className="text-3xl font-black text-tinta">
                           {candidato.promedio_estadistico}
                         </p>
-                        <p className="text-xs text-gray-500">
+                        <p className="text-xs text-tenue">
                           (PPG + RPG + APG) ÷ 3
                         </p>
                       </div>
 
                       <div className="grid grid-cols-3 gap-2 mt-6">
-                        <div className="bg-blue-100 rounded-xl p-3">
-                          <p className="text-xs">🏀 Puntos</p>
-                          <p className="text-2xl font-black text-blue-900">
+                        <div className="bg-liga-suave rounded-lg p-3">
+                          <p className="text-xs"><span aria-hidden="true">🏀</span> Puntos</p>
+                          <p className="text-2xl font-black text-tinta">
                             {candidato.ppg}
                           </p>
                           <p className="text-xs">PPG</p>
                         </div>
 
-                        <div className="bg-green-100 rounded-xl p-3">
-                          <p className="text-xs">💪 Rebotes</p>
-                          <p className="text-2xl font-black text-green-700">
+                        <div className="bg-liga-suave rounded-lg p-3">
+                          <p className="text-xs"><span aria-hidden="true">💪</span> Rebotes</p>
+                          <p className="text-2xl font-black text-tinta">
                             {candidato.rpg}
                           </p>
                           <p className="text-xs">RPG</p>
                         </div>
 
-                        <div className="bg-red-100 rounded-xl p-3">
-                          <p className="text-xs">🎯 Asist.</p>
-                          <p className="text-2xl font-black text-red-700">
+                        <div className="bg-liga-suave rounded-lg p-3">
+                          <p className="text-xs"><span aria-hidden="true">🎯</span> Asist.</p>
+                          <p className="text-2xl font-black text-tinta">
                             {candidato.apg}
                           </p>
                           <p className="text-xs">APG</p>
                         </div>
                       </div>
 
-                      <p className="text-gray-500 text-sm mt-5">
+                      <p className="text-tenue text-sm mt-5">
                         {candidato.partidos_jugados} partidos jugados
                       </p>
 
                       {candidato.slug && (
                         <Link
                           href={ruta(`/jugadores/${candidato.slug}`)}
-                          className="inline-block mt-6 bg-blue-900 text-white px-6 py-3 rounded-full font-bold hover:bg-blue-800 transition"
+                          className="inline-block mt-6 bg-liga text-liga-texto px-6 py-3 rounded-full font-bold hover:opacity-90 transition"
                         >
                           Ver Perfil
                         </Link>
@@ -646,12 +646,12 @@ return {
               })}
             </div>
 
-           <div className="mt-10 bg-slate-50 rounded-2xl p-6 text-center">
-  <p className="font-black text-lg">
-    📊 ¿Cómo se determina el MVP?
+           <div className="mt-10 bg-superficie border border-linea rounded-xl p-6 text-center">
+  <p className="font-black text-lg text-tinta">
+    <span aria-hidden="true">📊 </span>¿Cómo se determina el MVP?
   </p>
 
-  <p className="text-gray-600 mt-2">
+  <p className="text-tenue mt-2">
   La puntuación del MVP se determina mediante cuatro componentes:
   puntos por partido (30%), asistencias por partido (25%),
   rebotes por partido (20%) y posición final del equipo en la
@@ -659,7 +659,7 @@ return {
   tomando como referencia el mejor promedio de los candidatos elegibles.
 </p>
 
-  <p className="text-gray-500 text-sm mt-2">
+  <p className="text-tenue text-sm mt-2">
     El sistema se actualiza automáticamente conforme cambian las
     estadísticas individuales y el récord de los equipos durante la
     Serie Regular.

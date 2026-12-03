@@ -24,17 +24,17 @@ export default async function AdminLayout({
 
   if (!rol) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-100 p-6">
-        <div className="max-w-md rounded-3xl bg-white p-8 text-center shadow-xl">
+      <main className="flex min-h-screen items-center justify-center bg-fondo p-6">
+        <div className="max-w-md rounded-xl border border-linea bg-superficie p-8 text-center">
           <p className="text-5xl">🔒</p>
-          <h1 className="mt-4 text-2xl font-black text-blue-950">Sin acceso</h1>
-          <p className="mt-3 text-slate-600">
+          <h1 className="mt-4 text-2xl font-black text-tinta">Sin acceso</h1>
+          <p className="mt-3 text-tenue">
             Tu cuenta no pertenece al equipo de {nombreCortoLiga(liga)}. Si crees que es un
             error, pide a un administrador de la liga que te invite.
           </p>
           <Link
             href={rutaLiga(liga.slug)}
-            className="mt-6 inline-block rounded-xl bg-blue-950 px-6 py-3 font-black text-white"
+            className="mt-6 inline-block min-h-11 rounded-lg bg-liga px-6 py-3 font-bold text-liga-texto"
           >
             Ir a la página de la liga
           </Link>
@@ -44,10 +44,10 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100 md:flex-row">
+    <div className="flex min-h-screen flex-col bg-fondo md:flex-row">
       <AdminSidebar esAdministrador={rol === "Administrador"} />
 
-      <main className="min-w-0 flex-1 p-4 md:p-10">
+      <main className="min-w-0 flex-1 p-4 pt-20 md:p-10">
         {children}
       </main>
     </div>

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { TituloPagina } from "@/app/components/ui";
 
 export default function Jugadores() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, temporadaId } = useLiga();
@@ -65,10 +66,10 @@ export default function Jugadores() {
       <>
         <Navbar />
 
-        <main className="min-h-screen flex items-center justify-center">
-          <h1 className="text-2xl font-bold">
-            Cargando jugadores...
-          </h1>
+        <main className="min-h-screen bg-fondo flex items-center justify-center">
+          <p role="status" className="text-xl font-bold text-tinta">
+            Cargando jugadores…
+          </p>
         </main>
       </>
     );
@@ -78,12 +79,12 @@ export default function Jugadores() {
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-slate-100 pt-24 p-4 md:p-10">
-        <div className="max-w-6xl mx-auto">
+      <main className="min-h-screen bg-fondo">
+        <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
 
-          <h1 className="text-4xl font-black text-center text-blue-900 mb-10">
-            👤 Jugadores {nombreLiga}
-          </h1>
+          <TituloPagina>
+            <span aria-hidden="true">👤 </span>Jugadores {nombreLiga}
+          </TituloPagina>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
 
@@ -91,11 +92,11 @@ export default function Jugadores() {
               <Link
                 key={jugador.id}
                 href={ruta(`/jugadores/${jugador.slug}`)}
-                className="bg-white p-6 rounded-2xl shadow-lg text-center hover:scale-105 transition block"
+                className="bg-superficie border border-linea p-6 rounded-xl text-center hover:border-liga transition block"
               >
 
                 {/* FOTO DEL JUGADOR */}
-                <div className="w-48 h-48 mx-auto mb-4 overflow-hidden rounded-full border-4 border-blue-900">
+                <div className="w-48 h-48 mx-auto mb-4 overflow-hidden rounded-full border-4 border-liga">
 
                   <Image
                     src={
@@ -131,29 +132,29 @@ export default function Jugadores() {
                 />
 
                 {/* NOMBRE */}
-                <h2 className="text-xl font-bold">
+                <h2 className="text-xl font-extrabold text-tinta">
                   {jugador.nombre}
                 </h2>
 
                 {/* NUMERO Y POSICION */}
-                <p className="text-gray-600">
+                <p className="text-tenue">
                   #{jugador.numero} • {jugador.posicion}
                 </p>
 
                 {/* EQUIPO */}
-                <p>
+                <p className="text-tinta">
                   Equipo: {jugador.equipo}
                 </p>
 
                 {/* PARTIDOS */}
-                <p className="text-sm text-gray-500 mt-2">
+                <p className="text-sm text-tenue mt-2">
                   {jugador.partidos_jugados} PJ
                 </p>
 
                 {/* ESTADISTICAS */}
                 <div className="grid grid-cols-3 gap-2 mt-4">
 
-                  <div className="bg-blue-100 rounded-lg p-2">
+                  <div className="bg-liga-suave border border-linea rounded-lg p-2">
                     <p className="text-xs font-semibold">
                       PPG
                     </p>
@@ -163,7 +164,7 @@ export default function Jugadores() {
                     </p>
                   </div>
 
-                  <div className="bg-green-100 rounded-lg p-2">
+                  <div className="bg-liga-suave border border-linea rounded-lg p-2">
                     <p className="text-xs font-semibold">
                       RPG
                     </p>
@@ -173,7 +174,7 @@ export default function Jugadores() {
                     </p>
                   </div>
 
-                  <div className="bg-yellow-100 rounded-lg p-2">
+                  <div className="bg-liga-suave border border-linea rounded-lg p-2">
                     <p className="text-xs font-semibold">
                       APG
                     </p>

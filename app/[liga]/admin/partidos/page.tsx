@@ -1,10 +1,26 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import CargaMasivaPartidos from "@/app/components/admin/CargaMasivaPartidos";
+
+type EquipoFila = { id: number; nombre: string };
+
+type PartidoFila = {
+  id: number;
+  equipo_local: string;
+  equipo_visitante: string;
+  fecha: string;
+  hora: string;
+  cancha: string;
+  estado: string | null;
+  puntos_local: number | null;
+  puntos_visitante: number | null;
+};
 
 export default function AdminPartidos() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
@@ -16,9 +32,30 @@ export default function AdminPartidos() {
   const [hora, setHora] = useState("");
   const [cancha, setCancha] = useState("");
 
-  const [equipos, setEquipos] = useState<any[]>([]);
-  const [partidos, setPartidos] = useState<any[]>([]);
+  const [equipos, setEquipos] = useState<EquipoFila[]>([]);
+  const [partidos, setPartidos] = useState<PartidoFila[]>([]);
   const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [guardando, setGuardando] = useState(false);
+  const [eliminandoId, setEliminandoId] = useState<number | null>(null);
+  const [aviso, setAviso] = useState<{
+    tipo: "exito" | "error" | "info";
+    texto: React.ReactNode;
+  } | null>(null);
+  const temporizadorAviso = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function mostrarAviso(tipo: "exito" | "error" | "info", texto: React.ReactNode) {
+    if (temporizadorAviso.current) clearTimeout(temporizadorAviso.current);
+    setAviso({ tipo, texto });
+    if (tipo === "exito") {
+      temporizadorAviso.current = setTimeout(() => setAviso(null), 4000);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (temporizadorAviso.current) clearTimeout(temporizadorAviso.current);
+    };
+  }, []);
 
   useEffect(() => {
     verificarSesion();
@@ -87,88 +124,100 @@ export default function AdminPartidos() {
       !hora ||
       !cancha
     ) {
-      alert("Completa todos los campos.");
+      mostrarAviso("error", "Completa todos los campos del partido antes de guardar.");
       return;
     }
 
     if (equipoLocal === equipoVisitante) {
-      alert(
-        "El equipo local y el equipo visitante no pueden ser el mismo."
-      );
+      mostrarAviso("error", "El equipo local y el visitante no pueden ser el mismo. Elige equipos distintos.");
       return;
     }
 
-    if (editandoId) {
-      const { error } = await supabase
-        .from("partidos")
-        .update({
-          equipo_local: equipoLocal,
-          equipo_visitante: equipoVisitante,
-          fecha,
-          hora,
-          cancha,
-        })
-      .eq("liga_id", liga.id)
-        .eq("id", editandoId);
+    setGuardando(true);
+    try {
+      if (editandoId) {
+        const { error } = await supabase
+          .from("partidos")
+          .update({
+            equipo_local: equipoLocal,
+            equipo_visitante: equipoVisitante,
+            fecha,
+            hora,
+            cancha,
+          })
+          .eq("liga_id", liga.id)
+          .eq("id", editandoId);
 
-      if (error) {
-        console.error("Error al actualizar partido:", error);
-        alert(error.message);
+        if (error) {
+          console.error("Error al actualizar partido:", error);
+          mostrarAviso("error", `No se pudo actualizar el partido: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+          return;
+        }
+
+        mostrarAviso("exito", "Se actualizó el partido.");
+
+        limpiarFormulario();
+        await cargarPartidos();
+
         return;
       }
 
-      alert("✏️ Partido actualizado correctamente.");
+      // Cada partido pertenece a la temporada activa de esta liga
+      // (si no hay ninguna marcada como activa, a la más reciente).
+      const { data: temporadaActual } = await supabase
+        .from("admin_temporadas")
+        .select("id")
+        .eq("liga_id", liga.id)
+        .order("activa", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (!temporadaActual) {
+        mostrarAviso(
+          "error",
+          <>
+            Esta liga todavía no tiene una temporada. Crea o activa una en la sección{" "}
+            <Link href={ruta("/admin/temporadas")} className="font-bold underline">
+              Temporadas
+            </Link>{" "}
+            y vuelve a guardar el partido.
+          </>
+        );
+        return;
+      }
+
+      const { error } = await supabase
+        .from("partidos")
+        .insert([
+          {
+            liga_id: liga.id,
+            temporada_id: temporadaActual.id,
+            equipo_local: equipoLocal,
+            equipo_visitante: equipoVisitante,
+            fecha,
+            hora,
+            cancha,
+            estado: "Programado",
+          },
+        ]);
+
+      if (error) {
+        console.error("Error al guardar partido:", error);
+        mostrarAviso("error", `No se pudo guardar el partido: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+        return;
+      }
+
+      mostrarAviso("exito", "Se guardó el partido.");
 
       limpiarFormulario();
       await cargarPartidos();
-
-      return;
+    } finally {
+      setGuardando(false);
     }
-
-    // Cada partido pertenece a la temporada activa de esta liga
-    // (si no hay ninguna marcada como activa, a la más reciente).
-    const { data: temporadaActual } = await supabase
-      .from("admin_temporadas")
-      .select("id")
-      .eq("liga_id", liga.id)
-      .order("activa", { ascending: false })
-      .order("id", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    if (!temporadaActual) {
-      alert("Esta liga todavía no tiene una temporada creada. Pide a la plataforma que la configure.");
-      return;
-    }
-
-    const { error } = await supabase
-      .from("partidos")
-      .insert([
-        {
-          liga_id: liga.id,
-          temporada_id: temporadaActual.id,
-          equipo_local: equipoLocal,
-          equipo_visitante: equipoVisitante,
-          fecha,
-          hora,
-          cancha,
-          estado: "Programado",
-        },
-      ]);
-
-    if (error) {
-      console.error("Error al guardar partido:", error);
-      alert(error.message);
-      return;
-    }
-
-    alert("📅 Partido guardado correctamente.");
-
-    limpiarFormulario();
-    await cargarPartidos();
   }
 
-  function editarPartido(partido: any) {
+  function editarPartido(partido: PartidoFila) {
     setEditandoId(partido.id);
     setEquipoLocal(partido.equipo_local ?? "");
     setEquipoVisitante(partido.equipo_visitante ?? "");
@@ -182,32 +231,37 @@ export default function AdminPartidos() {
     });
   }
 
-  async function eliminarPartido(id: number) {
+  async function eliminarPartido(partido: PartidoFila) {
     const confirmar = confirm(
-      "¿Estás seguro de que deseas eliminar este partido?"
+      `¿Eliminar el partido ${partido.equipo_local} vs ${partido.equipo_visitante} (${partido.fecha})? Esta acción no se puede deshacer.`
     );
 
     if (!confirmar) return;
 
-    const { error } = await supabase
-      .from("partidos")
-      .delete()
-      .eq("liga_id", liga.id)
-      .eq("id", id);
+    setEliminandoId(partido.id);
+    try {
+      const { error } = await supabase
+        .from("partidos")
+        .delete()
+        .eq("liga_id", liga.id)
+        .eq("id", partido.id);
 
-    if (error) {
-      console.error("Error al eliminar partido:", error);
-      alert(error.message);
-      return;
+      if (error) {
+        console.error("Error al eliminar partido:", error);
+        mostrarAviso("error", `No se pudo eliminar el partido: ${error.message}.`);
+        return;
+      }
+
+      mostrarAviso("exito", "Se eliminó el partido.");
+
+      limpiarFormulario();
+      await cargarPartidos();
+    } finally {
+      setEliminandoId(null);
     }
-
-    alert("🗑️ Partido eliminado correctamente.");
-
-    limpiarFormulario();
-    await cargarPartidos();
   }
 
-  async function registrarResultado(partido: any) {
+  async function registrarResultado(partido: PartidoFila) {
     const local = prompt(
       `Puntos de ${partido.equipo_local}`,
       partido.puntos_local?.toString() ?? "0"
@@ -231,7 +285,7 @@ export default function AdminPartidos() {
       puntosLocal < 0 ||
       puntosVisitante < 0
     ) {
-      alert("Introduce resultados válidos.");
+      mostrarAviso("error", "Los puntos deben ser números de 0 o más. Vuelve a registrar el resultado.");
       return;
     }
 
@@ -247,276 +301,188 @@ export default function AdminPartidos() {
 
     if (error) {
       console.error("Error al guardar resultado:", error);
-      alert(error.message);
+      mostrarAviso("error", `No se pudo guardar el resultado: ${error.message}. Inténtalo de nuevo.`);
       return;
     }
 
-    alert("🏆 Resultado guardado correctamente.");
+    mostrarAviso("exito", `Se guardó el resultado de ${partido.equipo_local} vs ${partido.equipo_visitante}.`);
 
     await cargarPartidos();
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 p-4 pt-32 md:p-10">
-      <div className="max-w-5xl mx-auto">
+    <div className="max-w-5xl">
+      <TituloPagina subtitulo={`Programa los partidos de ${nombreLiga} y registra sus resultados.`}>
+        Partidos
+      </TituloPagina>
 
-        <div className="flex justify-end mb-6">
-          <button
-            onClick={async () => {
-              await supabase.auth.signOut();
-              router.push("/login");
-            }}
-            className="bg-red-600 hover:bg-red-700 text-white font-bold px-5 py-3 rounded-xl"
-          >
-            🚪 Cerrar sesión
-          </button>
+      {aviso && (
+        <div className="mb-4">
+          <Aviso tipo={aviso.tipo} onCerrar={() => setAviso(null)}>
+            {aviso.texto}
+          </Aviso>
         </div>
+      )}
 
-        <h1 className="text-3xl md:text-4xl font-black text-blue-900 text-center mb-2">
-          ⚙️ Panel Administrativo {nombreLiga}
-        </h1>
-
-        <h2 className="text-xl md:text-2xl font-bold text-center mb-8">
-          📅 Gestión de Partidos
+      <div className="rounded-xl border border-linea bg-superficie p-5 md:p-8">
+        <h2 className="mb-6 text-xl font-bold text-tinta">
+          {editandoId ? "Editando partido" : "Nuevo partido"}
         </h2>
 
-        <div className="bg-white rounded-2xl shadow-lg p-5 md:p-8">
-
-          <h3 className="text-xl md:text-2xl font-bold mb-6">
-            {editandoId
-              ? "✏️ Editando Partido"
-              : "➕ Nuevo Partido"}
-          </h3>
-
-          <form
-            onSubmit={guardarPartido}
-            className="grid gap-4"
+        <form
+          onSubmit={guardarPartido}
+          className="grid gap-4"
+        >
+          <Campo
+            como="select"
+            etiqueta="Equipo local"
+            required
+            value={equipoLocal}
+            onChange={(e) => setEquipoLocal(e.target.value)}
           >
-            <select
-              required
-              value={equipoLocal}
-              onChange={(e) =>
-                setEquipoLocal(e.target.value)
-              }
-              className="border rounded-xl p-3"
-            >
-              <option value="">
-                Equipo Local
+            <option value="">Equipo Local</option>
+
+            {equipos.map((equipo) => (
+              <option key={equipo.id} value={equipo.nombre}>
+                {equipo.nombre}
               </option>
+            ))}
+          </Campo>
 
-              {equipos.map((equipo) => (
-                <option
-                  key={equipo.id}
-                  value={equipo.nombre}
-                >
-                  {equipo.nombre}
-                </option>
-              ))}
-            </select>
+          <Campo
+            como="select"
+            etiqueta="Equipo visitante"
+            required
+            value={equipoVisitante}
+            onChange={(e) => setEquipoVisitante(e.target.value)}
+          >
+            <option value="">Equipo Visitante</option>
 
-            <select
-              required
-              value={equipoVisitante}
-              onChange={(e) =>
-                setEquipoVisitante(e.target.value)
-              }
-              className="border rounded-xl p-3"
-            >
-              <option value="">
-                Equipo Visitante
+            {equipos.map((equipo) => (
+              <option key={equipo.id} value={equipo.nombre}>
+                {equipo.nombre}
               </option>
+            ))}
+          </Campo>
 
-              {equipos.map((equipo) => (
-                <option
-                  key={equipo.id}
-                  value={equipo.nombre}
-                >
-                  {equipo.nombre}
-                </option>
-              ))}
-            </select>
-
-            <input
-              required
-              type="date"
-              value={fecha}
-              onChange={(e) =>
-                setFecha(e.target.value)
-              }
-              className="border rounded-xl p-3"
-            />
-
-            <input
-              required
-              type="text"
-              placeholder="Hora (Ej: 1:30 PM)"
-              value={hora}
-              onChange={(e) =>
-                setHora(e.target.value)
-              }
-              className="border rounded-xl p-3"
-            />
-
-            <input
-              required
-              type="text"
-              placeholder="Cancha"
-              value={cancha}
-              onChange={(e) =>
-                setCancha(e.target.value)
-              }
-              className="border rounded-xl p-3"
-            />
-
-            <button
-              type="submit"
-              className="bg-blue-900 hover:bg-blue-800 text-white p-4 rounded-xl font-bold"
-            >
-              {editandoId
-                ? "✏️ Actualizar Partido"
-                : "💾 Guardar Partido"}
-            </button>
-
-            {editandoId && (
-              <button
-                type="button"
-                onClick={limpiarFormulario}
-                className="bg-slate-200 hover:bg-slate-300 text-slate-800 p-4 rounded-xl font-bold"
-              >
-                Cancelar edición
-              </button>
-            )}
-
-          </form>
-
-          <CargaMasivaPartidos
-            existentes={partidos.map((p) => ({ fecha: p.fecha, local: p.equipo_local, visitante: p.equipo_visitante }))}
-            onGuardado={() => void cargarPartidos()}
+          <Campo
+            etiqueta="Fecha"
+            required
+            type="date"
+            value={fecha}
+            onChange={(e) => setFecha(e.target.value)}
           />
 
-          <hr className="my-8" />
+          <Campo
+            etiqueta="Hora"
+            required
+            type="text"
+            placeholder="Hora (Ej: 1:30 PM)"
+            value={hora}
+            onChange={(e) => setHora(e.target.value)}
+          />
 
-          <h3 className="text-xl md:text-2xl font-bold mb-4">
-            Partidos Registrados
-          </h3>
+          <Campo
+            etiqueta="Cancha"
+            required
+            type="text"
+            placeholder="Cancha"
+            value={cancha}
+            onChange={(e) => setCancha(e.target.value)}
+          />
 
-          {partidos.length === 0 ? (
-            <p className="text-center text-gray-500 py-6">
-              No hay partidos registrados.
-            </p>
-          ) : (
-            <div className="space-y-3">
+          <Boton type="submit" tamano="lg" cargando={guardando}>
+            {editandoId ? "Actualizar partido" : "Guardar partido"}
+          </Boton>
 
-              {partidos.map((partido) => {
-                const finalizado =
-                  partido.estado === "Finalizado";
-
-                return (
-                  <div
-                    key={partido.id}
-                    className="border rounded-xl p-4 bg-slate-50"
-                  >
-                    <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4">
-
-                      <div>
-                        <p className="font-black text-lg md:text-xl">
-                          {partido.equipo_local}
-
-                          <span className="mx-2 text-red-600 font-black">
-                            VS
-                          </span>
-
-                          {partido.equipo_visitante}
-                        </p>
-
-                        <p className="mt-2">
-                          📅 {partido.fecha}
-                        </p>
-
-                        <p>
-                          🕐 {partido.hora}
-                        </p>
-
-                        <p>
-                          📍 {partido.cancha}
-                        </p>
-
-                        {finalizado ? (
-                          <>
-                            <p className="font-black text-green-700 text-xl mt-3">
-                              🏆 {partido.puntos_local} -{" "}
-                              {partido.puntos_visitante}
-                            </p>
-
-                            <p className="font-bold text-green-600 mt-1">
-                              FINALIZADO
-                            </p>
-                          </>
-                        ) : (
-                          <p className="font-bold text-yellow-600 mt-3">
-                            ⏳ PROGRAMADO
-                          </p>
-                        )}
-                      </div>
-
-                      <span
-                        className={
-                          finalizado
-                            ? "inline-block bg-green-100 text-green-700 px-4 py-2 rounded-full font-bold"
-                            : "inline-block bg-yellow-100 text-yellow-700 px-4 py-2 rounded-full font-bold"
-                        }
-                      >
-                        {partido.estado || "Programado"}
-                      </span>
-
-                    </div>
-
-                    <div className="flex flex-col md:flex-row gap-2 mt-4">
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          editarPartido(partido)
-                        }
-                        className="bg-amber-500 hover:bg-amber-600 text-white px-4 py-3 rounded-lg font-bold"
-                      >
-                        ✏️ Editar
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          registrarResultado(partido)
-                        }
-                        className="bg-green-600 hover:bg-green-700 text-white px-4 py-3 rounded-lg font-bold"
-                      >
-                        🏆 {finalizado
-                          ? "Editar Resultado"
-                          : "Registrar Resultado"}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          eliminarPartido(partido.id)
-                        }
-                        className="bg-red-600 hover:bg-red-700 text-white px-4 py-3 rounded-lg font-bold"
-                      >
-                        🗑️ Eliminar
-                      </button>
-
-                    </div>
-
-                  </div>
-                );
-              })}
-
-            </div>
+          {editandoId && (
+            <Boton variante="secundario" tamano="lg" onClick={limpiarFormulario}>
+              Cancelar edición
+            </Boton>
           )}
+        </form>
 
-        </div>
+        <CargaMasivaPartidos
+          existentes={partidos.map((p) => ({ fecha: p.fecha, local: p.equipo_local, visitante: p.equipo_visitante }))}
+          onGuardado={() => void cargarPartidos()}
+        />
 
+        <hr className="my-8 border-linea" />
+
+        <h2 className="mb-4 text-xl font-bold text-tinta">
+          Partidos registrados
+        </h2>
+
+        {partidos.length === 0 ? (
+          <p className="py-6 text-center text-tenue">
+            No hay partidos registrados.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {partidos.map((partido) => {
+              const finalizado = partido.estado === "Finalizado";
+
+              return (
+                <div
+                  key={partido.id}
+                  className="rounded-xl border border-linea bg-superficie p-4 text-tinta"
+                >
+                  <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                    <div>
+                      <p className="text-lg font-black md:text-xl">
+                        {partido.equipo_local}
+                        <span className="mx-2 font-black text-error">VS</span>
+                        {partido.equipo_visitante}
+                      </p>
+
+                      <p className="mt-2">Fecha: {partido.fecha}</p>
+                      <p>Hora: {partido.hora}</p>
+                      <p>Cancha: {partido.cancha}</p>
+
+                      {finalizado && (
+                        <p className="mt-3 text-xl font-black text-exito">
+                          {partido.puntos_local} - {partido.puntos_visitante}
+                        </p>
+                      )}
+                    </div>
+
+                    <span
+                      className={
+                        finalizado
+                          ? "inline-block rounded-full bg-green-100 px-4 py-2 text-sm font-bold text-green-900"
+                          : "inline-block rounded-full bg-amber-100 px-4 py-2 text-sm font-bold text-amber-900"
+                      }
+                    >
+                      {partido.estado || "Programado"}
+                    </span>
+                  </div>
+
+                  <div className="mt-4 flex flex-col gap-2 md:flex-row">
+                    <Boton
+                      variante="secundario"
+                      onClick={() => editarPartido(partido)}
+                    >
+                      Editar
+                    </Boton>
+
+                    <Boton onClick={() => registrarResultado(partido)}>
+                      {finalizado ? "Editar resultado" : "Registrar resultado"}
+                    </Boton>
+
+                    <Boton
+                      variante="peligro"
+                      disabled={eliminandoId === partido.id}
+                      onClick={() => eliminarPartido(partido)}
+                    >
+                      {eliminandoId === partido.id ? "Eliminando…" : "Eliminar"}
+                    </Boton>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
-    </main>
+    </div>
   );
 }

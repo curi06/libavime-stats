@@ -12,7 +12,7 @@ type Paso = { listo: boolean; titulo: string; detalle: string; ruta: string };
  * todo está configurado.
  */
 export default function PrimerosPasos() {
-  const { liga, equipos, ruta } = useLiga();
+  const { liga, equipos, ruta, temporadas } = useLiga();
   const [verTodo, setVerTodo] = useState(false);
   const [conteo, setConteo] = useState<{ jugadores: number; partidos: number; miembros: number; esAdmin: boolean } | null>(null);
 
@@ -47,7 +47,7 @@ export default function PrimerosPasos() {
     {
       listo: Boolean(liga.logo_url),
       titulo: "Personaliza tu liga",
-      detalle: "Sube el logo y elige los colores.",
+      detalle: "Sube el logo de tu liga.",
       ruta: "/admin/configuracion",
     },
     {
@@ -61,6 +61,12 @@ export default function PrimerosPasos() {
       titulo: "Agrega jugadores",
       detalle: `${conteo.jugadores} registrados.`,
       ruta: "/admin/jugadores",
+    },
+    {
+      listo: temporadas.length > 0,
+      titulo: "Crea una temporada",
+      detalle: `${temporadas.length} creadas.`,
+      ruta: "/admin/temporadas",
     },
     {
       listo: conteo.partidos > 0,
@@ -82,36 +88,47 @@ export default function PrimerosPasos() {
   const visibles = verTodo ? pasos : pasos.filter((p) => !p.listo);
 
   return (
-    <section className="rounded-2xl border-2 border-orange-200 bg-orange-50 p-4">
+    <section className="rounded-xl border border-linea bg-superficie p-4 md:p-6">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-black text-slate-900">🚀 Primeros pasos</h2>
-        <span className="rounded-full bg-white px-3 py-1 text-sm font-black text-orange-700">
+        <h2 className="text-lg font-bold text-tinta">🚀 Primeros pasos</h2>
+        <span className="rounded-full bg-liga-suave px-3 py-1 text-sm font-bold text-tinta">
           {completados} de {pasos.length}
         </span>
       </div>
-      <div className="mt-3 h-2 overflow-hidden rounded-full bg-orange-100">
-        <div className="h-full bg-orange-500 transition-all" style={{ width: `${(completados / pasos.length) * 100}%` }} />
+      <div
+        role="progressbar"
+        aria-label="Progreso de los primeros pasos"
+        aria-valuemin={0}
+        aria-valuemax={pasos.length}
+        aria-valuenow={completados}
+        aria-valuetext={`${completados} de ${pasos.length} pasos completados`}
+        className="mt-3 h-2 overflow-hidden rounded-full bg-linea"
+      >
+        <div className="h-full bg-liga transition-all" style={{ width: `${(completados / pasos.length) * 100}%` }} />
       </div>
       <ol className="mt-3 space-y-2">
         {visibles.map((paso) => (
           <li key={paso.titulo}>
             <Link
               href={ruta(paso.ruta)}
-              className={`flex items-center gap-3 rounded-2xl bg-white p-3 transition hover:shadow ${paso.listo ? "opacity-60" : ""}`}
+              className={`flex min-h-11 items-center gap-3 rounded-lg border border-linea bg-superficie p-3 transition hover:bg-fondo ${paso.listo ? "opacity-80" : ""}`}
             >
-              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-black ${paso.listo ? "bg-green-500 text-white" : "bg-orange-100 text-orange-700"}`}>
-                {paso.listo ? "✓" : pasos.indexOf(paso) + 1}
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full font-bold ${paso.listo ? "bg-exito text-white" : "bg-liga-suave text-tinta"}`}>
+                {paso.listo ? <span aria-hidden="true">✓</span> : pasos.indexOf(paso) + 1}
               </span>
               <span>
-                <span className={`block font-black ${paso.listo ? "text-slate-500 line-through" : "text-slate-900"}`}>{paso.titulo}</span>
-                <span className="text-sm text-slate-600">{paso.detalle}</span>
+                <span className={`block font-bold ${paso.listo ? "text-tenue line-through" : "text-tinta"}`}>
+                  {paso.listo && <span className="sr-only">Listo: </span>}
+                  {paso.titulo}
+                </span>
+                <span className="text-sm text-tenue">{paso.detalle}</span>
               </span>
             </Link>
           </li>
         ))}
       </ol>
       {completados > 0 && (
-        <button type="button" onClick={() => setVerTodo((v) => !v)} className="mt-2 text-sm font-bold text-orange-700">
+        <button type="button" onClick={() => setVerTodo((v) => !v)} className="mt-2 min-h-11 text-sm font-bold text-liga underline">
           {verTodo ? "Ocultar lo que ya está listo" : `Ver los ${completados} pasos listos`}
         </button>
       )}

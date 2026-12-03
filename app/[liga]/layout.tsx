@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { LigaProvider } from "@/app/components/LigaContext";
 import { obtenerLiga } from "@/lib/liga-servidor";
 import { LIGA_HISTORICA, logoLiga, nombreCortoLiga } from "@/lib/liga";
+import { variablesLiga } from "@/lib/tema";
 
 type Props = {
   children: React.ReactNode;
@@ -53,8 +54,10 @@ export default async function LayoutLiga({ children, params }: Props) {
   if (!datos) notFound();
 
   return (
-    <LigaProvider liga={datos.liga} equipos={datos.equipos} temporadas={datos.temporadas}>
-      {children}
-    </LigaProvider>
+    <div className="contents" style={variablesLiga(datos.liga)}>
+      <LigaProvider liga={datos.liga} equipos={datos.equipos} temporadas={datos.temporadas}>
+        {children}
+      </LigaProvider>
+    </div>
   );
 }

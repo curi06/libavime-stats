@@ -110,18 +110,20 @@ export default async function JugadorPage({
       <>
         <Navbar />
 
-        <main className="min-h-screen bg-slate-100 pt-24 p-4 md:p-10">
-          <div className="max-w-4xl mx-auto bg-white rounded-3xl shadow-2xl p-10 text-center">
-            <h1 className="text-3xl font-black">
+        <main className="min-h-screen bg-fondo">
+          <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
+          <div className="bg-superficie border border-linea rounded-xl p-10 text-center">
+            <h1 className="text-3xl font-extrabold text-tinta">
               Jugador no encontrado
             </h1>
 
             <Link
               href={ruta("/jugadores")}
-              className="inline-block mt-6 bg-blue-900 text-white px-6 py-3 rounded-xl font-bold"
+              className="inline-block mt-6 bg-liga text-liga-texto px-6 py-3 rounded-xl font-bold"
             >
               Volver a jugadores
             </Link>
+          </div>
           </div>
         </main>
       </>
@@ -204,12 +206,12 @@ export default async function JugadorPage({
     "#1E3A8A";
 
   const promedios = [
-    { texto: "Partidos", valor: String(partidosJugados), sigla: "PJ", fondo: "bg-slate-100", color: "text-slate-800" },
-    { texto: "Puntos", valor: promedio(puntosTotales), sigla: "PPG", fondo: "bg-blue-100", color: "text-blue-900" },
-    { texto: "Rebotes", valor: promedio(rebotesTotales), sigla: "RPG", fondo: "bg-green-100", color: "text-green-700" },
-    { texto: "Asistencias", valor: promedio(asistenciasTotales), sigla: "APG", fondo: "bg-red-100", color: "text-red-700" },
+    { texto: "Partidos", valor: String(partidosJugados), sigla: "PJ", fondo: "bg-liga-suave", color: "text-tinta" },
+    { texto: "Puntos", valor: promedio(puntosTotales), sigla: "PPG", fondo: "bg-liga-suave", color: "text-tinta" },
+    { texto: "Rebotes", valor: promedio(rebotesTotales), sigla: "RPG", fondo: "bg-liga-suave", color: "text-tinta" },
+    { texto: "Asistencias", valor: promedio(asistenciasTotales), sigla: "APG", fondo: "bg-liga-suave", color: "text-tinta" },
     ...(conTiros
-      ? [{ texto: "Tiros de campo", valor: porcentaje(encestados, intentos), sigla: "TC%", fondo: "bg-violet-100", color: "text-violet-800" }]
+      ? [{ texto: "Tiros de campo", valor: porcentaje(encestados, intentos), sigla: "TC%", fondo: "bg-liga-suave", color: "text-tinta" }]
       : []),
     ...(conFaltas
       ? [{
@@ -219,17 +221,17 @@ export default async function JugadorPage({
             return n ? (faltasTotales / n).toFixed(1) : "0";
           })(),
           sigla: "FPG",
-          fondo: "bg-amber-100",
-          color: "text-amber-700",
+          fondo: "bg-liga-suave",
+          color: "text-tinta",
         }]
       : []),
   ];
   const totales = [
-    { texto: "Puntos", valor: String(puntosTotales), color: "text-blue-900" },
-    { texto: "Rebotes", valor: String(rebotesTotales), color: "text-green-700" },
-    { texto: "Asistencias", valor: String(asistenciasTotales), color: "text-red-700" },
-    ...(conTiros ? [{ texto: "Tiros de campo", valor: `${encestados}/${intentos}`, color: "text-violet-800" }] : []),
-    ...(conFaltas ? [{ texto: "Faltas", valor: String(faltasTotales), color: "text-amber-700" }] : []),
+    { texto: "Puntos", valor: String(puntosTotales), color: "text-tinta" },
+    { texto: "Rebotes", valor: String(rebotesTotales), color: "text-tinta" },
+    { texto: "Asistencias", valor: String(asistenciasTotales), color: "text-tinta" },
+    ...(conTiros ? [{ texto: "Tiros de campo", valor: `${encestados}/${intentos}`, color: "text-tinta" }] : []),
+    ...(conFaltas ? [{ texto: "Faltas", valor: String(faltasTotales), color: "text-tinta" }] : []),
   ];
   const celda = "px-2 py-2.5 text-center tabular-nums";
 
@@ -237,9 +239,9 @@ export default async function JugadorPage({
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-slate-100 pt-24 p-4 md:p-10 md:pt-20">
-        <div className="max-w-5xl mx-auto">
-          <div className="bg-white rounded-3xl shadow-2xl overflow-hidden">
+      <main className="min-h-screen bg-fondo">
+        <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
+          <div className="bg-superficie border border-linea rounded-xl overflow-hidden">
             {/* ENCABEZADO */}
             <div style={{ backgroundColor: colorEquipo }} className="text-white p-8 md:p-10 text-center">
               <div className="relative mx-auto h-56 w-56 overflow-hidden rounded-full border-4 border-white bg-white shadow-2xl">
@@ -260,11 +262,11 @@ export default async function JugadorPage({
 
             {/* PROMEDIOS */}
             <div className="p-5 md:p-10">
-              <h2 className="text-2xl md:text-3xl font-black text-center text-blue-900 mb-6">📊 Estadísticas de la temporada</h2>
+              <h2 className="text-xl md:text-2xl font-extrabold text-tinta mb-6"><span aria-hidden="true">📊 </span>Estadísticas de la temporada</h2>
               <div className={`grid grid-cols-2 gap-3 md:gap-5 ${promedios.length > 4 ? "md:grid-cols-3 lg:grid-cols-6" : "md:grid-cols-4"}`}>
                 {promedios.map((p) => (
                   <div key={p.sigla} className={`${p.fondo} rounded-2xl p-4 md:p-6 text-center`}>
-                    <p className="text-sm text-gray-600">{p.texto}</p>
+                    <p className="text-sm text-tenue">{p.texto}</p>
                     <p className={`text-4xl md:text-5xl font-black mt-2 tabular-nums ${p.color}`}>{p.valor}</p>
                     <p className="font-bold mt-1">{p.sigla}</p>
                   </div>
@@ -274,30 +276,30 @@ export default async function JugadorPage({
               {/* TOTALES */}
               <div className={`grid grid-cols-2 gap-3 md:gap-5 mt-5 ${totales.length > 3 ? "md:grid-cols-5" : "md:grid-cols-3"}`}>
                 {totales.map((t) => (
-                  <div key={t.texto} className="border rounded-2xl p-4 text-center">
-                    <p className="text-sm text-gray-500">{t.texto} totales</p>
+                  <div key={t.texto} className="border border-linea rounded-xl p-4 text-center">
+                    <p className="text-sm text-tenue">{t.texto} totales</p>
                     <p className={`text-2xl md:text-3xl font-black tabular-nums ${t.color}`}>{t.valor}</p>
                   </div>
                 ))}
               </div>
 
               {/* PARTIDO POR PARTIDO */}
-              <h2 className="mt-10 mb-4 text-xl md:text-2xl font-black text-blue-900">🗓️ Partido por partido</h2>
+              <h2 className="mt-10 mb-4 text-xl md:text-2xl font-extrabold text-tinta"><span aria-hidden="true">🗓️ </span>Partido por partido</h2>
               {juegos.length === 0 ? (
-                <p className="rounded-2xl bg-slate-50 p-6 text-center text-slate-500">Todavía no tiene partidos finalizados esta temporada.</p>
+                <p className="rounded-xl border border-linea bg-superficie p-6 text-center text-tenue">Todavía no tiene partidos finalizados esta temporada.</p>
               ) : (
-                <div className="overflow-x-auto rounded-2xl border">
+                <div className="overflow-x-auto rounded-xl border border-linea">
                   <table className="w-full text-sm" style={{ minWidth: 300 + (4 + (conTiros ? 2 : 0) + (conFaltas ? 1 : 0)) * 44 }}>
                     <thead>
-                      <tr className="bg-slate-100 text-[11px] font-black uppercase text-gray-500">
-                        <th className="px-3 py-2.5 text-left">Partido</th>
-                        <th className={celda}>Res.</th>
-                        <th className={celda}>PTS</th>
-                        {conTiros && <th className={celda}>TC</th>}
-                        {conTiros && <th className={celda}>TC%</th>}
-                        <th className={celda}>REB</th>
-                        <th className={celda}>AST</th>
-                        {conFaltas && <th className={celda}>F</th>}
+                      <tr className="bg-superficie text-tenue text-xs font-semibold border-b border-linea-fuerte">
+                        <th scope="col" className="px-3 py-2.5 text-left">Partido</th>
+                        <th scope="col" className={celda}>Res.</th>
+                        <th scope="col" className={celda}>PTS</th>
+                        {conTiros && <th scope="col" className={celda}>TC</th>}
+                        {conTiros && <th scope="col" className={celda}>TC%</th>}
+                        <th scope="col" className={celda}>REB</th>
+                        <th scope="col" className={celda}>AST</th>
+                        {conFaltas && <th scope="col" className={celda}>F</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -310,11 +312,11 @@ export default async function JugadorPage({
                         const enc = Number(r.tiros_encestados) || 0;
                         const intentosJuego = enc + (Number(r.tiros_fallados) || 0);
                         return (
-                          <tr key={partido.id} className={`border-t ${jugo(r) ? "hover:bg-slate-50" : "text-slate-400"}`}>
+                          <tr key={partido.id} className={`border-b border-linea ${jugo(r) ? "hover:bg-liga-suave" : "text-tenue"}`}>
                             <td className="px-3 py-2.5">
-                              <Link href={ruta(`/resultados/${partido.id}`)} className="block hover:text-blue-700">
+                              <Link href={ruta(`/resultados/${partido.id}`)} className="block hover:text-liga">
                                 <span className="font-black">{esLocal ? "vs" : "@"} {rival}</span>
-                                <span className="block text-xs text-slate-500">{partido.fecha}</span>
+                                <span className="block text-xs text-tenue">{partido.fecha}</span>
                               </Link>
                             </td>
                             <td className={`${celda} font-black ${gano ? "text-green-700" : "text-red-600"}`}>
@@ -322,9 +324,9 @@ export default async function JugadorPage({
                             </td>
                             {jugo(r) ? (
                               <>
-                                <td className={`${celda} text-base font-black text-blue-900`}>{Number(r.puntos) || 0}</td>
+                                <td className={`${celda} text-base font-black text-tinta`}>{Number(r.puntos) || 0}</td>
                                 {conTiros && <td className={`${celda} font-bold`}>{intentosJuego > 0 ? `${enc}/${intentosJuego}` : "—"}</td>}
-                                {conTiros && <td className={`${celda} text-slate-600`}>{porcentaje(enc, intentosJuego)}</td>}
+                                {conTiros && <td className={`${celda} text-tenue`}>{porcentaje(enc, intentosJuego)}</td>}
                                 <td className={`${celda} font-bold`}>{Number(r.rebotes) || 0}</td>
                                 <td className={`${celda} font-bold`}>{Number(r.asistencias) || 0}</td>
                                 {conFaltas && (

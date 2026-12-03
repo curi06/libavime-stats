@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
 import { logoLiga, nombreCortoLiga, rutaLiga, type Liga } from "@/lib/liga";
+import { Boton } from "@/app/components/ui";
 import CerrarSesionCuenta from "./CerrarSesion";
 
 export const metadata: Metadata = { title: "Mi cuenta · Quinteto Pro", robots: { index: false } };
@@ -51,22 +52,22 @@ export default async function CuentaPage() {
   if (destinos.length === 1) redirect(destinos[0].href);
 
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-12">
+    <main className="min-h-screen bg-fondo px-4 py-12">
       <div className="mx-auto max-w-md">
         <header className="text-center">
-          <p className="text-5xl">🏀</p>
-          <h1 className="mt-2 text-3xl font-black text-slate-900">Mi cuenta</h1>
-          <p className="mt-1 break-all text-sm text-slate-500">{user.email}</p>
+          <p className="text-5xl" aria-hidden="true">🏀</p>
+          <h1 className="mt-2 text-3xl font-extrabold text-tinta">Mi cuenta</h1>
+          <p className="mt-1 break-all text-sm text-tenue">{user.email}</p>
         </header>
 
         {destinos.length > 0 ? (
           <section className="mt-8 space-y-3">
-            <p className="text-center font-bold text-slate-600">¿A dónde quieres entrar?</p>
+            <p className="text-center font-bold text-tenue">¿A dónde quieres entrar?</p>
             {destinos.map((d) => (
               <Link
                 key={d.href}
                 href={d.href}
-                className="flex items-center gap-4 rounded-2xl bg-white p-4 shadow transition hover:-translate-y-0.5 hover:shadow-lg"
+                className="flex items-center gap-4 min-h-11 rounded-2xl border border-linea bg-superficie p-4 transition hover:bg-fondo"
                 style={d.color ? { borderLeft: `6px solid ${d.color}` } : undefined}
               >
                 {d.logo && (
@@ -74,23 +75,23 @@ export default async function CuentaPage() {
                   <img src={d.logo} alt="" className="h-12 w-12 shrink-0 object-contain" />
                 )}
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-lg font-black text-slate-900">{d.titulo}</p>
-                  <p className="text-sm text-slate-500">{d.detalle}</p>
+                  <p className="truncate text-lg font-black text-tinta">{d.titulo}</p>
+                  <p className="text-sm text-tenue">{d.detalle}</p>
                 </div>
-                <span className="text-xl text-slate-400">→</span>
+                <span aria-hidden="true" className="text-xl text-tenue">→</span>
               </Link>
             ))}
           </section>
         ) : (
-          <section className="mt-8 rounded-3xl bg-white p-6 text-center shadow">
-            <p className="font-bold text-slate-700">Tu cuenta todavía no pertenece a ninguna liga.</p>
-            <p className="mt-2 text-sm text-slate-500">
+          <section className="mt-8 rounded-2xl border border-linea bg-superficie p-6 text-center">
+            <p className="font-bold text-tinta">Tu cuenta todavía no pertenece a ninguna liga.</p>
+            <p className="mt-2 text-sm text-tenue">
               Si te invitaron, pide al administrador de tu liga que te invite de nuevo. Si organizas una
               liga, puedes solicitar su cuenta.
             </p>
-            <Link href="/registro" className="mt-5 inline-block rounded-xl bg-orange-500 px-5 py-3 font-black text-white">
+            <Boton href="/registro" className="mt-5 bg-orange-700! text-white! hover:bg-orange-800!">
               Solicitar mi liga
-            </Link>
+            </Boton>
           </section>
         )}
 

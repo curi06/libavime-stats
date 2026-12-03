@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import Navbar from "@/app/components/Navbar";
+import TituloPagina from "@/app/components/ui/TituloPagina";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
@@ -214,36 +215,35 @@ export default async function ClasificacionPage({
     <>
       <Navbar />
 
-      <main className="min-h-screen bg-slate-100 px-4 pb-16 pt-28 md:px-8">
-        <div className="mx-auto max-w-6xl">
-          <header className="mb-8 text-center">
-            <p className="text-sm font-black uppercase tracking-[0.25em] text-blue-700">
-              {nombreLiga} {temporada}
-            </p>
+      <main className="min-h-screen bg-fondo py-6 md:py-10">
+        <div className="mx-auto max-w-6xl px-4">
+          <TituloPagina subtitulo="Clasificación oficial de la Serie Regular. Los resultados de las finales se muestran por separado.">
+            Tabla de posiciones · Serie Regular
+          </TituloPagina>
+          <p className="-mt-4 mb-6 text-sm font-semibold text-liga">
+            {nombreLiga} {temporada}
+          </p>
 
-            <h1 className="mt-2 text-4xl font-black text-blue-950 md:text-5xl">
-              🏆 TABLA DE POSICIONES · SERIE REGULAR
-            </h1>
-
-            <p className="mx-auto mt-3 max-w-2xl text-gray-600">
-              Clasificación oficial de la Serie Regular. Los resultados de las finales se muestran por separado.
-            </p>
-          </header>
-
-          <section className="overflow-hidden rounded-3xl bg-white shadow-xl">
+          {tabla.length === 0 ? (
+          <section className="rounded-xl border border-linea bg-superficie p-10 text-center">
+            <p className="font-black text-tinta">Todavía no hay equipos en la clasificación.</p>
+            <p className="mt-2 text-sm text-tenue">Aparecerán cuando la liga registre sus equipos y partidos.</p>
+          </section>
+          ) : (
+          <section className="overflow-hidden rounded-xl border border-linea bg-superficie">
             <div className="overflow-x-auto">
               <table className="w-full min-w-[760px] border-collapse">
                 <thead>
-                  <tr className="bg-blue-950 text-white">
-                    <th className="px-4 py-4 text-center text-sm font-black">POS</th>
-                    <th className="px-4 py-4 text-left text-sm font-black">EQUIPO</th>
-                    <th className="px-3 py-4 text-center text-sm font-black">PJ</th>
-                    <th className="px-3 py-4 text-center text-sm font-black">PG</th>
-                    <th className="px-3 py-4 text-center text-sm font-black">PP</th>
-                    <th className="px-3 py-4 text-center text-sm font-black">PF</th>
-                    <th className="px-3 py-4 text-center text-sm font-black">PC</th>
-                    <th className="px-3 py-4 text-center text-sm font-black">DIF</th>
-                    <th className="px-3 py-4 text-center text-sm font-black">% G</th>
+                  <tr className="border-b border-linea-fuerte text-xs font-semibold text-tenue">
+                    <th scope="col" className="px-4 py-3 text-center">Pos.</th>
+                    <th scope="col" className="px-4 py-3 text-left">Equipo</th>
+                    <th scope="col" className="px-3 py-3 text-right">PJ</th>
+                    <th scope="col" className="px-3 py-3 text-right">PG</th>
+                    <th scope="col" className="px-3 py-3 text-right">PP</th>
+                    <th scope="col" className="px-3 py-3 text-right">PF</th>
+                    <th scope="col" className="px-3 py-3 text-right">PC</th>
+                    <th scope="col" className="px-3 py-3 text-right">DIF</th>
+                    <th scope="col" className="px-3 py-3 text-right">% G</th>
                   </tr>
                 </thead>
 
@@ -251,16 +251,16 @@ export default async function ClasificacionPage({
                   {tabla.map((equipo, index) => (
                     <tr
                       key={equipo.slug}
-                      className="border-b border-slate-100 last:border-0 hover:bg-slate-50"
+                      className={`border-b border-linea last:border-0 ${index === 0 ? "bg-liga-suave" : ""}`}
                     >
-                      <td className="px-4 py-4 text-center text-lg font-black text-blue-950">
-                        {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : index + 1}
+                      <td className="px-4 py-3 text-center text-lg font-extrabold text-tinta">
+                        {index === 0 ? <span aria-label="Primer lugar">🥇</span> : index === 1 ? <span aria-label="Segundo lugar">🥈</span> : index === 2 ? <span aria-label="Tercer lugar">🥉</span> : index + 1}
                       </td>
 
-                      <td className="px-4 py-4">
+                      <td className="px-4 py-3">
                         <Link
                           href={ruta(`/equipos/${equipo.slug}`)}
-                          className="flex items-center gap-3 font-black text-blue-950 hover:text-blue-700"
+                          className="flex items-center gap-3 font-extrabold text-tinta hover:text-liga"
                         >
                           <Image
                             src={equipo.logo}
@@ -274,26 +274,26 @@ export default async function ClasificacionPage({
                         </Link>
                       </td>
 
-                      <td className="px-3 py-4 text-center font-bold">{equipo.pj}</td>
-                      <td className="px-3 py-4 text-center font-black text-green-700">{equipo.pg}</td>
-                      <td className="px-3 py-4 text-center font-bold text-red-700">{equipo.pp}</td>
-                      <td className="px-3 py-4 text-center font-bold">{equipo.pf}</td>
-                      <td className="px-3 py-4 text-center font-bold">{equipo.pc}</td>
+                      <td className="px-3 py-3 text-right font-semibold text-tinta">{equipo.pj}</td>
+                      <td className="px-3 py-3 text-right font-bold text-exito">{equipo.pg}</td>
+                      <td className="px-3 py-3 text-right font-semibold text-error">{equipo.pp}</td>
+                      <td className="px-3 py-3 text-right font-semibold text-tinta">{equipo.pf}</td>
+                      <td className="px-3 py-3 text-right font-semibold text-tinta">{equipo.pc}</td>
 
                       <td
-                        className={`px-3 py-4 text-center font-black ${
+                        className={`px-3 py-3 text-right font-bold ${
                           equipo.dif > 0
-                            ? "text-green-700"
+                            ? "text-exito"
                             : equipo.dif < 0
-                              ? "text-red-700"
-                              : "text-gray-600"
+                              ? "text-error"
+                              : "text-tenue"
                         }`}
                       >
                         {equipo.dif > 0 ? "+" : ""}
                         {equipo.dif}
                       </td>
 
-                      <td className="px-3 py-4 text-center font-black">
+                      <td className="px-3 py-3 text-right font-bold text-tinta">
                         {equipo.pct.toFixed(3)}
                       </td>
                     </tr>
@@ -302,22 +302,23 @@ export default async function ClasificacionPage({
               </table>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 border-t border-slate-100 bg-slate-50 p-4 text-center text-xs font-bold text-gray-500 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 border-t border-linea p-4 text-center text-xs font-semibold text-tenue md:grid-cols-4">
               <span>PJ = Partidos jugados</span>
               <span>PG = Partidos ganados</span>
               <span>PP = Partidos perdidos</span>
               <span>DIF = Puntos a favor − puntos en contra</span>
             </div>
 
-            <div className="border-t border-slate-100 bg-blue-50 px-5 py-4 text-center text-xs font-bold text-blue-900">
+            <div className="border-t border-linea bg-liga-suave px-5 py-4 text-center text-xs font-semibold text-tinta">
               Desempate: enfrentamiento directo → diferencia de puntos directos → puntos a favor directos → diferencia general → puntos a favor general.
             </div>
           </section>
+          )}
 
-          <div className="mt-6 text-center">
+          <div className="mt-6">
             <Link
               href={ruta("/equipos")}
-              className="inline-flex rounded-xl bg-blue-950 px-6 py-3 font-black text-white shadow hover:bg-blue-800"
+              className="inline-flex min-h-11 items-center rounded-lg bg-liga px-6 py-3 font-bold text-liga-texto hover:brightness-110"
             >
               ← Ver equipos
             </Link>

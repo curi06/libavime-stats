@@ -1,7 +1,47 @@
 @import "tailwindcss";
 
+@theme inline {
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+  --font-marcador: var(--font-big-shoulders), var(--font-archivo), sans-serif;
+
+  --color-tinta: #14171c;
+  --color-tenue: #4a5058;
+  --color-linea: #e3e6ea;
+  --color-linea-fuerte: #c9ced5;
+  --color-fondo: #f4f6f8;
+  --color-superficie: #ffffff;
+
+  --color-liga: var(--liga, #1e3a8a);
+  --color-liga-texto: var(--liga-texto, #ffffff);
+  --color-liga-2: var(--liga-2, #fbbf24);
+  --color-liga-2-texto: var(--liga-2-texto, #14171c);
+  --color-liga-suave: color-mix(in srgb, var(--liga, #1e3a8a) 8%, #ffffff);
+
+  --color-arena: #0c1220;
+  --color-arena-2: #141c2e;
+  --color-arena-linea: #24304a;
+  --color-arena-tenue: #b7c2d3;
+
+  --color-exito: #15803d;
+  --color-error: #b91c1c;
+  --color-alerta: #b45309;
+  --color-foco: #2563eb;
+}
+
 body {
-  background: #f1f5f9;
-  color: #111827;
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-fondo);
+  color: var(--color-tinta);
+  font-family: var(--font-sans);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--color-foco);
+    outline-offset: 2px;
+  }
+
+  td,
+  th {
+    font-variant-numeric: tabular-nums;
+  }
 }

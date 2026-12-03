@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { Aviso, Boton, Campo } from "@/app/components/ui";
 import { leerLista, MAX_FILAS } from "@/lib/carga-jugadores";
 
 const EJEMPLO = `Juan Pérez, 7, Base, Halcones
@@ -65,56 +66,54 @@ export default function CargaMasivaJugadores({
   }
 
   return (
-    <section className="mt-6 rounded-2xl border-2 border-dashed border-blue-200 bg-blue-50/50 p-4">
+    <section className="mt-6 rounded-xl border-2 border-dashed border-linea-fuerte bg-liga-suave p-4">
       <button
         type="button"
         onClick={() => setAbierta((v) => !v)}
         aria-expanded={abierta}
-        className="flex w-full items-center justify-between text-left text-lg font-black text-blue-950"
+        className="flex w-full items-center justify-between text-left text-lg font-bold text-tinta"
       >
         📋 Cargar varios jugadores a la vez
-        <span className="text-2xl">{abierta ? "−" : "+"}</span>
+        <span className="text-2xl" aria-hidden="true">{abierta ? "−" : "+"}</span>
       </button>
 
       {abierta && (
         <div className="mt-4 space-y-4">
-          <p className="text-sm text-slate-600">
+          <p className="text-sm text-tenue">
             Pega la lista desde WhatsApp o Excel: <strong>un jugador por línea</strong> con nombre,
             número, posición y equipo, separados por coma (el orden del número, la posición y el
             equipo no importa).
           </p>
 
-          <label className="block text-sm font-bold text-slate-700">
-            Equipo para las líneas que no lo indiquen (opcional)
-            <select
-              value={equipoPorDefecto}
-              onChange={(e) => setEquipoPorDefecto(e.target.value)}
-              className="mt-1 w-full rounded-xl border border-slate-300 bg-white p-3"
-            >
-              <option value="">— Ninguno —</option>
-              {equipos.map((e) => (
-                <option key={e.id} value={e.nombre}>{e.nombre}</option>
-              ))}
-            </select>
-          </label>
+          <Campo
+            etiqueta="Equipo para las líneas que no lo indiquen (opcional)"
+            como="select"
+            value={equipoPorDefecto}
+            onChange={(e) => setEquipoPorDefecto(e.target.value)}
+          >
+            <option value="">— Ninguno —</option>
+            {equipos.map((e) => (
+              <option key={e.id} value={e.nombre}>{e.nombre}</option>
+            ))}
+          </Campo>
 
-          <textarea
+          <Campo
+            etiqueta="Lista de jugadores"
+            como="textarea"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             rows={8}
             placeholder={EJEMPLO}
-            aria-label="Lista de jugadores"
-            className="w-full rounded-xl border border-slate-300 bg-white p-3 font-mono text-sm"
           />
 
           {filas.length > 0 && (
-            <div className="rounded-xl bg-white p-3 shadow-sm">
-              <p className="mb-2 text-sm font-bold text-slate-700">
+            <div className="rounded-xl border border-linea bg-superficie p-3">
+              <p className="mb-2 text-sm font-bold text-tinta">
                 Vista previa: {validas.length} listos
-                {conProblema > 0 && <span className="text-amber-700"> · {conProblema} con problemas</span>}
+                {conProblema > 0 && <span className="text-amber-800"> · {conProblema} con problemas</span>}
                 {filas.length >= MAX_FILAS && <span> · máximo {MAX_FILAS} por carga</span>}
               </p>
-              <ul className="max-h-80 divide-y divide-slate-100 overflow-y-auto text-sm">
+              <ul className="max-h-80 divide-y divide-linea overflow-y-auto text-sm">
                 {filas.map((f) => (
                   <li key={f.linea} className="py-2">
                     {f.problema ? (
@@ -124,7 +123,7 @@ export default function CargaMasivaJugadores({
                         <span className="text-xs">{f.problema}</span>
                       </p>
                     ) : (
-                      <p className="text-slate-800">
+                      <p className="text-tinta">
                         ✅ <strong>{f.nombre}</strong>
                         {f.numero !== null && ` · #${f.numero}`}
                         {f.posicion && ` · ${f.posicion}`}
@@ -137,17 +136,18 @@ export default function CargaMasivaJugadores({
             </div>
           )}
 
-          {error && <p role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{error}</p>}
-          {mensaje && <p role="status" className="rounded-xl bg-green-50 p-3 font-bold text-green-800">{mensaje}</p>}
+          {error && <Aviso tipo="error">{error}</Aviso>}
+          {mensaje && <Aviso tipo="exito">{mensaje}</Aviso>}
 
-          <button
-            type="button"
-            disabled={!validas.length || guardando}
+          <Boton
+            tamano="lg"
+            disabled={!validas.length}
+            cargando={guardando}
             onClick={() => void guardar()}
-            className="w-full rounded-xl bg-blue-900 px-6 py-4 font-black text-white disabled:opacity-40"
+            className="w-full"
           >
-            {guardando ? "Guardando…" : `Guardar ${validas.length} jugadores`}
-          </button>
+            {`Guardar ${validas.length} jugadores`}
+          </Boton>
         </div>
       )}
     </section>

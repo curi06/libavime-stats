@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { Aviso, Boton, Campo, Tarjeta, TituloPagina } from "@/app/components/ui";
 import type { ConfiguracionLiga } from "@/lib/liga";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
@@ -147,105 +148,69 @@ export default function ConfiguracionLigaPage() {
     }
   }
 
-  const campo = "mt-1 w-full rounded-xl border border-slate-300 bg-white p-3 outline-none focus:border-blue-600";
-  const etiqueta = "block text-sm font-bold text-slate-700";
-
   return (
     <div className="mx-auto max-w-3xl">
-      <h1 className="text-3xl font-black text-blue-950">⚙️ Configuración de la liga</h1>
-      <p className="mt-1 text-slate-600">
+      <TituloPagina>⚙️ Configuración de la liga</TituloPagina>
+      <p className="-mt-4 mb-6 text-base text-tenue">
         Así se presenta tu liga en{" "}
-        <a href={ruta("/")} className="font-bold text-blue-700 underline" target="_blank" rel="noreferrer">
+        <a href={ruta("/")} className="font-bold text-liga underline" target="_blank" rel="noreferrer">
           su página pública
         </a>
         .
       </p>
 
-      <form onSubmit={guardar} className="mt-6 space-y-6">
-        <section className="rounded-3xl bg-white p-6 shadow">
-          <h2 className="text-lg font-black text-blue-950">Identidad</h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <label className={etiqueta}>
-              Nombre completo
-              <input className={campo} value={f.nombre} onChange={cambiar("nombre")} maxLength={120} required />
-            </label>
-            <label className={etiqueta}>
-              Nombre corto (siglas)
-              <input className={campo} value={f.nombre_corto} onChange={cambiar("nombre_corto")} maxLength={30} />
-            </label>
-            <label className={etiqueta}>
-              Ciudad
-              <input className={campo} value={f.ciudad} onChange={cambiar("ciudad")} maxLength={80} />
-            </label>
+      <form onSubmit={guardar} className="space-y-6">
+        <Tarjeta titulo="Identidad">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Campo etiqueta="Nombre completo" value={f.nombre} onChange={cambiar("nombre")} maxLength={120} required />
+            <Campo etiqueta="Nombre corto (siglas)" value={f.nombre_corto} onChange={cambiar("nombre_corto")} maxLength={30} />
+            <Campo etiqueta="Ciudad" value={f.ciudad} onChange={cambiar("ciudad")} maxLength={80} />
             <div className="grid grid-cols-2 gap-3">
-              <label className={etiqueta}>
-                Color principal
-                <input type="color" className="mt-1 h-12 w-full rounded-xl" value={f.color_primario} onChange={cambiar("color_primario")} />
-              </label>
-              <label className={etiqueta}>
-                Color secundario
-                <input type="color" className="mt-1 h-12 w-full rounded-xl" value={f.color_secundario} onChange={cambiar("color_secundario")} />
-              </label>
+              <Campo etiqueta="Color principal" type="color" value={f.color_primario} onChange={cambiar("color_primario")} />
+              <Campo etiqueta="Color secundario" type="color" value={f.color_secundario} onChange={cambiar("color_secundario")} />
             </div>
-            <label className={`${etiqueta} md:col-span-2`}>
-              Descripción
-              <textarea className={campo} rows={3} value={f.descripcion} onChange={cambiar("descripcion")} maxLength={600} />
-            </label>
+            <div className="md:col-span-2">
+              <Campo etiqueta="Descripción" como="textarea" rows={3} value={f.descripcion} onChange={cambiar("descripcion")} maxLength={600} />
+            </div>
           </div>
-        </section>
+        </Tarjeta>
 
-        <section className="rounded-3xl bg-white p-6 shadow">
-          <h2 className="text-lg font-black text-blue-950">Logo y banner</h2>
-          <div className="mt-4 grid gap-6 md:grid-cols-2">
+        <Tarjeta titulo="Logo y banner">
+          <div className="grid gap-6 md:grid-cols-2">
             <div>
-              <p className={etiqueta}>Logo (cuadrado, PNG recomendado)</p>
+              <p className="text-sm font-bold text-tinta">Logo (cuadrado, PNG recomendado)</p>
               <img
                 src={logoNuevo ? URL.createObjectURL(logoNuevo) : logo}
                 alt="Logo de la liga"
-                className="mt-2 h-28 w-28 rounded-2xl bg-slate-100 object-contain p-2"
+                className="mt-2 h-28 w-28 rounded-xl bg-fondo object-contain p-2"
               />
-              <input type="file" accept="image/*" className="mt-2 w-full min-w-0 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-2 file:font-bold file:text-white" onChange={(e) => setLogoNuevo(e.target.files?.[0] ?? null)} />
+              <div className="mt-2"><Campo etiqueta="Elegir logo" type="file" accept="image/*" onChange={(e) => setLogoNuevo(e.target.files?.[0] ?? null)} /></div>
             </div>
             <div>
-              <p className={etiqueta}>Banner de portada (horizontal, 1536 × 1024 aprox.)</p>
+              <p className="text-sm font-bold text-tinta">Banner de portada (horizontal, 1536 × 1024 aprox.)</p>
               {bannerNuevo || liga.banner_url ? (
                 <img
                   src={bannerNuevo ? URL.createObjectURL(bannerNuevo) : liga.banner_url ?? ""}
                   alt="Banner de la liga"
-                  className="mt-2 h-28 w-full rounded-2xl bg-slate-100 object-cover"
+                  className="mt-2 h-28 w-full rounded-xl bg-fondo object-cover"
                 />
               ) : (
-                <p className="mt-2 rounded-2xl bg-slate-100 p-4 text-sm text-slate-500">
+                <p className="mt-2 rounded-xl bg-fondo p-4 text-sm text-tenue">
                   Sin banner: la portada usa tu logo y tus colores.
                 </p>
               )}
-              <input type="file" accept="image/*" className="mt-2 w-full min-w-0 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-2 file:font-bold file:text-white" onChange={(e) => setBannerNuevo(e.target.files?.[0] ?? null)} />
+              <div className="mt-2"><Campo etiqueta="Elegir banner" type="file" accept="image/*" onChange={(e) => setBannerNuevo(e.target.files?.[0] ?? null)} /></div>
             </div>
           </div>
-        </section>
+        </Tarjeta>
 
-        <section className="rounded-3xl bg-white p-6 shadow">
-          <h2 className="text-lg font-black text-blue-950">Temporada</h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <label className={etiqueta}>
-              Temporada en curso
-              <input className={campo} value={f.temporada} onChange={cambiar("temporada")} maxLength={20} placeholder="2026" />
-            </label>
-            <label className={etiqueta}>
-              Inicio de la temporada
-              <input type="date" className={campo} value={f.inicio_temporada} onChange={cambiar("inicio_temporada")} />
-            </label>
-            <label className={etiqueta}>
-              Inauguración (opcional, muestra una cuenta regresiva)
-              <input type="datetime-local" className={campo} value={f.inauguracion_fecha} onChange={cambiar("inauguracion_fecha")} />
-            </label>
-            <label className={etiqueta}>
-              Lugar de la inauguración
-              <input className={campo} value={f.inauguracion_lugar} onChange={cambiar("inauguracion_lugar")} maxLength={120} />
-            </label>
-            <label className={etiqueta}>
-              Campeón defensor (opcional)
-              <select className={campo} value={f.campeon_equipo} onChange={cambiar("campeon_equipo")}>
+        <Tarjeta titulo="Temporada">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Campo etiqueta="Temporada en curso" value={f.temporada} onChange={cambiar("temporada")} maxLength={20} placeholder="2026" />
+            <Campo etiqueta="Inicio de la temporada" type="date" value={f.inicio_temporada} onChange={cambiar("inicio_temporada")} />
+            <Campo etiqueta="Inauguración (opcional, muestra una cuenta regresiva)" type="datetime-local" value={f.inauguracion_fecha} onChange={cambiar("inauguracion_fecha")} />
+            <Campo etiqueta="Lugar de la inauguración" value={f.inauguracion_lugar} onChange={cambiar("inauguracion_lugar")} maxLength={120} />
+            <Campo etiqueta="Campeón defensor (opcional)" como="select" value={f.campeon_equipo} onChange={cambiar("campeon_equipo")}>
                 <option value="">— Ninguno —</option>
                 {equipos.map((e) => (
                   <option key={e.id} value={e.nombre}>{e.nombre}</option>
@@ -253,39 +218,24 @@ export default function ConfiguracionLigaPage() {
                 {f.campeon_equipo && !equipos.some((e) => e.nombre === f.campeon_equipo) && (
                   <option value={f.campeon_equipo}>{f.campeon_equipo}</option>
                 )}
-              </select>
-            </label>
-            <label className={etiqueta}>
-              Temporada en que fue campeón
-              <input className={campo} value={f.campeon_temporada} onChange={cambiar("campeon_temporada")} maxLength={20} placeholder="2025" />
-            </label>
+              </Campo>
+            <Campo etiqueta="Temporada en que fue campeón" value={f.campeon_temporada} onChange={cambiar("campeon_temporada")} maxLength={20} placeholder="2025" />
           </div>
-        </section>
+        </Tarjeta>
 
-        <section className="rounded-3xl bg-white p-6 shadow">
-          <h2 className="text-lg font-black text-blue-950">Redes sociales</h2>
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            <label className={etiqueta}>
-              Instagram
-              <input className={campo} value={f.instagram} onChange={cambiar("instagram")} placeholder="https://www.instagram.com/tu-liga" />
-            </label>
-            <label className={etiqueta}>
-              YouTube
-              <input className={campo} value={f.youtube} onChange={cambiar("youtube")} placeholder="https://www.youtube.com/@tu-liga" />
-            </label>
+        <Tarjeta titulo="Redes sociales">
+          <div className="grid gap-4 md:grid-cols-2">
+            <Campo etiqueta="Instagram" value={f.instagram} onChange={cambiar("instagram")} placeholder="https://www.instagram.com/tu-liga" />
+            <Campo etiqueta="YouTube" value={f.youtube} onChange={cambiar("youtube")} placeholder="https://www.youtube.com/@tu-liga" />
           </div>
-        </section>
+        </Tarjeta>
 
-        {error && <p role="alert" className="rounded-xl bg-red-50 p-3 font-bold text-red-700">{error}</p>}
-        {mensaje && <p role="status" className="rounded-xl bg-green-50 p-3 font-bold text-green-800">{mensaje}</p>}
+        {error && <Aviso tipo="error">{error}</Aviso>}
+        {mensaje && <Aviso tipo="exito">{mensaje}</Aviso>}
 
-        <button
-          type="submit"
-          disabled={guardando}
-          className="w-full rounded-xl bg-blue-950 px-6 py-4 font-black text-white shadow-lg hover:bg-blue-900 disabled:opacity-50"
-        >
-          {guardando ? "Guardando…" : "Guardar configuración"}
-        </button>
+        <Boton type="submit" tamano="lg" cargando={guardando} className="w-full">
+          Guardar configuración
+        </Boton>
       </form>
     </div>
   );

@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import CargaMasivaJugadores from "@/app/components/admin/CargaMasivaJugadores";
 
 type Jugador = {
@@ -31,6 +32,27 @@ export default function AdminJugadores() {
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState(false);
+  const [eliminandoId, setEliminandoId] = useState<string | null>(null);
+  const [aviso, setAviso] = useState<{
+    tipo: "exito" | "error" | "info";
+    texto: string;
+  } | null>(null);
+  const temporizadorAviso = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function mostrarAviso(tipo: "exito" | "error" | "info", texto: string) {
+    if (temporizadorAviso.current) clearTimeout(temporizadorAviso.current);
+    setAviso({ tipo, texto });
+    if (tipo === "exito") {
+      temporizadorAviso.current = setTimeout(() => setAviso(null), 4000);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (temporizadorAviso.current) clearTimeout(temporizadorAviso.current);
+    };
+  }, []);
 
   useEffect(() => {
     iniciar();
@@ -72,7 +94,7 @@ export default function AdminJugadores() {
 
     if (error) {
       console.error("Error al cargar jugadores:", error);
-      alert(error.message);
+      mostrarAviso("error", `No se pudo cargar la lista de jugadores: ${error.message}. Recarga la página para intentarlo de nuevo.`);
       setCargando(false);
       return;
     }
@@ -112,7 +134,7 @@ export default function AdminJugadores() {
 
     if (uploadError) {
       console.error("Error al subir imagen:", uploadError);
-      alert(uploadError.message);
+      mostrarAviso("error", `No se pudo subir la foto: ${uploadError.message}. Prueba con otra imagen.`);
       setSubiendo(false);
       return;
     }
@@ -152,323 +174,297 @@ export default function AdminJugadores() {
     e.preventDefault();
 
     if (!nombre || !slug || !equipo) {
-      alert(
-        "Completa al menos el nombre, slug y equipo."
-      );
+      mostrarAviso("error", "Completa al menos el nombre, el slug y el equipo antes de guardar.");
       return;
     }
 
-    const datosJugador = {
-      liga_id: liga.id,
-      nombre,
-      slug,
-      numero: numero ? Number(numero) : null,
-      posicion,
-      equipo,
-      foto,
-    };
+    setGuardando(true);
+    try {
 
-    if (editandoId) {
-      const { error } = await supabase
-        .from("jugadores")
-        .update(datosJugador)
-      .eq("liga_id", liga.id)
-        .eq("id", editandoId);
+      const datosJugador = {
+        liga_id: liga.id,
+        nombre,
+        slug,
+        numero: numero ? Number(numero) : null,
+        posicion,
+        equipo,
+        foto,
+      };
 
-      if (error) {
-        console.error("Error al actualizar:", error);
-        alert(error.message);
+      if (editandoId) {
+        const { error } = await supabase
+          .from("jugadores")
+          .update(datosJugador)
+          .eq("liga_id", liga.id)
+          .eq("id", editandoId);
+
+        if (error) {
+          console.error("Error al actualizar:", error);
+          mostrarAviso("error", `No se pudo actualizar el jugador: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+          return;
+        }
+
+        mostrarAviso("exito", `Se actualizó a ${nombre}.`);
+
+        limpiarFormulario();
+        await cargarJugadores();
+
         return;
       }
 
-      alert("✏️ Jugador actualizado correctamente.");
+      const { error } = await supabase
+        .from("jugadores")
+        .insert([datosJugador]);
+
+      if (error) {
+        console.error("Error al guardar:", error);
+        mostrarAviso("error", `No se pudo guardar el jugador: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+        return;
+      }
+
+      mostrarAviso("exito", `Se guardó a ${nombre}.`);
 
       limpiarFormulario();
       await cargarJugadores();
-
-      return;
+    } finally {
+      setGuardando(false);
     }
-
-    const { error } = await supabase
-      .from("jugadores")
-      .insert([datosJugador]);
-
-    if (error) {
-      console.error("Error al guardar:", error);
-      alert(error.message);
-      return;
-    }
-
-    alert("👤 Jugador guardado correctamente.");
-
-    limpiarFormulario();
-    await cargarJugadores();
   }
 
-  async function eliminarJugador(id: string) {
+  async function eliminarJugador(jugador: Jugador) {
     const confirmar = confirm(
-      "¿Deseas eliminar este jugador?"
+      `¿Eliminar a ${jugador.nombre}? Esta acción no se puede deshacer.`
     );
 
     if (!confirmar) return;
 
-    const { error } = await supabase
-      .from("jugadores")
-      .delete()
-      .eq("liga_id", liga.id)
-      .eq("id", id);
+    setEliminandoId(jugador.id);
+    try {
+      const { error } = await supabase
+        .from("jugadores")
+        .delete()
+        .eq("liga_id", liga.id)
+        .eq("id", jugador.id);
 
-    if (error) {
-      console.error("Error al eliminar jugador:", error);
-      alert(error.message);
-      return;
+      if (error) {
+        console.error("Error al eliminar jugador:", error);
+        mostrarAviso("error", `No se pudo eliminar a ${jugador.nombre}: ${error.message}.`);
+        return;
+      }
+
+      mostrarAviso("exito", `Se eliminó a ${jugador.nombre}.`);
+
+      limpiarFormulario();
+      await cargarJugadores();
+    } finally {
+      setEliminandoId(null);
     }
-
-    alert("🗑️ Jugador eliminado correctamente.");
-
-    limpiarFormulario();
-    await cargarJugadores();
   }
 
   if (cargando) {
     return (
-      <main className="min-h-screen bg-slate-100 p-6 pt-32">
-        <p className="text-center font-bold">
-          Cargando jugadores...
-        </p>
-      </main>
+      <div>
+        {aviso && (
+          <div className="mb-4">
+            <Aviso tipo={aviso.tipo} onCerrar={() => setAviso(null)}>
+              {aviso.texto}
+            </Aviso>
+          </div>
+        )}
+        <p className="font-bold text-tinta">Cargando jugadores…</p>
+      </div>
     );
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 p-4 pt-32 md:p-10">
-      <div className="max-w-4xl mx-auto">
+    <div className="max-w-4xl">
+      <TituloPagina subtitulo={`Registra y edita los jugadores de ${nombreLiga}.`}>
+        Jugadores
+      </TituloPagina>
 
-        <div className="flex justify-end mb-6">
-          <button
-            onClick={async () => {
-              await supabase.auth.signOut();
-              router.push("/login");
-            }}
-            className="bg-red-600 text-white px-5 py-3 rounded-xl hover:bg-red-700 font-bold"
-          >
-            🚪 Cerrar sesión
-          </button>
+      {aviso && (
+        <div className="mb-4">
+          <Aviso tipo={aviso.tipo} onCerrar={() => setAviso(null)}>
+            {aviso.texto}
+          </Aviso>
         </div>
+      )}
 
-        <h1 className="text-3xl md:text-4xl font-black text-blue-900 mb-2 text-center">
-          ⚙️ Panel Administrativo {nombreLiga}
-        </h1>
-
-        <h2 className="text-xl md:text-2xl font-bold text-center mb-8 text-gray-700">
-          👤 Gestión de Jugadores
+      <div className="rounded-xl border border-linea bg-superficie p-5 md:p-8">
+        <h2 className="mb-6 text-xl font-bold text-tinta">
+          {editandoId ? "Editando jugador" : "Nuevo jugador"}
         </h2>
 
-        <div className="bg-white rounded-2xl shadow-lg p-5 md:p-8">
-
-          <h2 className="text-xl md:text-2xl font-bold mb-6">
-            {editandoId
-              ? "✏️ Editando Jugador"
-              : "➕ Nuevo Jugador"}
-          </h2>
-
-          <form
-            onSubmit={guardarJugador}
-            className="grid grid-cols-[minmax(0,1fr)] gap-4"
-          >
-            <input
-              required
-              type="text"
-              placeholder="Nombre completo"
-              value={nombre}
-              onChange={(e) =>
-                setNombre(e.target.value)
-              }
-              className="border rounded-xl p-3"
-            />
-
-            <input
-              required
-              type="text"
-              placeholder="Slug (ejemplo: juan-perez)"
-              value={slug}
-              onChange={(e) =>
-                setSlug(e.target.value)
-              }
-              className="border rounded-xl p-3"
-            />
-
-            <input
-              type="number"
-              placeholder="Número"
-              value={numero}
-              onChange={(e) =>
-                setNumero(e.target.value)
-              }
-              className="border rounded-xl p-3"
-            />
-
-            <input
-              type="text"
-              placeholder="Posición"
-              value={posicion}
-              onChange={(e) =>
-                setPosicion(e.target.value)
-              }
-              className="border rounded-xl p-3"
-            />
-
-            {/* Lista de equipos de la liga: evita nombres mal escritos que
-                dejarían al jugador fuera de su equipo y de las estadísticas. */}
-            <select
-              required
-              aria-label="Equipo"
-              value={equipo}
-              onChange={(e) =>
-                setEquipo(e.target.value)
-              }
-              className="border rounded-xl p-3 bg-white"
-            >
-              <option value="">Selecciona el equipo</option>
-              {equiposLiga.map((e) => (
-                <option key={e.id} value={e.nombre}>{e.nombre}</option>
-              ))}
-              {equipo && !equiposLiga.some((e) => e.nombre === equipo) && (
-                <option value={equipo}>{equipo} (no está en la lista de equipos)</option>
-              )}
-            </select>
-
-            <div className="border rounded-xl p-4">
-              <label className="font-bold block mb-2">
-                📸 Foto del Jugador
-              </label>
-
-              <input
-                type="file"
-                accept="image/*"
-                onChange={subirFoto}
-                className="w-full min-w-0 text-sm text-slate-600 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-900 file:px-3 file:py-2 file:font-bold file:text-white"
-              />
-
-              {subiendo && (
-                <p className="text-blue-600 mt-2">
-                  Subiendo imagen...
-                </p>
-              )}
-
-              {foto && (
-                <img
-                  src={foto}
-                  alt="Vista previa"
-                  className="mt-4 w-32 h-32 object-cover rounded-xl border"
-                />
-              )}
-            </div>
-
-            <button
-              type="submit"
-              disabled={subiendo}
-              className="w-full bg-blue-900 text-white p-4 rounded-xl font-bold text-lg hover:bg-blue-800 disabled:opacity-50"
-            >
-              {subiendo
-                ? "📤 Subiendo imagen..."
-                : editandoId
-                ? "✏️ Actualizar Jugador"
-                : "💾 Guardar Jugador"}
-            </button>
-
-            {editandoId && (
-              <button
-                type="button"
-                onClick={limpiarFormulario}
-                className="w-full bg-slate-200 text-slate-800 p-4 rounded-xl font-bold hover:bg-slate-300"
-              >
-                Cancelar edición
-              </button>
-            )}
-          </form>
-
-          <CargaMasivaJugadores
-            existentes={jugadores.map((j) => ({ nombre: j.nombre, slug: j.slug }))}
-            onGuardado={() => void cargarJugadores(true)}
+        <form
+          onSubmit={guardarJugador}
+          className="grid grid-cols-[minmax(0,1fr)] gap-4"
+        >
+          <Campo
+            etiqueta="Nombre completo"
+            required
+            type="text"
+            placeholder="Nombre completo"
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
           />
 
-          <hr className="my-8" />
+          <Campo
+            etiqueta="Slug"
+            ayuda="Identificador para la dirección web, sin espacios."
+            required
+            type="text"
+            placeholder="Slug (ejemplo: juan-perez)"
+            value={slug}
+            onChange={(e) => setSlug(e.target.value)}
+          />
 
-          <h2 className="text-xl md:text-2xl font-bold mb-4">
-            Jugadores Registrados ({jugadores.length})
-          </h2>
+          <Campo
+            etiqueta="Número"
+            type="number"
+            placeholder="Número"
+            value={numero}
+            onChange={(e) => setNumero(e.target.value)}
+          />
 
-          {jugadores.length === 0 ? (
-            <p className="text-center text-gray-500 py-8">
-              No hay jugadores registrados.
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {jugadores.map((jugador) => (
-                <div
-                  key={jugador.id}
-                  className="border rounded-xl p-4 bg-slate-50"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+          <Campo
+            etiqueta="Posición"
+            type="text"
+            placeholder="Posición"
+            value={posicion}
+            onChange={(e) => setPosicion(e.target.value)}
+          />
 
-                    {jugador.foto && (
-                      <img
-                        src={jugador.foto}
-                        alt={jugador.nombre}
-                        className="w-20 h-20 rounded-full object-cover border"
-                      />
-                    )}
+          {/* Lista de equipos de la liga: evita nombres mal escritos que
+              dejarían al jugador fuera de su equipo y de las estadísticas. */}
+          <Campo
+            como="select"
+            etiqueta="Equipo"
+            required
+            value={equipo}
+            onChange={(e) => setEquipo(e.target.value)}
+          >
+            <option value="">Selecciona el equipo</option>
+            {equiposLiga.map((e) => (
+              <option key={e.id} value={e.nombre}>{e.nombre}</option>
+            ))}
+            {equipo && !equiposLiga.some((e) => e.nombre === equipo) && (
+              <option value={equipo}>{equipo} (no está en la lista de equipos)</option>
+            )}
+          </Campo>
 
-                    <div className="flex-1">
-                      <p className="font-black text-lg">
-                        {jugador.nombre}
-                      </p>
+          <div className="rounded-lg border border-linea-fuerte p-4">
+            <label htmlFor="foto-jugador" className="mb-2 block text-sm font-bold text-tinta">
+              Foto del jugador
+            </label>
 
-                      <p>
-                        Equipo: {jugador.equipo}
-                      </p>
+            <input
+              id="foto-jugador"
+              type="file"
+              accept="image/*"
+              onChange={subirFoto}
+              className="w-full min-w-0 text-sm text-tenue file:mr-3 file:rounded-lg file:border-0 file:bg-liga file:px-3 file:py-2 file:font-bold file:text-liga-texto"
+            />
 
-                      <p>
-                        Posición: {jugador.posicion || "No registrada"}
-                      </p>
+            {subiendo && (
+              <p className="mt-2 text-sm text-tenue">
+                Subiendo imagen…
+              </p>
+            )}
 
-                      <p>
-                        Número: {jugador.numero ?? "No registrado"}
-                      </p>
-                    </div>
+            {foto && (
+              <img
+                src={foto}
+                alt="Vista previa"
+                className="mt-4 h-32 w-32 rounded-xl border border-linea object-cover"
+              />
+            )}
+          </div>
 
-                  </div>
+          <Boton
+            type="submit"
+            tamano="lg"
+            disabled={subiendo}
+            cargando={guardando}
+            className="w-full"
+          >
+            {subiendo
+              ? "Subiendo imagen…"
+              : editandoId
+              ? "Actualizar jugador"
+              : "Guardar jugador"}
+          </Boton>
 
-                  <div className="flex flex-col sm:flex-row gap-2 mt-4">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        editarJugador(jugador)
-                      }
-                      className="bg-amber-500 text-white px-4 py-3 rounded-lg font-bold hover:bg-amber-600"
-                    >
-                      ✏️ Editar
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        eliminarJugador(jugador.id)
-                      }
-                      className="bg-red-600 text-white px-4 py-3 rounded-lg font-bold hover:bg-red-700"
-                    >
-                      🗑️ Eliminar
-                    </button>
-                  </div>
-
-                </div>
-              ))}
-            </div>
+          {editandoId && (
+            <Boton
+              variante="secundario"
+              onClick={limpiarFormulario}
+              className="w-full"
+            >
+              Cancelar edición
+            </Boton>
           )}
+        </form>
 
-        </div>
+        <CargaMasivaJugadores
+          existentes={jugadores.map((j) => ({ nombre: j.nombre, slug: j.slug }))}
+          onGuardado={() => void cargarJugadores(true)}
+        />
+
+        <hr className="my-8 border-linea" />
+
+        <h2 className="mb-4 text-xl font-bold text-tinta">
+          Jugadores registrados ({jugadores.length})
+        </h2>
+
+        {jugadores.length === 0 ? (
+          <p className="py-8 text-center text-tenue">
+            No hay jugadores registrados.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {jugadores.map((jugador) => (
+              <div
+                key={jugador.id}
+                className="rounded-xl border border-linea bg-superficie p-4"
+              >
+                <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+                  {jugador.foto && (
+                    <img
+                      src={jugador.foto}
+                      alt={jugador.nombre}
+                      className="h-20 w-20 rounded-full border border-linea object-cover"
+                    />
+                  )}
+
+                  <div className="flex-1 text-tinta">
+                    <p className="text-lg font-black">{jugador.nombre}</p>
+                    <p>Equipo: {jugador.equipo}</p>
+                    <p>Posición: {jugador.posicion || "No registrada"}</p>
+                    <p>Número: {jugador.numero ?? "No registrado"}</p>
+                  </div>
+                </div>
+
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <Boton
+                    variante="secundario"
+                    onClick={() => editarJugador(jugador)}
+                  >
+                    Editar
+                  </Boton>
+
+                  <Boton
+                    variante="peligro"
+                    disabled={eliminandoId === jugador.id}
+                    onClick={() => eliminarJugador(jugador)}
+                  >
+                    {eliminandoId === jugador.id ? "Eliminando…" : "Eliminar"}
+                  </Boton>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
-    </main>
+    </div>
   );
 }
