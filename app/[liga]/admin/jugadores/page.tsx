@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import CargaMasivaJugadores from "@/app/components/admin/CargaMasivaJugadores";
@@ -78,7 +79,7 @@ export default function AdminJugadores() {
   async function cargarJugadores(silencioso = false) {
     if (!silencioso) setCargando(true);
 
-    const { data, error } = await supabase
+    const { data, error } = await traerTodo((desde, hasta) => supabase
       .from("jugadores")
       .select(`
         id,
@@ -90,7 +91,8 @@ export default function AdminJugadores() {
         foto
       `)
       .eq("liga_id", liga.id)
-      .order("nombre", { ascending: true });
+      .order("nombre", { ascending: true })
+      .order("id").range(desde, hasta));
 
     if (error) {
       console.error("Error al cargar jugadores:", error);

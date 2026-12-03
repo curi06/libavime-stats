@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
 import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe } from "@/lib/liga";
+import { traerTodo } from "@/lib/paginar";
 export const dynamic = "force-dynamic";
 
 type Partido = {
@@ -55,7 +56,7 @@ export default async function ResultadosPage({
     ? temporadaVista.nombre.replace(/^temporada\s+/i, "").trim() || temporadaVista.nombre
     : temporadaLiga(liga);
   void ruta; void nombreLiga; void temporada; void equipos;
-  const { data, error } = await supabase
+  const { data, error } = await traerTodo((desde, hasta) => supabase
     .from("partidos")
     .select(
       "id, equipo_local, equipo_visitante, fecha, hora, cancha, puntos_local, puntos_visitante, estado, fase"
@@ -64,7 +65,9 @@ export default async function ResultadosPage({
       .eq("liga_id", liga.id)
     .eq("estado", "Finalizado")
     .order("fecha", { ascending: false })
-    .order("hora", { ascending: false });
+    .order("hora", { ascending: false })
+    .order("id")
+    .range(desde, hasta));
 
   if (error) {
     console.error("Error cargando resultados:", error);

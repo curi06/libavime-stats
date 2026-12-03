@@ -8,7 +8,18 @@ import { supabase } from "@/lib/supabase";
 import Navbar from "@/app/components/Navbar";
 import { TituloPagina } from "@/app/components/ui";
 import { useLiga } from "@/app/components/LigaContext";
-import { colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA } from "@/lib/liga";
+import { colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA, type EquipoLiga } from "@/lib/liga";
+import { traerTodo } from "@/lib/paginar";
+import type { PartidoBD } from "@/lib/tipos-db";
+
+// Los alias `local`, `visitante`, `puntosLocal`, `puntosVisitante` no existen en BD:
+// el código los lee solo como alternativa defensiva.
+type PartidoFila = PartidoBD & {
+  local?: string | null;
+  visitante?: string | null;
+  puntosLocal?: number | null;
+  puntosVisitante?: number | null;
+};
 
 type EquipoPosicion = {
   nombre: string;
@@ -74,12 +85,15 @@ export default function Equipos() {
         setCargando(true);
 
         const { data: partidosData, error } =
-          await supabase
+          await traerTodo((desde, hasta) =>
+            supabase
             .from("partidos")
             .select("*")
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
-            .eq("estado", "Finalizado");
+            .eq("estado", "Finalizado")
+            .order("id")
+            .range(desde, hasta));
 
         if (error) {
           console.error(
@@ -88,7 +102,7 @@ export default function Equipos() {
           );
 
           setPosiciones(
-            equipos.map((equipo: any) => ({
+            equipos.map((equipo: EquipoLiga) => ({
               ...equipo,
               ganados: 0,
               perdidos: 0,
@@ -101,12 +115,12 @@ export default function Equipos() {
         }
 
         const posicionesCalculadas =
-          equipos.map((equipo: any) => {
+          equipos.map((equipo: EquipoLiga) => {
             let ganados = 0;
             let perdidos = 0;
 
             (partidosData ?? []).forEach(
-              (partido: any) => {
+              (partido: PartidoFila) => {
                 const local =
                   partido.equipo_local ??
                   partido.local ??
@@ -207,7 +221,7 @@ export default function Equipos() {
         );
 
         setPosiciones(
-          equipos.map((equipo: any) => ({
+          equipos.map((equipo: EquipoLiga) => ({
             ...equipo,
             ganados: 0,
             perdidos: 0,

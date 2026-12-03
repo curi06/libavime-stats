@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { verificarAdministrador } from "@/lib/admin-auth";
 import { ligaDeDiseno, resolverLiga } from "@/lib/liga-api";
+import { traerTodo } from "@/lib/paginar";
 
 export const runtime = "nodejs";
 
@@ -28,12 +29,16 @@ export async function GET(request: Request) {
     if (ligaRes.respuesta) return ligaRes.respuesta;
     const supabase = obtenerSupabaseAdmin();
 
-    const { data, error } = await supabase
-      .from("libavime_disenos")
-      .select("id, titulo, tipo, archivo, url, creado_en, jugador, categoria, jornada")
-      .eq("publicado", true)
-      .eq("liga_id", ligaRes.liga.id)
-      .order("creado_en", { ascending: false });
+    const { data, error } = await traerTodo((desde, hasta) =>
+      supabase
+        .from("libavime_disenos")
+        .select("id, titulo, tipo, archivo, url, creado_en, jugador, categoria, jornada")
+        .eq("publicado", true)
+        .eq("liga_id", ligaRes.liga.id)
+        .order("creado_en", { ascending: false })
+        .order("id")
+        .range(desde, hasta)
+    );
 
     if (error) {
       console.error("Error consultando diseños:", error);

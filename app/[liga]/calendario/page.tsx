@@ -6,6 +6,14 @@ import Navbar from "@/app/components/Navbar";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, TituloPagina } from "@/app/components/ui";
+import { traerTodo } from "@/lib/paginar";
+import type { PartidoBD } from "@/lib/tipos-db";
+
+// Columnas que pide la consulta; local, visitante y fecha siempre vienen con valor.
+type PartidoCalendarioBD = Omit<
+  Pick<PartidoBD, "id" | "equipo_local" | "equipo_visitante" | "fecha" | "hora" | "cancha" | "puntos_local" | "puntos_visitante" | "estado">,
+  "equipo_local" | "equipo_visitante" | "fecha"
+> & { equipo_local: string; equipo_visitante: string; fecha: string };
 
 type Partido = {
   id: number;
@@ -51,7 +59,7 @@ export default function Calendario() {
 
   useEffect(() => {
     async function cargarPartidos() {
-      const { data, error } = await supabase
+      const { data, error } = await traerTodo((desde, hasta) => supabase
         .from("partidos")
         .select(
           `
@@ -69,7 +77,9 @@ export default function Calendario() {
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
         .order("fecha", { ascending: true })
-        .order("hora", { ascending: true });
+        .order("hora", { ascending: true })
+        .order("id")
+        .range(desde, hasta));
 
       if (error) {
         console.error("Error al cargar calendario:", error);
@@ -79,7 +89,7 @@ export default function Calendario() {
       }
 
       const partidosFormateados: Partido[] = (data ?? []).map(
-        (partido: any) => ({
+        (partido: PartidoCalendarioBD) => ({
           id: partido.id,
           local: partido.equipo_local,
           visitante: partido.equipo_visitante,

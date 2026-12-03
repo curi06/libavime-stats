@@ -7,6 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BarChart3, CircleDot, Dumbbell, Target, Trophy } from "lucide-react";
 import { TituloPagina } from "@/app/components/ui";
+import { traerTodo } from "@/lib/paginar";
 export const dynamic = "force-dynamic";
 
 type Jugador = {
@@ -97,11 +98,13 @@ export const metadata = { title: "Candidatos a MVP" };
     { data: estadisticasData, error: estadisticasError },
     { data: partidosData, error: partidosError },
   ] = await Promise.all([
-    supabase
+    traerTodo((desde, hasta) => supabase
       .from("jugadores")
       .select("id, slug, nombre, equipo, foto")
-      .eq("liga_id", liga.id),
-    supabase
+      .eq("liga_id", liga.id)
+      .order("id")
+      .range(desde, hasta)),
+    traerTodo((desde, hasta) => supabase
       .from("estadisticas_partido")
 .select(`
   jugador_id,
@@ -112,14 +115,18 @@ export const metadata = { title: "Candidatos a MVP" };
   estado
 `)
       .eq("temporada_id", temporadaId)
-      .eq("liga_id", liga.id),
-    supabase
+      .eq("liga_id", liga.id)
+      .order("id")
+      .range(desde, hasta)),
+    traerTodo((desde, hasta) => supabase
       .from("partidos")
 .select(
   "id, equipo_local, equipo_visitante, puntos_local, puntos_visitante, estado"
 )
       .eq("temporada_id", temporadaId)
-      .eq("liga_id", liga.id),
+      .eq("liga_id", liga.id)
+      .order("id")
+      .range(desde, hasta)),
   ]);
 
   if (

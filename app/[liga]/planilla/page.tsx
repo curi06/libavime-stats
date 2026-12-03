@@ -12,6 +12,8 @@ import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import CompartirResultado from "@/app/components/CompartirResultado";
 import { lideresPorEquipo, textoResultado } from "@/lib/compartir";
+import { traerTodo } from "@/lib/paginar";
+import type { EstadisticaPartidoBD, JugadorBD } from "@/lib/tipos-db";
 
 type Jugador = {
   id: number;
@@ -255,21 +257,25 @@ export default function PlanillaPage() {
           error: jugadoresError,
         },
       ] = await Promise.all([
-        supabase
+        traerTodo((desde, hasta) => supabase
           .from("partidos")
           .select(
             "id, equipo_local, equipo_visitante, fecha, hora, cancha, puntos_local, puntos_visitante, estado"
           )
       .eq("liga_id", liga.id)
           .order("fecha", { ascending: false })
-          .order("hora", { ascending: false }),
+          .order("hora", { ascending: false })
+          .order("id")
+          .range(desde, hasta)),
 
-        supabase
+        traerTodo((desde, hasta) => supabase
           .from("jugadores")
           .select("id, nombre, numero, equipo")
       .eq("liga_id", liga.id)
           .order("equipo", { ascending: true })
-          .order("numero", { ascending: true }),
+          .order("numero", { ascending: true })
+          .order("id")
+          .range(desde, hasta)),
       ]);
 
       if (partidosError || jugadoresError) {
@@ -324,30 +330,28 @@ export default function PlanillaPage() {
     [partidos, partidoId]
   );
 
- useEffect(() => {
-  if (!partido) return;
+  // Empieza en null (distinto de cualquier id y de undefined) para que la
+  // primera vez también se sincronice, igual que hacía el efecto al montar.
+  const [partidoSincronizado, setPartidoSincronizado] = useState<number | undefined | null>(null);
+  if (partido?.id !== partidoSincronizado) {
+    setPartidoSincronizado(partido?.id);
+    if (partido) {
+      const local = partido.equipo_local ?? "";
+      const visitante = partido.equipo_visitante ?? "";
 
-  setEquipoActivo((actual) => {
-    const local = partido.equipo_local ?? "";
-    const visitante = partido.equipo_visitante ?? "";
-
-    // Si ya hay un equipo seleccionado y sigue siendo válido,
-    // lo conservamos aunque se actualicen las estadísticas.
-    if (
-      actual &&
-      (
-        normalizar(actual) === normalizar(local) ||
-        normalizar(actual) === normalizar(visitante)
-      )
-    ) {
-      return actual;
+      // Si ya hay un equipo seleccionado y sigue siendo válido,
+      // lo conservamos aunque se actualicen las estadísticas.
+      // Solo seleccionamos automáticamente un equipo
+      // cuando todavía no existe una selección válida.
+      const sigueValido =
+        equipoActivo &&
+        (
+          normalizar(equipoActivo) === normalizar(local) ||
+          normalizar(equipoActivo) === normalizar(visitante)
+        );
+      if (!sigueValido) setEquipoActivo(local || visitante);
     }
-
-    // Solo seleccionamos automáticamente un equipo
-    // cuando todavía no existe una selección válida.
-    return local || visitante;
-  });
-}, [partido?.id]);
+  }
 
   const jugadoresDelPartido = useMemo(() => {
     if (!partido) return [];
@@ -417,7 +421,7 @@ export default function PlanillaPage() {
 
     const mapa: Record<number, Estadistica> = {};
 
-    (data ?? []).forEach((fila: any) => {
+    (data ?? []).forEach((fila: Pick<EstadisticaPartidoBD, "jugador_id" | "puntos" | "rebotes" | "asistencias" | "faltas" | "flagrantes" | "tiros_encestados" | "tiros_fallados" | "estado">) => {
       const jugadorId = Number(fila.jugador_id);
 
       mapa[jugadorId] = {
@@ -514,7 +518,7 @@ export default function PlanillaPage() {
   // 3. Crear un mapa jugador → equipo.
   const equiposPorJugador = new Map<number, string>();
 
-  (jugadoresData ?? []).forEach((jugador: any) => {
+  (jugadoresData ?? []).forEach((jugador: Pick<JugadorBD, "id" | "equipo">) => {
     equiposPorJugador.set(
       Number(jugador.id),
       normalizar(jugador.equipo)
@@ -539,7 +543,7 @@ export default function PlanillaPage() {
   let puntosLocal = 0;
   let puntosVisitante = 0;
 
-  (estadisticasData ?? []).forEach((fila: any) => {
+  (estadisticasData ?? []).forEach((fila: Pick<EstadisticaPartidoBD, "jugador_id" | "puntos" | "estado">) => {
     // Jugadores que no jugaron o estaban lesionados no suman.
     if (
       fila.estado === "no_jugo" ||
@@ -656,9 +660,9 @@ export default function PlanillaPage() {
       );
       setCorrigiendo(false);
       setMensaje(`🏁 Partido finalizado y sincronizado con las estadísticas de ${nombreLiga}.`);
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("Error finalizando partido:", err);
-      setError(err?.message ?? "No se pudo finalizar el partido.");
+      setError((err as { message?: string } | null)?.message ?? "No se pudo finalizar el partido.");
       setMensaje("No se pudo finalizar el partido.");
     } finally {
       setFinalizando(false);

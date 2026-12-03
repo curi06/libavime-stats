@@ -6,11 +6,13 @@ import Image from "next/image";
 import Link from "next/link";
 import { BarChart3, CalendarDays, CircleDot, Clock, Crown, Dumbbell, Flame, Hourglass, MapPin, Sparkles, Star, Target, Trophy } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { traerTodo } from "@/lib/paginar";
 import GaleriaDisenos from "@/app/components/GaleriaDisenos";
 import PortadaFinales from "@/app/components/PortadaFinales";
 import Navbar from "@/app/components/Navbar";
 import { partesFecha } from "@/lib/finales";
 import { useLiga } from "@/app/components/LigaContext";
+import type { EstadisticaPartidoBD, JugadorBD, PartidoBD } from "@/lib/tipos-db";
 
 type Partido = {
   id: number;
@@ -35,6 +37,30 @@ type EstadisticaPartido = {
   estado?: "jugó" | "no_jugo" | "lesionado" | null;
 };
 
+// Columnas que pide la consulta de partidos; local, visitante y fecha siempre vienen con valor.
+type PartidoPortadaBD = Omit<
+  Pick<PartidoBD, "id" | "equipo_local" | "equipo_visitante" | "fecha" | "hora" | "cancha" | "puntos_local" | "puntos_visitante" | "estado" | "fase" | "temporada_id">,
+  "equipo_local" | "equipo_visitante" | "fecha" | "fase"
+> & { equipo_local: string; equipo_visitante: string; fecha: string; fase: "serie_regular" | "finales" };
+
+type JugadorLiga = Omit<JugadorBD, "nombre"> & { nombre: string };
+
+type JugadorConEstadisticas = Omit<JugadorLiga, "ppg" | "rpg" | "apg"> & {
+  puntosTotales: number;
+  rebotesTotales: number;
+  asistenciasTotales: number;
+  ppg: number;
+  rpg: number;
+  apg: number;
+  partidos_jugados: number;
+};
+
+type JugadorDePartido = JugadorLiga & {
+  puntosPartido: number;
+  rebotesPartido: number;
+  asistenciasPartido: number;
+};
+
 export default function Home() {
   const { liga, equipos, ruta, nombre: nombreLiga, temporada, logo: logoDeLiga, temporadaId, temporadaSeleccionada, esTemporadaActiva } = useLiga();
   const config = liga.configuracion;
@@ -42,10 +68,10 @@ export default function Home() {
   const inicioTemporadaVista = esTemporadaActiva
     ? config.inicio_temporada
     : temporadaSeleccionada?.fecha_inicio ?? undefined;
-  const [jugadores, setJugadores] = useState<any[]>([]);
+  const [jugadores, setJugadores] = useState<JugadorConEstadisticas[]>([]);
   // Todos los jugadores de la liga: los resúmenes de partido y la tabla de
   // posiciones deben contar TODOS los partidos, no solo los de finalistas.
-  const [todosLosJugadores, setTodosLosJugadores] = useState<any[]>([]);
+  const [todosLosJugadores, setTodosLosJugadores] = useState<JugadorLiga[]>([]);
   // Distingue "cargando" de "cargó pero aún no hay estadísticas"
   // (temporada recién iniciada o liga nueva).
   const [datosCargados, setDatosCargados] = useState(false);
@@ -62,16 +88,18 @@ useEffect(() => {
       { data: estadisticasData, error: estadisticasError },
       { data: partidosData, error: partidosError },
     ] = await Promise.all([
-      supabase.from("jugadores").select("*")
-      .eq("liga_id", liga.id),
-      supabase
+      traerTodo((desde, hasta) => supabase.from("jugadores").select("*")
+      .eq("liga_id", liga.id)
+      .order("id").range(desde, hasta)),
+      traerTodo((desde, hasta) => supabase
         .from("estadisticas_partido")
         .select(
           "jugador_id, partido_id, puntos, rebotes, asistencias, estado"
         )
       .eq("temporada_id", temporadaId)
-      .eq("liga_id", liga.id),
-      supabase
+      .eq("liga_id", liga.id)
+      .order("id").range(desde, hasta)),
+      traerTodo((desde, hasta) => supabase
         .from("partidos")
         .select(`
           id,
@@ -89,7 +117,8 @@ useEffect(() => {
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
         .order("fecha", { ascending: true })
-        .order("hora", { ascending: true }),
+        .order("hora", { ascending: true })
+        .order("id").range(desde, hasta)),
     ]);
 
     if (
@@ -108,19 +137,19 @@ useEffect(() => {
     const normalizarNombre = (v: unknown) => String(v ?? "").trim().toLowerCase();
     const finalistas = new Set<string>(
       (partidosData ?? [])
-        .filter((p: any) => normalizarNombre(p.fase) === "finales")
-        .flatMap((p: any) => [normalizarNombre(p.equipo_local), normalizarNombre(p.equipo_visitante)])
+        .filter((p: Pick<PartidoBD, "fase" | "equipo_local" | "equipo_visitante">) => normalizarNombre(p.fase) === "finales")
+        .flatMap((p: Pick<PartidoBD, "fase" | "equipo_local" | "equipo_visitante">) => [normalizarNombre(p.equipo_local), normalizarNombre(p.equipo_visitante)])
     );
     const partidosFinalizados = new Set(
       (partidosData ?? [])
         .filter(
-          (partido: any) =>
+          (partido: PartidoPortadaBD) =>
             String(partido.estado ?? "").trim().toLowerCase() === "finalizado" &&
             String(partido.fase ?? "").trim().toLowerCase() === "finales" &&
             finalistas.has(normalizarNombre(partido.equipo_local)) &&
             finalistas.has(normalizarNombre(partido.equipo_visitante))
         )
-        .map((partido: any) => Number(partido.id))
+        .map((partido: PartidoPortadaBD) => Number(partido.id))
     );
 
     const acumuladosPorJugador = new Map<
@@ -133,7 +162,7 @@ useEffect(() => {
       }
     >();
 
-    (estadisticasData ?? []).forEach((registro: any) => {
+    (estadisticasData ?? []).forEach((registro: Pick<EstadisticaPartidoBD, "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "estado">) => {
       const jugadorId = Number(registro.jugador_id);
       const partidoId = Number(registro.partido_id);
 
@@ -164,9 +193,9 @@ useEffect(() => {
     });
 
     const jugadoresConEstadisticas = (jugadoresData ?? [])
-      .filter((jugador: any) => acumuladosPorJugador.has(Number(jugador.id)))
-      .filter((jugador: any) => finalistas.has(normalizarNombre(jugador.equipo)))
-      .map((jugador: any) => {
+      .filter((jugador: JugadorLiga) => acumuladosPorJugador.has(Number(jugador.id)))
+      .filter((jugador: JugadorLiga) => finalistas.has(normalizarNombre(jugador.equipo)))
+      .map((jugador: JugadorLiga): JugadorConEstadisticas => {
         const acumulado = acumuladosPorJugador.get(Number(jugador.id));
 
         const partidosJugados = acumulado?.partidos.size ?? 0;
@@ -197,7 +226,7 @@ useEffect(() => {
     );
 
     const partidosConFormato: Partido[] = (partidosData ?? []).map(
-      (partido: any) => ({
+      (partido: PartidoPortadaBD) => ({
         id: partido.id,
         local: partido.equipo_local,
         visitante: partido.equipo_visitante,
@@ -225,7 +254,7 @@ useEffect(() => {
     setDatosCargados(true);
     setPartidosActuales(partidosConFormato);
     setEstadisticasPartido(
-      (estadisticasData ?? []).map((estadistica: any) => ({
+      (estadisticasData ?? []).map((estadistica: Pick<EstadisticaPartidoBD, "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "estado">) => ({
         jugador_id: estadistica.jugador_id,
         partido_id: estadistica.partido_id,
         puntos: estadistica.puntos === null ? null : Number(estadistica.puntos),
@@ -448,7 +477,7 @@ useEffect(() => {
     const equipoVisitanteNormalizado = normalizarEquipo(partido.visitante);
 
     const porJugador = estadisticas.reduce(
-      (acumulado: Record<string, any>, estadistica) => {
+      (acumulado: Record<string, JugadorDePartido>, estadistica) => {
         const jugador = todosLosJugadores.find(
           (item) => String(item.id) === String(estadistica.jugador_id)
         );
@@ -480,7 +509,7 @@ useEffect(() => {
       {}
     );
 
-    const jugadoresPartido = Object.values(porJugador) as any[];
+    const jugadoresPartido = Object.values(porJugador);
 
     const maximoAnotador =
       [...jugadoresPartido]
@@ -643,7 +672,7 @@ useEffect(() => {
   return Math.floor(diferenciaDias / 7) + 1;
 })();
 
-  const obtenerFotoJugador = (jugador: any) =>
+  const obtenerFotoJugador = (jugador: Pick<JugadorBD, "foto"> | undefined) =>
     jugador?.foto &&
     (jugador.foto.startsWith("http") || jugador.foto.startsWith("/"))
       ? jugador.foto
@@ -1625,7 +1654,7 @@ const resultadosFinales = resumenesPartidosFinales
             <div className="relative grid grid-cols-1 sm:grid-cols-2 gap-4 p-5 md:p-7">
 
               {equipo.jugadoresDestacados.map(
-                (jugador: any, index: number) => {
+                (jugador: JugadorDePartido, index: number) => {
 
                   const fotoJugador =
                     jugador.foto &&

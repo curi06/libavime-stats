@@ -4,11 +4,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toJpeg, toPng } from "html-to-image";
 import { supabase } from "@/lib/supabase";
+import { traerTodo } from "@/lib/paginar";
 import { construirSerieFinal, type SerieFinal } from "@/lib/finales";
 import RutaFinal from "@/app/components/instagram/RutaFinal";
 import { LIGA_HISTORICA, autorLiga } from "@/lib/liga";
 import { colorPorDefecto, coloresEquipoInstagram, temaInstagram } from "@/lib/tema-instagram";
 import { useLiga } from "@/app/components/LigaContext";
+import type { EstadisticaPartidoBD, PartidoBD } from "@/lib/tipos-db";
 
 type Tipo =
   | "jugador"
@@ -32,6 +34,9 @@ type Jugador = {
   asistencias: number;
   pj: number;
 };
+
+type EstadisticaJornada = Pick<EstadisticaPartidoBD, "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "estado">;
+type PartidoJornada = Pick<PartidoBD, "id" | "fecha" | "equipo_local" | "equipo_visitante" | "puntos_local" | "puntos_visitante" | "estado">;
 
 type Equipo = {
   nombre: string;
@@ -232,8 +237,8 @@ useEffect(() => {
   const [jugadorIndividualEncuadreId, setJugadorIndividualEncuadreId] = useState("");
 const [guardandoEncuadre, setGuardandoEncuadre] = useState(false);
   const [fechasJornada, setFechasJornada] = useState<string[]>([]);
-  const [estadisticasJornada, setEstadisticasJornada] = useState<any[]>([]);
-const [partidosJornada, setPartidosJornada] = useState<any[]>([]);
+  const [estadisticasJornada, setEstadisticasJornada] = useState<EstadisticaJornada[]>([]);
+const [partidosJornada, setPartidosJornada] = useState<PartidoJornada[]>([]);
   const [cargando, setCargando] = useState(true);
   const [descargando, setDescargando] = useState(false);
   const [error, setError] = useState("");
@@ -278,6 +283,7 @@ const [partidosJornada, setPartidosJornada] = useState<any[]>([]);
   }, []);
 
   // Permite abrir el editor directamente desde una tarjeta de Estadísticas.
+  /* eslint-disable react-hooks/set-state-in-effect -- Lee los parámetros de la URL una vez al montar (sistema externo); window no existe en el servidor, así que no puede ir en el estado inicial. */
   useEffect(() => {
     const parametros = new URLSearchParams(window.location.search);
     const modoIndividual = parametros.get("individual") === "1";
@@ -296,6 +302,7 @@ const [partidosJornada, setPartidosJornada] = useState<any[]>([]);
       setFormato(formatoParametro);
     }
   }, []);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
 
 
@@ -314,19 +321,21 @@ const [partidosJornada, setPartidosJornada] = useState<any[]>([]);
         partidosResp,
       ] = await Promise.all([
 
-        supabase.from("jugadores").select("*")
-      .eq("liga_id", liga.id).order("nombre"),
-        supabase
+        traerTodo((desde, hasta) => supabase.from("jugadores").select("*")
+      .eq("liga_id", liga.id).order("nombre").order("id").range(desde, hasta)),
+        traerTodo((desde, hasta) => supabase
           .from("estadisticas_partido")
           .select("jugador_id, partido_id, puntos, rebotes, asistencias, estado")
-      .eq("liga_id", liga.id),
-        supabase
+      .eq("liga_id", liga.id)
+      .order("id").range(desde, hasta)),
+        traerTodo((desde, hasta) => supabase
   .from("partidos")
   .select(
     "id, fecha, equipo_local, equipo_visitante, puntos_local, puntos_visitante, estado"
   )
       .eq("liga_id", liga.id)
-  .eq("estado", "Finalizado"),
+  .eq("estado", "Finalizado")
+  .order("id").range(desde, hasta)),
       ]);
 console.log("Resultado de carga:", {
   jugadores: jugadoresResp.error ?? jugadoresResp.data?.length,
@@ -353,7 +362,7 @@ console.log("Resultado de carga:", {
      const fechasDisponibles = Array.from(
   new Set(
     partidos
-      .map((p: any) => String(p.fecha ?? "").slice(0, 10))
+      .map((p) => String(p.fecha ?? "").slice(0, 10))
       .filter(Boolean)
   )
 ).sort((a, b) => b.localeCompare(a));
@@ -370,7 +379,7 @@ console.log("Fechas de los partidos:", fechasDisponibles);
 setEstadisticasJornada(estadisticas);
       const jugadoresOriginales = jugadoresResp.data ?? [];
       const partidosFinalizados = new Set(
-        partidos.map((p: any) => String(p.id))
+        partidos.map((p) => String(p.id))
       );
 
       const acumulados = new Map<
@@ -383,7 +392,7 @@ setEstadisticasJornada(estadisticas);
         }
       >();
 
-      estadisticas.forEach((registro: any) => {
+      estadisticas.forEach((registro) => {
         const idPartido = String(registro.partido_id);
         const idJugador = String(registro.jugador_id);
 
@@ -411,7 +420,7 @@ setEstadisticasJornada(estadisticas);
         datos.asistencias += Number(registro.asistencias) || 0;
       });
 
-      const lista: Jugador[] = jugadoresOriginales.map((j: any) => {
+      const lista: Jugador[] = jugadoresOriginales.map((j) => {
         const datos = acumulados.get(String(j.id));
 
         return {
@@ -436,7 +445,7 @@ setEstadisticasJornada(estadisticas);
         let pf = 0;
         let pc = 0;
 
-        partidos.forEach((p: any) => {
+        partidos.forEach((p) => {
           if (p.puntos_local == null || p.puntos_visitante == null) return;
 
           const local = normalizar(p.equipo_local);
@@ -518,17 +527,17 @@ setEstadisticasJornada(estadisticas);
 const zoomBase = formato === "post" ? 72 : 100;
 const destacadosJornada = useMemo(() => {
   const partidosDeFecha = partidosJornada.filter(
-    (p: any) =>
+    (p) =>
       String(p.fecha ?? "").slice(0, 10) === fechaJornada
   );
 
   const idsPartidos = new Set(
-    partidosDeFecha.map((p: any) => String(p.id))
+    partidosDeFecha.map((p) => String(p.id))
   );
 
-  const estadisticasPorJugador = new Map<string, any>();
+  const estadisticasPorJugador = new Map<string, Jugador>();
 
-  estadisticasJornada.forEach((registro: any) => {
+  estadisticasJornada.forEach((registro) => {
     const idPartido = String(registro.partido_id);
     const idJugador = String(registro.jugador_id);
 
@@ -556,7 +565,7 @@ const destacadosJornada = useMemo(() => {
       });
     }
 
-    const datos = estadisticasPorJugador.get(idJugador);
+    const datos = estadisticasPorJugador.get(idJugador)!;
 
     datos.puntos += Number(registro.puntos) || 0;
     datos.rebotes += Number(registro.rebotes) || 0;
@@ -568,12 +577,12 @@ const destacadosJornada = useMemo(() => {
       estadisticasPorJugador.values()
     )
       .filter(
-        (j: any) =>
+        (j) =>
           normalizar(j.equipo) === normalizar(nombreEquipo) &&
           (j.puntos > 0 || j.rebotes > 0 || j.asistencias > 0)
       )
       .sort(
-        (a: any, b: any) =>
+        (a, b) =>
           b.puntos - a.puntos ||
           b.rebotes - a.rebotes ||
           b.asistencias - a.asistencias
@@ -592,7 +601,7 @@ const destacadosPorEquipo = useMemo(() => {
     equipo,
     jugadores: destacadosJornada
       .filter(
-        (j: any) =>
+        (j) =>
           normalizar(j.equipo) === normalizar(equipo)
       )
       .slice(0, 2),
@@ -602,16 +611,17 @@ const destacadosPorEquipo = useMemo(() => {
   const destacadoIndividual = useMemo(
     () =>
       destacadosJornada.find(
-        (jugador: any) => String(jugador.id) === jugadorEncuadreId
+        (jugador) => String(jugador.id) === jugadorEncuadreId
       ) ?? null,
     [destacadosJornada, jugadorEncuadreId]
   );
 
+  /* eslint-disable react-hooks/set-state-in-effect -- Corrige la selección cuando cambian los destacados; equipoDestacadoIndex también lo cambia el usuario, así que no es estado derivado. */
   useEffect(() => {
     if (!modoIndividualDestacado || destacadosJornada.length === 0) return;
 
     let seleccionado = destacadosJornada.find(
-      (jugador: any) => String(jugador.id) === jugadorEncuadreId
+      (jugador) => String(jugador.id) === jugadorEncuadreId
     );
 
     // Al cambiar de fecha, selecciona un destacado disponible de esa jornada.
@@ -625,6 +635,7 @@ const destacadosPorEquipo = useMemo(() => {
     );
     if (indiceEquipo >= 0) setEquipoDestacadoIndex(indiceEquipo);
   }, [modoIndividualDestacado, destacadosJornada, jugadorEncuadreId]);
+  /* eslint-enable react-hooks/set-state-in-effect */
 
   function actualizarEncuadreDestacado(
     campo: "x" | "y" | "zoom",
@@ -657,7 +668,7 @@ const destacadosPorEquipo = useMemo(() => {
     });
   }
 
-  function iniciarArrastreFoto(evento: any, ajuste: AjusteFormato) {
+  function iniciarArrastreFoto(evento: React.PointerEvent<HTMLElement>, ajuste: AjusteFormato) {
     if (evento.button !== undefined && evento.button !== 0) return;
 
     const marco = arteRef.current?.getBoundingClientRect();
@@ -675,7 +686,7 @@ const destacadosPorEquipo = useMemo(() => {
     evento.currentTarget.setPointerCapture?.(evento.pointerId);
   }
 
-  function moverArrastreFoto(evento: any) {
+  function moverArrastreFoto(evento: React.PointerEvent<HTMLElement>) {
     const arrastre = arrastreFotoRef.current;
     if (!arrastre || arrastre.pointerId !== evento.pointerId) return;
 
@@ -692,7 +703,7 @@ const destacadosPorEquipo = useMemo(() => {
     );
   }
 
-  function terminarArrastreFoto(evento: any) {
+  function terminarArrastreFoto(evento: React.PointerEvent<HTMLElement>) {
     if (arrastreFotoRef.current?.pointerId === evento.pointerId) {
       arrastreFotoRef.current = null;
     }
@@ -1697,7 +1708,7 @@ if (!respuesta.ok) {
   setJugadorEncuadreId(id);
 
   const seleccionado = destacadosJornada.find(
-    (j: any) => String(j.id) === id
+    (j) => String(j.id) === id
   );
 
   if (seleccionado) {
@@ -1715,7 +1726,7 @@ if (!respuesta.ok) {
       >
         <option value="">Selecciona un jugador</option>
 
-        {destacadosJornada.map((j: any) => (
+        {destacadosJornada.map((j) => (
           <option key={j.id} value={String(j.id)}>
             {j.nombre} — {j.equipo}
           </option>
@@ -1898,7 +1909,7 @@ if (!respuesta.ok) {
   setJugadorEncuadreId(id);
 
   const seleccionado = destacadosJornada.find(
-    (j: any) => String(j.id) === id
+    (j) => String(j.id) === id
   );
 
   if (seleccionado) {
@@ -1915,7 +1926,7 @@ if (!respuesta.ok) {
       className="w-full rounded-xl border border-slate-300 bg-white p-3"
     >
       <option value="">Selecciona un jugador</option>
-      {destacadosJornada.map((j: any) => (
+      {destacadosJornada.map((j) => (
         <option key={j.id} value={String(j.id)}>
           {j.nombre} — {j.equipo}
         </option>
@@ -3003,7 +3014,7 @@ i === 0
     (grupo) => normalizar(grupo.equipo) === normalizar(equipo)
   )?.jugadores ?? [];
   const posicion = jugadoresEquipo.findIndex(
-    (destacado: any) => String(destacado.id) === String(jugador.id)
+    (destacado) => String(destacado.id) === String(jugador.id)
   );
   const esPrimero = posicion <= 0;
   const colores: Record<string, { fondo: string; borde: string; acento: string; texto: string }> = {
@@ -3157,7 +3168,7 @@ i === 0
 >
 
       {(destacadosPorEquipo[equipoDestacadoIndex]?.jugadores ?? []).map(
-        (j: any, i: number) => {
+        (j, i) => {
 
 const encuadreGuardado = encuadres[String(j.id)];
 

@@ -7,14 +7,63 @@ import Link from "next/link";
 import { BarChart3, CalendarDays, Camera, CircleDot, Download, Dumbbell, FileText, Flag, Palette, Star, Target, Trophy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 import { TituloPagina } from "@/app/components/ui";
+import type { EquipoLiga } from "@/lib/liga";
+import type { JugadorBD, PartidoBD, EstadisticaPartidoBD } from "@/lib/tipos-db";
+import type { CellHookData, UserOptions } from "jspdf-autotable";
+
+type EstadisticaFila = Pick<
+  EstadisticaPartidoBD,
+  "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "faltas" | "tiros_encestados" | "tiros_fallados" | "estado"
+>;
+
+type ResumenJugador = JugadorBD & {
+  puntosTotales: number;
+  rebotesTotales: number;
+  asistenciasTotales: number;
+  partidosJugados: number;
+  faltasTotales: number;
+  encestados: number;
+  intentos: number;
+  tcPct: number | null;
+  fpg: number;
+  ppg: number;
+  rpg: number;
+  apg: number;
+};
+
+type JugadorDestacado = JugadorBD & {
+  puntosPartido: number;
+  rebotesPartido: number;
+  asistenciasPartido: number;
+};
+
+type GrupoFecha = {
+  fecha: string;
+  partidos: PartidoBD[];
+  equiposParticipantes: Set<string>;
+  jugadores: Map<string, JugadorDestacado>;
+};
+
+type JugadorExportable = Omit<ResumenJugador, "posicion"> & { posicion?: string | number | null };
+
+type EquipoDestacado = EquipoLiga & { jugadoresDestacados: JugadorDestacado[] };
+
+type JornadaDestacados = {
+  fecha: string;
+  numero: number;
+  partidos: PartidoBD[];
+  cruces: string[];
+  equipos: EquipoDestacado[];
+};
 
 export default function Estadisticas() {
   const { liga, equipos, ruta, nombre: nombreLiga, temporada, logo: logoDeLiga, temporadaId } = useLiga();
   // Prefijo para nombres de archivos exportados (PDF / imágenes).
   const prefijoArchivo = `${nombreLiga}_${temporada}`.replace(/[^a-zA-Z0-9]+/g, "_");
-  const [jugadores, setJugadores] = useState<any[]>([]);
+  const [jugadores, setJugadores] = useState<ResumenJugador[]>([]);
   const [faseSeleccionada, setFaseSeleccionada] = useState<"serie_regular" | "finales">("finales");
 
   // Abre en "Finales" solo si la liga ya jugó partidos de finales;
@@ -36,7 +85,7 @@ export default function Estadisticas() {
     };
   }, [liga.id]);
   const [vistaSeleccionada, setVistaSeleccionada] = useState<"estadisticas" | "destacados">("estadisticas");
-  const [jornadasDestacados, setJornadasDestacados] = useState<any[]>([]);
+  const [jornadasDestacados, setJornadasDestacados] = useState<JornadaDestacados[]>([]);
   const [jornadaSeleccionada, setJornadaSeleccionada] = useState("");
   const [jugadorExportandoId, setJugadorExportandoId] = useState<string | null>(null);
   const tarjetasDestacadosRef = useRef<Record<string, HTMLDivElement | null>>({});
@@ -45,9 +94,6 @@ export default function Estadisticas() {
   const [usuarioAutenticado, setUsuarioAutenticado] = useState(false);
 
 
-  useEffect(() => {
-    cargarDatos();
-  }, [faseSeleccionada]);
 
   // El enlace al editor solo se muestra a usuarios con una sesión activa.
   // La protección real de la ruta se realiza además en el servidor.
@@ -96,13 +142,13 @@ export default function Estadisticas() {
       { data: estadisticasData, error: estadisticasError },
       { data: partidosData, error: partidosError },
     ] = await Promise.all([
-      supabase
+      traerTodo<JugadorBD>((desde, hasta) => supabase
         .from("jugadores")
         .select("*")
       .eq("liga_id", liga.id)
-        .order("nombre"),
+        .order("nombre").order("id").range(desde, hasta)),
 
-      supabase
+      traerTodo<EstadisticaFila>((desde, hasta) => supabase
   .from("estadisticas_partido")
   .select(`
     jugador_id,
@@ -116,15 +162,17 @@ export default function Estadisticas() {
     estado
   `)
       .eq("temporada_id", temporadaId)
-      .eq("liga_id", liga.id),
+      .eq("liga_id", liga.id)
+      .order("id").range(desde, hasta)),
 
-      supabase
+      traerTodo<PartidoBD>((desde, hasta) => supabase
         .from("partidos")
         .select("*")
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
         .eq("estado", "Finalizado")
-        .eq("fase", faseSeleccionada),
+        .eq("fase", faseSeleccionada)
+        .order("id").range(desde, hasta)),
     ]);
 
     if (jugadoresError) {
@@ -143,7 +191,7 @@ export default function Estadisticas() {
     }
 
     const partidosFinalizados = new Set(
-      (partidosData ?? []).map((partido: any) => Number(partido.id))
+      (partidosData ?? []).map((partido) => Number(partido.id))
     );
 
     // ============================================================
@@ -177,11 +225,11 @@ export default function Estadisticas() {
     // Partidos anotados con la planilla nueva (alguien tiene tiros o faltas).
     const partidosConRegistro = new Set(
       (estadisticasData ?? [])
-        .filter((r: any) => (Number(r.faltas) || 0) + (Number(r.tiros_encestados) || 0) + (Number(r.tiros_fallados) || 0) > 0)
-        .map((r: any) => Number(r.partido_id))
+        .filter((r) => (Number(r.faltas) || 0) + (Number(r.tiros_encestados) || 0) + (Number(r.tiros_fallados) || 0) > 0)
+        .map((r) => Number(r.partido_id))
     );
 
-    (estadisticasData ?? []).forEach((registro: any) => {
+    (estadisticasData ?? []).forEach((registro) => {
   const jugadorId = Number(registro.jugador_id);
   const partidoId = Number(registro.partido_id);
 
@@ -238,7 +286,7 @@ export default function Estadisticas() {
 });
 
     const jugadoresConEstadisticas =
-      (jugadoresData ?? []).filter((jugador: any) => acumuladosPorJugador.has(Number(jugador.id))).map((jugador: any) => {
+      (jugadoresData ?? []).filter((jugador) => acumuladosPorJugador.has(Number(jugador.id))).map((jugador): ResumenJugador => {
         const acumulado = acumuladosPorJugador.get(Number(jugador.id));
 
         const partidosJugados = acumulado?.partidos.size ?? 0;
@@ -295,20 +343,20 @@ export default function Estadisticas() {
         .toLowerCase();
 
     const jugadoresPorId = new Map(
-      (jugadoresData ?? []).map((jugador: any) => [String(jugador.id), jugador])
+      (jugadoresData ?? []).map((jugador) => [String(jugador.id), jugador] as const)
     );
 
-    const estadisticasPorPartido = new Map<string, any[]>();
-    (estadisticasData ?? []).forEach((registro: any) => {
+    const estadisticasPorPartido = new Map<string, EstadisticaFila[]>();
+    (estadisticasData ?? []).forEach((registro) => {
       const id = String(registro.partido_id);
       const actuales = estadisticasPorPartido.get(id) ?? [];
       actuales.push(registro);
       estadisticasPorPartido.set(id, actuales);
     });
 
-    const gruposPorFecha = new Map<string, any>();
+    const gruposPorFecha = new Map<string, GrupoFecha>();
 
-    (partidosData ?? []).forEach((partido: any) => {
+    (partidosData ?? []).forEach((partido) => {
       const fecha = String(partido.fecha ?? "").slice(0, 10);
       if (!fecha) return;
 
@@ -317,17 +365,17 @@ export default function Estadisticas() {
           fecha,
           partidos: [],
           equiposParticipantes: new Set<string>(),
-          jugadores: new Map<string, any>(),
+          jugadores: new Map<string, JugadorDestacado>(),
         });
       }
 
-      const grupo = gruposPorFecha.get(fecha);
+      const grupo = gruposPorFecha.get(fecha)!;
       grupo.partidos.push(partido);
       [partido.equipo_local, partido.equipo_visitante].forEach((nombre) => {
         if (nombre) grupo.equiposParticipantes.add(normalizarEquipo(nombre));
       });
 
-      (estadisticasPorPartido.get(String(partido.id)) ?? []).forEach((registro: any) => {
+      (estadisticasPorPartido.get(String(partido.id)) ?? []).forEach((registro) => {
         if (registro.estado === "no_jugo" || registro.estado === "lesionado") return;
 
         const jugador = jugadoresPorId.get(String(registro.jugador_id));
@@ -343,7 +391,7 @@ export default function Estadisticas() {
           });
         }
 
-        const acumulado = grupo.jugadores.get(idJugador);
+        const acumulado = grupo.jugadores.get(idJugador)!;
         acumulado.puntosPartido += Number(registro.puntos) || 0;
         acumulado.rebotesPartido += Number(registro.rebotes) || 0;
         acumulado.asistenciasPartido += Number(registro.asistencias) || 0;
@@ -359,7 +407,7 @@ export default function Estadisticas() {
       numero: index + 1,
       partidos: grupo.partidos,
       cruces: grupo.partidos.map(
-        (partido: any) => `${partido.equipo_local} vs ${partido.equipo_visitante}`
+        (partido) => `${partido.equipo_local} vs ${partido.equipo_visitante}`
       ),
       equipos: equipos
         .filter((equipo) =>
@@ -369,12 +417,12 @@ export default function Estadisticas() {
           ...equipo,
           jugadoresDestacados: Array.from(grupo.jugadores.values())
             .filter(
-              (jugador: any) =>
+              (jugador) =>
                 normalizarEquipo(jugador.equipo) === normalizarEquipo(equipo.nombre) &&
                 Number(jugador.puntosPartido) > 0
             )
             .sort(
-              (a: any, b: any) =>
+              (a, b) =>
                 Number(b.puntosPartido) - Number(a.puntosPartido) ||
                 Number(b.rebotesPartido) - Number(a.rebotesPartido) ||
                 Number(b.asistenciasPartido) - Number(a.asistenciasPartido)
@@ -390,6 +438,11 @@ export default function Estadisticas() {
 
     setJugadores(jugadoresConEstadisticas);
   }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
+    cargarDatos();
+  }, [faseSeleccionada]);
 
   // ============================================================
   // RANKING GENERAL
@@ -507,7 +560,7 @@ export default function Estadisticas() {
 
       const jsPDF = jspdfModule.default;
       const autoTable =
-        (autoTableModule.default || autoTableModule) as any;
+        (autoTableModule.default || autoTableModule) as (doc: InstanceType<typeof jsPDF>, opciones: UserOptions) => void;
 
       const doc = new jsPDF({
         orientation: "landscape",
@@ -664,7 +717,7 @@ export default function Estadisticas() {
       };
 
       const crearPaginaRanking = (
-        lista: any[],
+        lista: JugadorExportable[],
         campo: "puntosTotales" | "rebotesTotales" | "asistenciasTotales" | "tiros",
         titulo: string,
         subtitulo: string,
@@ -790,7 +843,7 @@ export default function Estadisticas() {
 
       // Tiros de campo solo cuando la liga ya los anota con la planilla nueva.
       const rankingsPDF: {
-        lista: any[];
+        lista: JugadorExportable[];
         campo: "puntosTotales" | "rebotesTotales" | "asistenciasTotales" | "tiros";
         titulo: string;
         subtitulo: string;
@@ -863,7 +916,7 @@ export default function Estadisticas() {
         (
           autoTableModule.default ||
           autoTableModule
-        ) as any;
+        ) as (doc: InstanceType<typeof jsPDF>, opciones: UserOptions) => void;
 
       const doc = new jsPDF({
         orientation: "landscape",
@@ -1358,7 +1411,7 @@ export default function Estadisticas() {
       ];
 
       const crearFilas = (
-        lista: any[]
+        lista: JugadorExportable[]
       ) =>
         lista.map((jugador) => [
           String(jugador.posicion),
@@ -1396,8 +1449,8 @@ export default function Estadisticas() {
 
       const estiloTabla = (
         inicioY: number,
-        lista: any[]
-      ) => ({
+        lista: JugadorExportable[]
+      ): UserOptions => ({
         startY: inicioY,
         head: encabezados,
         body: crearFilas(lista),
@@ -1469,7 +1522,7 @@ export default function Estadisticas() {
           return estilos;
         })(),
         didParseCell: (
-          data: any
+          data: CellHookData
         ) => {
           if (
             data.section !== "body"
@@ -1559,14 +1612,14 @@ export default function Estadisticas() {
         `TORNEO ${temporada} · ${nombreLiga} · RANKING OFICIAL`
       );
       dibujarResumen();
-      autoTable(doc, estiloTabla(72, jugadoresExportacion.slice(0, 15)) as any);
+      autoTable(doc, estiloTabla(72, jugadoresExportacion.slice(0, 15)));
       for (let inicio = 15; inicio < jugadoresExportacion.length; inicio += 18) {
         const fin = Math.min(inicio + 18, jugadoresExportacion.length);
         doc.addPage();
         dibujarEncabezado(
           `TORNEO ${temporada} · ${nombreLiga} · CONTINUACIÓN · POSICIONES ${inicio + 1}–${fin}`
         );
-        autoTable(doc, estiloTabla(45, jugadoresExportacion.slice(inicio, fin)) as any);
+        autoTable(doc, estiloTabla(45, jugadoresExportacion.slice(inicio, fin)));
       }
 
       // Numeración y pie de página en las tres páginas.
@@ -1605,8 +1658,8 @@ export default function Estadisticas() {
 
 
   async function descargarTarjetaDestacada(
-    jugador: any,
-    equipo: any,
+    jugador: JugadorDestacado,
+    equipo: EquipoDestacado,
     indice: number,
     fechaJornada: string,
     formato: "story" | "feed"
@@ -2018,7 +2071,7 @@ export default function Estadisticas() {
         throw new Error("El PNG generado quedó demasiado pequeño.");
       }
 
-      const limpiarNombre = (valor: string) =>
+      const limpiarNombre = (valor: string | null) =>
         String(valor ?? "")
           .normalize("NFD")
           .replace(/[\u0300-\u036f]/g, "")
@@ -2151,7 +2204,7 @@ export default function Estadisticas() {
                         {jornadaActual.fecha.split("-").reverse().join("/")}
                       </p>
                     </div>
-                    {jornadaActual.equipos.map((equipo: any) => {
+                    {jornadaActual.equipos.map((equipo) => {
                       const colores: Record<string, { fondo: string; borde: string; brillo: string; texto: string; textoSuave: string }> = {
                         Gladiadores: {
                           fondo: "from-green-950 via-green-800 to-green-600",
@@ -2218,7 +2271,7 @@ export default function Estadisticas() {
                           </div>
 
                           <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 xl:grid-cols-2">
-                            {equipo.jugadoresDestacados.map((jugador: any, index: number) => {
+                            {equipo.jugadoresDestacados.map((jugador, index: number) => {
                               const fotoJugador =
                                 jugador.foto &&
                                 (jugador.foto.startsWith("http") || jugador.foto.startsWith("/"))

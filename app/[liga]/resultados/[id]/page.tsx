@@ -10,6 +10,7 @@ import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
 import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga } from "@/lib/liga";
+import { traerTodo } from "@/lib/paginar";
 
 type Partido = {
   id: number;
@@ -151,12 +152,14 @@ export default async function PartidoPage({
       .eq("id", partidoId)
       .maybeSingle(),
 
-    supabase
+    traerTodo((desde, hasta) => supabase
       .from("jugadores")
       .select(
         "id, nombre, slug, numero, posicion, equipo, foto"
       )
-      .eq("liga_id", liga.id),
+      .eq("liga_id", liga.id)
+      .order("id")
+      .range(desde, hasta)),
 
     supabase
       .from("estadisticas_partido")

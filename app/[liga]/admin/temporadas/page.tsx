@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 
@@ -31,7 +32,10 @@ export default function TemporadasPage() {
         .select("id, nombre, fecha_inicio, fecha_fin, activa")
         .eq("liga_id", liga.id)
         .order("id", { ascending: false }),
-      supabase.from("partidos").select("temporada_id").eq("liga_id", liga.id),
+      traerTodo((desde, hasta) =>
+        supabase.from("partidos").select("temporada_id").eq("liga_id", liga.id)
+          .order("id").range(desde, hasta)
+      ),
     ]);
     if (e1) return setError(e1.message);
     setTemporadas(data ?? []);

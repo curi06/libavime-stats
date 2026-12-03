@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 
 type Jugador = {
@@ -40,29 +41,28 @@ export default function AdminEstadisticasPage() {
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState("");
 
-  useEffect(() => {
-    cargarDatos();
-  }, []);
 
   async function cargarDatos() {
     setCargando(true);
     setMensaje("");
 
     const { data: partidosData, error: partidosError } =
-      await supabase
+      await traerTodo((desde, hasta) => supabase
         .from("partidos")
         .select(
           "id, equipo_local, equipo_visitante, fecha"
         )
       .eq("liga_id", liga.id)
-        .order("fecha", { ascending: false });
+        .order("fecha", { ascending: false })
+        .order("id").range(desde, hasta));
 
     const { data: jugadoresData, error: jugadoresError } =
-      await supabase
+      await traerTodo((desde, hasta) => supabase
         .from("jugadores")
         .select("id, nombre, equipo")
       .eq("liga_id", liga.id)
-        .order("nombre");
+        .order("nombre")
+        .order("id").range(desde, hasta));
 
     console.log("PARTIDOS:", partidosData);
     console.log("JUGADORES:", jugadoresData);
@@ -97,6 +97,11 @@ export default function AdminEstadisticasPage() {
 
     setCargando(false);
   }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
+    cargarDatos();
+  }, []);
 
   async function seleccionarPartido(partidoId: string) {
     setPartidoSeleccionado(partidoId);

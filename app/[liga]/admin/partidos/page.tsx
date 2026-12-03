@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import CargaMasivaPartidos from "@/app/components/admin/CargaMasivaPartidos";
@@ -97,11 +98,12 @@ export default function AdminPartidos() {
   }
 
   async function cargarPartidos() {
-    const { data, error } = await supabase
+    const { data, error } = await traerTodo((desde, hasta) => supabase
       .from("partidos")
       .select("*")
       .eq("liga_id", liga.id)
-      .order("fecha", { ascending: true });
+      .order("fecha", { ascending: true })
+      .order("id").range(desde, hasta));
 
     if (error) {
       console.error("Error al cargar partidos:", error);

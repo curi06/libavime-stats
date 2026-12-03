@@ -2,9 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
-import { LIGA_HISTORICA } from "@/lib/liga";
 
 type Diseno = {
   id: string;
@@ -41,25 +39,27 @@ const [publicandoBorrador, setPublicandoBorrador] = useState<string | null>(null
     let activo = true;
 
     async function verificarAdministrador() {
-      // Administra la galería quien es Administrador de ESTA liga. En
-      // LIBAVIME se conserva además el correo de su administradora.
-      const [{ data: rol }, { data: { user } }] = await Promise.all([
-        supabase.rpc("mi_rol_en_liga", { p_liga: liga.id }),
-        supabase.auth.getUser(),
-      ]);
-      const correoAdministrador = process.env.NEXT_PUBLIC_LIBAVIME_ADMIN_EMAIL?.trim().toLowerCase();
-      const esCorreoHistorico =
-        liga.slug === LIGA_HISTORICA &&
-        !!correoAdministrador &&
-        user?.email?.trim().toLowerCase() === correoAdministrador;
-      if (activo) setEsAdministrador(rol === "Administrador" || esCorreoHistorico);
+      // Administra la galería quien es Administrador de ESTA liga; el
+      // servidor decide (incluido el respaldo por correo de LIBAVIME).
+      let esAdmin = false;
+      try {
+        const respuesta = await fetch(
+          `/api/ligas/soy-admin?liga=${encodeURIComponent(liga.slug)}`,
+          { cache: "no-store" }
+        );
+        const json = await respuesta.json();
+        esAdmin = json?.esAdministrador === true;
+      } catch {
+        esAdmin = false;
+      }
+      if (activo) setEsAdministrador(esAdmin);
     }
     verificarAdministrador();
 
     return () => {
       activo = false;
     };
-  }, []);
+  }, [liga.slug]);
 
 
 
@@ -221,42 +221,6 @@ const disenosFiltrados = useMemo(
         coincideFormato &&
         coincideJornada
       );
-
-const borradoresFiltrados = useMemo(
-  () =>
-    borradores.filter((diseno) => {
-      const coincideJugador =
-        filtroJugador === "Todos" ||
-        diseno.jugador === filtroJugador;
-
-      const coincideCategoria =
-        filtroCategoria === "Todas" ||
-        diseno.categoria === filtroCategoria;
-
-      const coincideFormato =
-        filtroFormato === "Todos" ||
-        diseno.tipo === filtroFormato;
-
-      const coincideJornada =
-        filtroJornada === "Todas" ||
-        diseno.jornada === filtroJornada;
-
-      return (
-        coincideJugador &&
-        coincideCategoria &&
-        coincideFormato &&
-        coincideJornada
-      );
-    }),
-  [
-    borradores,
-    filtroJugador,
-    filtroCategoria,
-    filtroFormato,
-    filtroJornada,
-  ]
-);
-
     }),
   [
     disenos,

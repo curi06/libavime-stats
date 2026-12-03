@@ -8,25 +8,36 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import { TituloPagina } from "@/app/components/ui";
+import { traerTodo } from "@/lib/paginar";
+import type { JugadorBD } from "@/lib/tipos-db";
+
+type JugadorConEstadisticas = Omit<JugadorBD, "nombre" | "ppg" | "rpg" | "apg"> & {
+  nombre: string;
+  ppg: number;
+  rpg: number;
+  apg: number;
+  partidos_jugados: number;
+};
 
 export default function Jugadores() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, temporadaId } = useLiga();
   const { logo: logoDeLiga } = useLiga();
-  const [jugadores, setJugadores] = useState<any[]>([]);
+  const [jugadores, setJugadores] = useState<JugadorConEstadisticas[]>([]);
   const [cargando, setCargando] = useState(true);
 
-  useEffect(() => {
-    cargarJugadores();
-  }, []);
 
   async function cargarJugadores() {
     setCargando(true);
 
-    const { data: jugadoresData, error: jugadoresError } = await supabase
-      .from("jugadores")
-      .select("*")
-      .eq("liga_id", liga.id)
-      .order("nombre");
+    const { data: jugadoresData, error: jugadoresError } = await traerTodo((desde, hasta) =>
+      supabase
+        .from("jugadores")
+        .select("*")
+        .eq("liga_id", liga.id)
+        .order("nombre")
+        .order("id")
+        .range(desde, hasta)
+    );
 
     const { data: estadisticasData, error: estadisticasError } =
       await supabase
@@ -61,6 +72,11 @@ export default function Jugadores() {
 
     setCargando(false);
   }
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
+    cargarJugadores();
+  }, []);
 
   if (cargando) {
     return (

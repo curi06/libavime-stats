@@ -8,6 +8,32 @@ import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BarChart3, Crosshair, Dumbbell, Flag, Target, CalendarDays, CircleDot, TrendingUp, Trophy, User } from "lucide-react";
+import { traerTodo } from "@/lib/paginar";
+import type { EstadisticaJugadorVistaBD, EstadisticaPartidoBD, JugadorBD, PartidoBD } from "@/lib/tipos-db";
+
+type JugadorFila = Pick<JugadorBD, "id" | "numero" | "posicion" | "equipo" | "foto"> & {
+  nombre: string;
+  slug: string;
+};
+
+type EstadisticaVistaFila = Pick<EstadisticaJugadorVistaBD, "jugador_id" | "ppg" | "rpg" | "apg" | "partidos_jugados">;
+
+type EstadisticaPartidoFila = Pick<
+  EstadisticaPartidoBD,
+  "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "faltas" | "tiros_encestados" | "tiros_fallados" | "estado"
+>;
+
+// Los alias `local`, `visitante`, `puntosLocal`, `puntosVisitante` no existen en BD:
+// el código los lee solo como alternativa defensiva.
+type PartidoFila = Pick<
+  PartidoBD,
+  "id" | "equipo_local" | "equipo_visitante" | "puntos_local" | "puntos_visitante" | "estado"
+> & {
+  local?: string | null;
+  visitante?: string | null;
+  puntosLocal?: number | null;
+  puntosVisitante?: number | null;
+};
 
 type Jugador = {
   id: number;
@@ -245,11 +271,13 @@ export default async function EquipoPage({
   const {
     data: estadisticasPartidoData,
     error: estadisticasPartidoError,
-  } = await supabase
+  } = await traerTodo((desde, hasta) => supabase
     .from("estadisticas_partido")
     .select("jugador_id, partido_id, puntos, rebotes, asistencias, faltas, tiros_encestados, tiros_fallados, estado")
       .eq("temporada_id", temporadaId)
-      .eq("liga_id", liga.id);
+      .eq("liga_id", liga.id)
+    .order("id")
+    .range(desde, hasta));
 
   /* =========================================
      PARTIDOS
@@ -258,14 +286,16 @@ export default async function EquipoPage({
   const {
     data: partidosData,
     error: partidosError,
-  } = await supabase
+  } = await traerTodo((desde, hasta) => supabase
     .from("partidos")
     .select(
       "id, equipo_local, equipo_visitante, puntos_local, puntos_visitante, estado"
     )
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
-    .eq("estado", "Finalizado");
+    .eq("estado", "Finalizado")
+    .order("id")
+    .range(desde, hasta));
 
   if (jugadoresError) {
     console.error(
@@ -300,9 +330,9 @@ export default async function EquipoPage({
   ========================================== */
 
   const estadisticasPorJugador =
-    new Map<string, any>(
+    new Map<string, EstadisticaVistaFila>(
       (estadisticasData ?? []).map(
-        (estadistica: any) => [
+        (estadistica: EstadisticaVistaFila) => [
           String(estadistica.jugador_id),
           estadistica,
         ]
@@ -317,7 +347,7 @@ export default async function EquipoPage({
   const estadisticasAcumuladasPorJugador =
     new Map<number, { puntos: number; rebotes: number; asistencias: number }>();
 
-  (estadisticasPartidoData ?? []).forEach((estadistica: any) => {
+  (estadisticasPartidoData ?? []).forEach((estadistica: EstadisticaPartidoFila) => {
     const jugadorId = Number(estadistica.jugador_id);
 
     if (!jugadorId) return;
@@ -343,7 +373,7 @@ export default async function EquipoPage({
   const jugadores: Jugador[] = (
     jugadoresData ?? []
   )
-    .map((jugador: any) => {
+    .map((jugador: JugadorFila) => {
       const estadistica =
         estadisticasPorJugador.get(
           String(jugador.id)
@@ -411,7 +441,7 @@ export default async function EquipoPage({
     normalizarEquipo(nombreEquipo);
 
   const partidosEquipo = (partidosData ?? [])
-    .filter((partido: any) => {
+    .filter((partido: PartidoFila) => {
       const local = normalizarEquipo(
         partido.equipo_local ?? partido.local
       );
@@ -425,11 +455,11 @@ export default async function EquipoPage({
         visitante === nombreEquipoNormalizado
       );
     })
-    .sort((a: any, b: any) => Number(b.id) - Number(a.id));
+    .sort((a: PartidoFila, b: PartidoFila) => Number(b.id) - Number(a.id));
 
   const partidoSeleccionado =
     partidosEquipo.find(
-      (partido: any) =>
+      (partido: PartidoFila) =>
         String(partido.id) === String(partidoSeleccionadoParam)
     ) ?? partidosEquipo[0] ?? null;
 
@@ -439,7 +469,7 @@ export default async function EquipoPage({
 
   const estadisticasPartidoSeleccionado =
     (estadisticasPartidoData ?? []).filter(
-      (estadistica: any) =>
+      (estadistica: EstadisticaPartidoFila) =>
         partidoSeleccionadoId !== null &&
         String(estadistica.partido_id) === partidoSeleccionadoId
     );
@@ -456,7 +486,7 @@ export default async function EquipoPage({
     estado: string | null;
   };
   const estadisticasDelPartidoPorJugador = new Map<number, LineaPartido>();
-  estadisticasPartidoSeleccionado.forEach((estadistica: any) => {
+  estadisticasPartidoSeleccionado.forEach((estadistica: EstadisticaPartidoFila) => {
     const jugadorId = Number(estadistica.jugador_id);
     if (!jugadorId) return;
     const encestados = Number(estadistica.tiros_encestados) || 0;
@@ -529,9 +559,9 @@ export default async function EquipoPage({
 
   // Temporada del equipo: todos sus partidos finalizados.
   const idsJugadoresEquipo = new Set(jugadores.map((j) => Number(j.id)));
-  const idsPartidosEquipo = new Set(partidosEquipo.map((p: any) => String(p.id)));
+  const idsPartidosEquipo = new Set(partidosEquipo.map((p: PartidoFila) => String(p.id)));
   const temporadaEquipo = { puntos: 0, rebotes: 0, asistencias: 0, faltas: 0, encestados: 0, intentos: 0, enContra: 0 };
-  (estadisticasPartidoData ?? []).forEach((e: any) => {
+  (estadisticasPartidoData ?? []).forEach((e: EstadisticaPartidoFila) => {
     if (!idsPartidosEquipo.has(String(e.partido_id)) || !idsJugadoresEquipo.has(Number(e.jugador_id))) return;
     if (e.estado === "no_jugo" || e.estado === "lesionado") return;
     temporadaEquipo.rebotes += Number(e.rebotes) || 0;
@@ -540,7 +570,7 @@ export default async function EquipoPage({
     temporadaEquipo.encestados += Number(e.tiros_encestados) || 0;
     temporadaEquipo.intentos += (Number(e.tiros_encestados) || 0) + (Number(e.tiros_fallados) || 0);
   });
-  partidosEquipo.forEach((p: any) => {
+  partidosEquipo.forEach((p: PartidoFila) => {
     const local = normalizarEquipo(p.equipo_local) === nombreEquipoNormalizado;
     temporadaEquipo.puntos += Number(local ? p.puntos_local : p.puntos_visitante) || 0;
     temporadaEquipo.enContra += Number(local ? p.puntos_visitante : p.puntos_local) || 0;
@@ -550,9 +580,9 @@ export default async function EquipoPage({
   // por partido se promedian solo sobre ellos, no sobre toda la temporada.
   const partidosConRegistro = new Set(
     (estadisticasPartidoData ?? [])
-      .filter((e: any) => idsPartidosEquipo.has(String(e.partido_id)) && idsJugadoresEquipo.has(Number(e.jugador_id)))
-      .filter((e: any) => (Number(e.faltas) || 0) + (Number(e.tiros_encestados) || 0) + (Number(e.tiros_fallados) || 0) > 0)
-      .map((e: any) => String(e.partido_id))
+      .filter((e: EstadisticaPartidoFila) => idsPartidosEquipo.has(String(e.partido_id)) && idsJugadoresEquipo.has(Number(e.jugador_id)))
+      .filter((e: EstadisticaPartidoFila) => (Number(e.faltas) || 0) + (Number(e.tiros_encestados) || 0) + (Number(e.tiros_fallados) || 0) > 0)
+      .map((e: EstadisticaPartidoFila) => String(e.partido_id))
   ).size;
   const porPartido = (total: number) => (partidosTemporada ? (total / partidosTemporada).toFixed(1) : "0");
   const tarjetasTemporada = [
@@ -586,7 +616,7 @@ export default async function EquipoPage({
   let perdidos = 0;
 
   (partidosData ?? []).forEach(
-    (partido: any) => {
+    (partido: PartidoFila) => {
       const local = normalizarEquipo(
         partido.equipo_local ??
           partido.local
@@ -890,7 +920,7 @@ export default async function EquipoPage({
 
             {partidosEquipo.length > 0 ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {partidosEquipo.map((partido: any) => {
+                {partidosEquipo.map((partido: PartidoFila) => {
                   const esSeleccionado =
                     String(partido.id) === partidoSeleccionadoId;
 
