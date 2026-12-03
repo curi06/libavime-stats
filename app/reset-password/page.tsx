@@ -84,9 +84,7 @@ export default function ResetPasswordPage() {
     setEstado("guardando");
     const { error } = await supabase.auth.updateUser({ password: contrasena });
     if (error) {
-      // Mostrar el motivo devuelto por Auth para poder distinguir una política
-      // de contraseña de una sesión de recuperación inválida o vencida.
-      setMensaje(error.message || "No se pudo actualizar la contraseña.");
+      setMensaje("No se pudo actualizar la contraseña. Solicita un enlace nuevo e inténtalo otra vez.");
       setEstado("listo");
       return;
     }
