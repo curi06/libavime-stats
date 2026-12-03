@@ -37,6 +37,12 @@ export default function AdminPartidos() {
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [eliminandoId, setEliminandoId] = useState<number | null>(null);
+  const [resultado, setResultado] = useState<{
+    id: number;
+    local: string;
+    visitante: string;
+  } | null>(null);
+  const [guardandoResultado, setGuardandoResultado] = useState(false);
   const [aviso, setAviso] = useState<{
     tipo: "exito" | "error" | "info";
     texto: React.ReactNode;
@@ -261,53 +267,59 @@ export default function AdminPartidos() {
     }
   }
 
-  async function registrarResultado(partido: PartidoFila) {
-    const local = prompt(
-      `Puntos de ${partido.equipo_local}`,
-      partido.puntos_local?.toString() ?? "0"
-    );
+  function registrarResultado(partido: PartidoFila) {
+    setResultado({
+      id: partido.id,
+      local: partido.puntos_local?.toString() ?? "",
+      visitante: partido.puntos_visitante?.toString() ?? "",
+    });
+  }
 
-    if (local === null) return;
+  async function guardarResultado(partido: PartidoFila) {
+    if (!resultado || resultado.id !== partido.id) return;
 
-    const visitante = prompt(
-      `Puntos de ${partido.equipo_visitante}`,
-      partido.puntos_visitante?.toString() ?? "0"
-    );
-
-    if (visitante === null) return;
-
-    const puntosLocal = Number(local);
-    const puntosVisitante = Number(visitante);
+    const puntosLocal = Number(resultado.local);
+    const puntosVisitante = Number(resultado.visitante);
 
     if (
+      resultado.local.trim() === "" ||
+      resultado.visitante.trim() === "" ||
+      !Number.isInteger(puntosLocal) ||
+      !Number.isInteger(puntosVisitante) ||
       !Number.isFinite(puntosLocal) ||
       !Number.isFinite(puntosVisitante) ||
       puntosLocal < 0 ||
       puntosVisitante < 0
     ) {
-      mostrarAviso("error", "Los puntos deben ser números de 0 o más. Vuelve a registrar el resultado.");
+      mostrarAviso("error", "Escribe los puntos de ambos equipos como números enteros de 0 o más.");
       return;
     }
 
-    const { error } = await supabase
-      .from("partidos")
-      .update({
-        puntos_local: puntosLocal,
-        puntos_visitante: puntosVisitante,
-        estado: "Finalizado",
-      })
-      .eq("liga_id", liga.id)
-      .eq("id", partido.id);
+    setGuardandoResultado(true);
+    try {
+      const { error } = await supabase
+        .from("partidos")
+        .update({
+          puntos_local: puntosLocal,
+          puntos_visitante: puntosVisitante,
+          estado: "Finalizado",
+        })
+        .eq("liga_id", liga.id)
+        .eq("id", partido.id);
 
-    if (error) {
-      console.error("Error al guardar resultado:", error);
-      mostrarAviso("error", `No se pudo guardar el resultado: ${error.message}. Inténtalo de nuevo.`);
-      return;
+      if (error) {
+        console.error("Error al guardar resultado:", error);
+        mostrarAviso("error", `No se pudo guardar el resultado: ${error.message}. Inténtalo de nuevo.`);
+        return;
+      }
+
+      setResultado(null);
+      mostrarAviso("exito", `Se guardó el resultado de ${partido.equipo_local} vs ${partido.equipo_visitante}.`);
+
+      await cargarPartidos();
+    } finally {
+      setGuardandoResultado(false);
     }
-
-    mostrarAviso("exito", `Se guardó el resultado de ${partido.equipo_local} vs ${partido.equipo_visitante}.`);
-
-    await cargarPartidos();
   }
 
   return (
@@ -457,6 +469,60 @@ export default function AdminPartidos() {
                     </span>
                   </div>
 
+                  {resultado?.id === partido.id && (
+                    <form
+                      className="mt-4 rounded-xl border border-linea bg-fondo p-4"
+                      onSubmit={(e) => {
+                        e.preventDefault();
+                        void guardarResultado(partido);
+                      }}
+                    >
+                      <p className="mb-3 font-bold text-tinta">Resultado final</p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <Campo
+                          etiqueta={`Puntos de ${partido.equipo_local}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          step={1}
+                          required
+                          autoFocus
+                          value={resultado.local}
+                          onChange={(e) =>
+                            setResultado({ ...resultado, local: (e.target as HTMLInputElement).value })
+                          }
+                        />
+                        <Campo
+                          etiqueta={`Puntos de ${partido.equipo_visitante}`}
+                          type="number"
+                          inputMode="numeric"
+                          min={0}
+                          step={1}
+                          required
+                          value={resultado.visitante}
+                          onChange={(e) =>
+                            setResultado({ ...resultado, visitante: (e.target as HTMLInputElement).value })
+                          }
+                        />
+                      </div>
+                      <p className="mt-2 text-sm text-tenue">
+                        Al guardar, el partido queda como Finalizado.
+                      </p>
+                      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                        <Boton type="submit" cargando={guardandoResultado}>
+                          Guardar resultado
+                        </Boton>
+                        <Boton
+                          variante="secundario"
+                          disabled={guardandoResultado}
+                          onClick={() => setResultado(null)}
+                        >
+                          Cancelar
+                        </Boton>
+                      </div>
+                    </form>
+                  )}
+
                   <div className="mt-4 flex flex-col gap-2 md:flex-row">
                     <Boton
                       variante="secundario"
@@ -465,9 +531,11 @@ export default function AdminPartidos() {
                       Editar
                     </Boton>
 
-                    <Boton onClick={() => registrarResultado(partido)}>
-                      {finalizado ? "Editar resultado" : "Registrar resultado"}
-                    </Boton>
+                    {resultado?.id !== partido.id && (
+                      <Boton onClick={() => registrarResultado(partido)}>
+                        {finalizado ? "Editar resultado" : "Registrar resultado"}
+                      </Boton>
+                    )}
 
                     <Boton
                       variante="peligro"

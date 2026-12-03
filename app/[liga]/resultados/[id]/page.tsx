@@ -4,6 +4,7 @@ import { textoResultado } from "@/lib/compartir";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { CalendarDays, Clock, MapPin, Trophy } from "lucide-react";
 import Navbar from "@/app/components/Navbar";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
@@ -342,7 +343,7 @@ export default async function PartidoPage({
         <div className="min-w-0 flex-1">
           <h2 className="truncate text-xl font-black md:text-2xl">{nombre}</h2>
           <p className="text-xs font-bold text-arena-tenue">
-            {gano ? <><span aria-hidden="true">🏆</span> GANADOR · </> : ""}BOX SCORE
+            {gano ? <><Trophy size={16} aria-hidden="true" className="inline-block shrink-0" /> GANADOR · </> : ""}BOX SCORE
           </p>
         </div>
         <p className={`shrink-0 font-marcador text-5xl font-black tabular-nums md:text-6xl ${gano ? "text-liga-2" : ""}`}>{marcador}</p>
@@ -469,7 +470,7 @@ export default async function PartidoPage({
                       />
                     ) : null}
                     <h1 className="mt-2 text-sm font-black leading-tight sm:text-xl md:text-3xl">{lado.nombre}</h1>
-                    {lado.gano && <p className="mt-1 text-xs font-black text-liga-2"><span aria-hidden="true">🏆</span> GANADOR</p>}
+                    {lado.gano && <p className="mt-1 inline-flex items-center gap-1.5 text-xs font-black text-liga-2"><Trophy size={14} aria-hidden="true" className="inline-block shrink-0" /> GANADOR</p>}
                   </div>
                 ) : (
                   <div key={i} className="text-center">
@@ -484,9 +485,9 @@ export default async function PartidoPage({
               )}
             </div>
             <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm font-bold text-arena-tenue">
-              {partido.fecha ? <span className="rounded-full bg-white/10 px-4 py-2">📅 {partido.fecha}</span> : null}
-              {partido.hora ? <span className="rounded-full bg-white/10 px-4 py-2">🕐 {partido.hora}</span> : null}
-              {partido.cancha ? <span className="rounded-full bg-white/10 px-4 py-2">📍 {partido.cancha}</span> : null}
+              {partido.fecha ? <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2"><CalendarDays size={16} aria-hidden="true" className="inline-block shrink-0" /> {partido.fecha}</span> : null}
+              {partido.hora ? <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2"><Clock size={16} aria-hidden="true" className="inline-block shrink-0" /> {partido.hora}</span> : null}
+              {partido.cancha ? <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-4 py-2"><MapPin size={16} aria-hidden="true" className="inline-block shrink-0" /> {partido.cancha}</span> : null}
             </div>
           </div>
 

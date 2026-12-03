@@ -6,6 +6,8 @@ import { LIGA_HISTORICA, LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, 
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
+import { BarChart3, CalendarDays } from "lucide-react";
+import GraficaPartidos from "@/app/components/graficas/GraficaPartidos";
 
 type Jugador = {
   id: number;
@@ -262,7 +264,7 @@ export default async function JugadorPage({
 
             {/* PROMEDIOS */}
             <div className="p-5 md:p-10">
-              <h2 className="text-xl md:text-2xl font-extrabold text-tinta mb-6"><span aria-hidden="true">📊 </span>Estadísticas de la temporada</h2>
+              <h2 className="text-xl md:text-2xl font-extrabold text-tinta mb-6"><BarChart3 size={20} aria-hidden="true" className="inline-block align-[-3px] mr-2" />Estadísticas de la temporada</h2>
               <div className={`grid grid-cols-2 gap-3 md:gap-5 ${promedios.length > 4 ? "md:grid-cols-3 lg:grid-cols-6" : "md:grid-cols-4"}`}>
                 {promedios.map((p) => (
                   <div key={p.sigla} className={`${p.fondo} rounded-2xl p-4 md:p-6 text-center`}>
@@ -283,8 +285,24 @@ export default async function JugadorPage({
                 ))}
               </div>
 
+              {/* GRÁFICA (mismos datos de la tabla, en orden cronológico) */}
+              <div className="mt-10">
+                <GraficaPartidos
+                  datos={[...jugados].reverse().map(({ r, partido }) => {
+                    const esLocal = partido.equipo_local?.trim().toLowerCase() === equipoNormalizado;
+                    const rival = esLocal ? partido.equipo_visitante : partido.equipo_local;
+                    return {
+                      etiqueta: `${esLocal ? "vs" : "@"} ${rival}${/^\d{4}-\d{2}-\d{2}/.test(partido.fecha ?? "") ? ` ${partido.fecha!.slice(8, 10)}/${partido.fecha!.slice(5, 7)}` : ""}`,
+                      puntos: Number(r.puntos) || 0,
+                      rebotes: Number(r.rebotes) || 0,
+                      asistencias: Number(r.asistencias) || 0,
+                    };
+                  })}
+                />
+              </div>
+
               {/* PARTIDO POR PARTIDO */}
-              <h2 className="mt-10 mb-4 text-xl md:text-2xl font-extrabold text-tinta"><span aria-hidden="true">🗓️ </span>Partido por partido</h2>
+              <h2 className="mb-4 text-xl md:text-2xl font-extrabold text-tinta"><CalendarDays size={20} aria-hidden="true" className="inline-block align-[-3px] mr-2" />Tabla de partidos</h2>
               {juegos.length === 0 ? (
                 <p className="rounded-xl border border-linea bg-superficie p-6 text-center text-tenue">Todavía no tiene partidos finalizados esta temporada.</p>
               ) : (

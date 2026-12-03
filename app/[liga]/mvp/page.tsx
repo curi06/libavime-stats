@@ -5,6 +5,7 @@ import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, t
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
+import { BarChart3, CircleDot, Dumbbell, Target, Trophy } from "lucide-react";
 import { TituloPagina } from "@/app/components/ui";
 export const dynamic = "force-dynamic";
 
@@ -465,7 +466,7 @@ return {
         <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
           <div>
             <TituloPagina subtitulo="Candidatos a MVP de la Serie Regular">
-              <span aria-hidden="true">🏆 </span>MVP {nombreLiga} {temporada}
+              <Trophy size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />MVP {nombreLiga} {temporada}
             </TituloPagina>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -552,7 +553,7 @@ return {
 
     <div className="bg-superficie rounded-lg p-3 border border-linea">
       <p className="text-xs text-tenue font-bold">
-        <span aria-hidden="true">🏀</span> PUNTOS (30%)
+        <CircleDot size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />PUNTOS (30%)
       </p>
       <p className="text-xl font-black text-tinta">
         {candidato.puntuacion_puntos.toFixed(2)}
@@ -561,7 +562,7 @@ return {
 
     <div className="bg-superficie rounded-lg p-3 border border-linea">
       <p className="text-xs text-tenue font-bold">
-        <span aria-hidden="true">🎯</span> ASISTENCIAS (25%)
+        <Target size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />ASISTENCIAS (25%)
       </p>
       <p className="text-xl font-black text-tinta">
         {candidato.puntuacion_asistencias.toFixed(2)}
@@ -570,7 +571,7 @@ return {
 
     <div className="bg-superficie rounded-lg p-3 border border-linea">
       <p className="text-xs text-tenue font-bold">
-        <span aria-hidden="true">💪</span> REBOTES (20%)
+        <Dumbbell size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />REBOTES (20%)
       </p>
       <p className="text-xl font-black text-tinta">
         {candidato.puntuacion_rebotes.toFixed(2)}
@@ -579,7 +580,7 @@ return {
 
     <div className="bg-superficie rounded-lg p-3 border border-linea">
       <p className="text-xs text-tenue font-bold">
-        <span aria-hidden="true">🏆</span> EQUIPO (25%)
+        <Trophy size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />EQUIPO (25%)
       </p>
       <p className="text-xl font-black text-tinta">
         {candidato.puntuacion_posicion.toFixed(2)}
@@ -604,7 +605,7 @@ return {
 
                       <div className="grid grid-cols-3 gap-2 mt-6">
                         <div className="bg-liga-suave rounded-lg p-3">
-                          <p className="text-xs"><span aria-hidden="true">🏀</span> Puntos</p>
+                          <p className="text-xs"><CircleDot size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Puntos</p>
                           <p className="text-2xl font-black text-tinta">
                             {candidato.ppg}
                           </p>
@@ -612,7 +613,7 @@ return {
                         </div>
 
                         <div className="bg-liga-suave rounded-lg p-3">
-                          <p className="text-xs"><span aria-hidden="true">💪</span> Rebotes</p>
+                          <p className="text-xs"><Dumbbell size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Rebotes</p>
                           <p className="text-2xl font-black text-tinta">
                             {candidato.rpg}
                           </p>
@@ -620,7 +621,7 @@ return {
                         </div>
 
                         <div className="bg-liga-suave rounded-lg p-3">
-                          <p className="text-xs"><span aria-hidden="true">🎯</span> Asist.</p>
+                          <p className="text-xs"><Target size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Asist.</p>
                           <p className="text-2xl font-black text-tinta">
                             {candidato.apg}
                           </p>
@@ -648,7 +649,7 @@ return {
 
            <div className="mt-10 bg-superficie border border-linea rounded-xl p-6 text-center">
   <p className="font-black text-lg text-tinta">
-    <span aria-hidden="true">📊 </span>¿Cómo se determina el MVP?
+    <BarChart3 size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />¿Cómo se determina el MVP?
   </p>
 
   <p className="text-tenue mt-2">

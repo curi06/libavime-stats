@@ -4,6 +4,7 @@ import { autorLiga, colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA } from "@/lib/
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { BarChart3, CalendarDays, CircleDot, Clock, Crown, Dumbbell, Flame, Hourglass, MapPin, Sparkles, Star, Target, Trophy } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import GaleriaDisenos from "@/app/components/GaleriaDisenos";
 import PortadaFinales from "@/app/components/PortadaFinales";
@@ -877,17 +878,23 @@ const resultadosFinales = resumenesPartidosFinales
       {/* CABECERA (estilo Marcador) */}
       <header className="bg-arena text-white" style={{ background: `linear-gradient(135deg, var(--color-arena) 55%, color-mix(in srgb, ${liga.color_primario} 35%, var(--color-arena)))` }}>
         {liga.banner_url ? (
-          <>
+          <div
+            className="relative w-full overflow-hidden"
+            // Banner a todo el ancho (imagen 3:2). Alto: el natural, limitado al
+            // 88 % de la pantalla, pero nunca menos del 82 % del natural, para
+            // recortar como máximo un 9 % arriba y abajo (escudo y texto a salvo).
+            style={{ height: "max(calc(100vw * 2 / 3 * 0.82), min(calc(100vw * 2 / 3), 88svh))" }}
+          >
             <h1 className="sr-only">{liga.nombre}</h1>
             <Image
               src={liga.banner_url}
               alt=""
-              width={1536}
-              height={1024}
+              fill
               priority
-              className="mx-auto block h-auto max-h-[70vh] w-full object-contain"
+              sizes="100vw"
+              className="object-cover object-center"
             />
-          </>
+          </div>
         ) : (
           <div className="mx-auto flex max-w-5xl flex-col items-center justify-center gap-4 px-4 py-10 text-center md:py-16">
             <Image src={logoDeLiga} alt="" width={140} height={140} unoptimized className="h-20 w-20 object-contain md:h-32 md:w-32" />
@@ -919,10 +926,10 @@ const resultadosFinales = resumenesPartidosFinales
           <div className="relative rounded-[22px] bg-gradient-to-br from-blue-950 via-blue-900 to-slate-950 px-5 py-7 text-white md:px-10 md:py-10">
             <div className="mx-auto max-w-5xl text-center">
               <div className="inline-flex items-center gap-2 rounded-full border border-yellow-300/60 bg-yellow-400/15 px-4 py-2 text-xs font-black tracking-[0.18em] text-yellow-200 backdrop-blur sm:text-sm">
-                ✨ EVENTO ESPECIAL · {nombreLiga} {temporada} ✨
+                <Sparkles size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />EVENTO ESPECIAL · {nombreLiga} {temporada} <Sparkles size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />
               </div>
 
-              <div className="mt-5 text-5xl drop-shadow-lg sm:text-6xl">🏆</div>
+              <div className="mt-5 flex justify-center drop-shadow-lg"><Trophy size={56} aria-hidden="true" className="" /></div>
 
               <p className="mt-2 text-sm font-black tracking-[0.28em] text-yellow-300">
                 GRAN INAUGURACIÓN
@@ -939,21 +946,21 @@ const resultadosFinales = resumenesPartidosFinales
               <div className="mx-auto mt-6 grid max-w-4xl grid-cols-1 gap-3 text-center sm:grid-cols-3">
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
                   <p className="text-xs font-black tracking-widest text-blue-200">FECHA</p>
-                  <p className="mt-1 font-black sm:text-lg">📅 {partesInauguracion.diaSemana} {partesInauguracion.dia} de {partesInauguracion.mes}</p>
+                  <p className="mt-1 font-black sm:text-lg"><CalendarDays size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />{partesInauguracion.diaSemana} {partesInauguracion.dia} de {partesInauguracion.mes}</p>
                 </div>
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
                   <p className="text-xs font-black tracking-widest text-blue-200">HORA</p>
-                  <p className="mt-1 font-black sm:text-lg">🕕 {partesInauguracion.hora}</p>
+                  <p className="mt-1 font-black sm:text-lg"><Clock size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />{partesInauguracion.hora}</p>
                 </div>
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
                   <p className="text-xs font-black tracking-widest text-blue-200">LUGAR</p>
-                  <p className="mt-1 font-black sm:text-lg">📍 {config.inauguracion?.lugar ?? "Por anunciar"}</p>
+                  <p className="mt-1 font-black sm:text-lg"><MapPin size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />{config.inauguracion?.lugar ?? "Por anunciar"}</p>
                 </div>
               </div>
 
               <div className="mx-auto mt-7 max-w-4xl border-t border-yellow-300/30 pt-6">
                 <p className="mb-4 text-xs font-black tracking-[0.25em] text-yellow-200 sm:text-sm">
-                  ⏳ CUENTA REGRESIVA PARA LA INAUGURACIÓN
+                  <Hourglass size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />CUENTA REGRESIVA PARA LA INAUGURACIÓN
                 </p>
 
                 <div className="grid grid-cols-4 gap-2 sm:gap-4">
@@ -989,7 +996,7 @@ const resultadosFinales = resumenesPartidosFinales
 <div className="mt-8 bg-gradient-to-r from-blue-900 to-blue-700 text-white rounded-3xl p-6 shadow-xl text-center">
 
   <h2 className="text-2xl md:text-3xl font-black">
-    👑 Campeón Defensor
+    <Crown size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Campeón Defensor
   </h2>
 
   <p className="text-2xl mt-4 font-bold">
@@ -1084,7 +1091,7 @@ const resultadosFinales = resumenesPartidosFinales
   <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
     <div>
       <h2 className="text-xl md:text-2xl font-extrabold text-tinta">
-  <span aria-hidden="true">🏀</span> LOS PROTAGONISTAS
+  <CircleDot size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />LOS PROTAGONISTAS
 </h2>
       <p className="mt-3 text-sm sm:text-base md:text-lg font-bold text-tenue">
   {resultadosFinales.length > 0
@@ -1120,7 +1127,7 @@ const resultadosFinales = resumenesPartidosFinales
           className="group rounded-2xl border border-red-100 bg-red-50 p-4 text-center transition hover:-translate-y-1 hover:shadow-lg"
         >
           <div className="rounded-xl bg-red-600 px-2 py-2 text-xs font-black text-white">
-            🔥 MÁXIMO ANOTADOR
+            <Flame size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />MÁXIMO ANOTADOR
           </div>
 
           <div className="mt-4 flex justify-center">
@@ -1156,7 +1163,7 @@ const resultadosFinales = resumenesPartidosFinales
           className="group rounded-2xl border border-purple-100 bg-purple-50 p-4 text-center transition hover:-translate-y-1 hover:shadow-lg"
         >
           <div className="rounded-xl bg-purple-600 px-2 py-2 text-xs font-black text-white">
-            💪 MÁXIMO REBOTEADOR
+            <Dumbbell size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />MÁXIMO REBOTEADOR
           </div>
 
           <div className="mt-4 flex justify-center">
@@ -1192,7 +1199,7 @@ const resultadosFinales = resumenesPartidosFinales
           className="group rounded-2xl border border-green-100 bg-green-50 p-4 text-center transition hover:-translate-y-1 hover:shadow-lg"
         >
           <div className="rounded-xl bg-green-600 px-2 py-2 text-xs font-black text-white">
-            🎯 MÁXIMO ASISTIDOR
+            <Target size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />MÁXIMO ASISTIDOR
           </div>
 
           <div className="mt-4 flex justify-center">
@@ -1239,7 +1246,7 @@ const resultadosFinales = resumenesPartidosFinales
     href={ruta("/estadisticas")}
     className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-blue-950 px-5 py-3 text-sm font-black text-white shadow-md transition hover:bg-blue-800 hover:-translate-y-0.5"
   >
-    📊 VER ESTADÍSTICAS COMPLETAS
+    <BarChart3 size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />VER ESTADÍSTICAS COMPLETAS
   </Link>
 </div>
 
@@ -1249,10 +1256,19 @@ const resultadosFinales = resumenesPartidosFinales
 
 <div className="bg-superficie border border-linea p-6 rounded-xl">
   <h2 className="text-xl md:text-2xl font-extrabold text-tinta mb-4">
-    🔥 Últimos Resultados
+    <Flame size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Últimos Resultados
   </h2>
 
   <div className="space-y-4">
+
+    {ultimosResultados.length === 0 && (
+      <div className="rounded-xl bg-fondo p-6 text-center">
+        <p className="font-bold text-tinta">Todavía no hay resultados.</p>
+        <p className="mt-1 text-sm text-tenue">
+          Aquí aparecerán los últimos partidos cuando se registren sus marcadores.
+        </p>
+      </div>
+    )}
 
     {ultimosResultados.map((partido, index) => (
       <div
@@ -1337,7 +1353,7 @@ const resultadosFinales = resumenesPartidosFinales
   <section className="mt-8 rounded-2xl border border-amber-300 bg-slate-950 p-5 text-white shadow-xl">
     <div className="mb-5 text-center">
       <p className="text-xs font-black uppercase tracking-[0.25em] text-amber-300">{nombreLiga} {temporada}</p>
-      <h2 className="mt-1 text-2xl font-black md:text-3xl">🏆 RESULTADOS DE LAS FINALES</h2>
+      <h2 className="mt-1 text-2xl font-black md:text-3xl"><Trophy size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />RESULTADOS DE LAS FINALES</h2>
       <p className="mt-1 text-sm font-semibold text-slate-300">Serie final · {equiposFinalistas.map((e) => e.nombre).join(" vs. ")}</p>
     </div>
     <div className="grid gap-3 md:grid-cols-2">
@@ -1374,7 +1390,7 @@ const resultadosFinales = resumenesPartidosFinales
     <div className="text-center mb-8 md:mb-10">
 
       <div className="inline-flex items-center gap-3">
-        <span className="text-4xl md:text-5xl">🏀</span>
+        <CircleDot size={44} aria-hidden="true" />
 
         <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-tinta">
           JUGADORES{" "}
@@ -1585,7 +1601,7 @@ const resultadosFinales = resumenesPartidosFinales
         ${color.textoSuave}
       `}
     >
-      ⭐ LOS PROTAGONISTAS DE LA JORNADA
+      <Star size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />LOS PROTAGONISTAS DE LA JORNADA
     </p>
 
   </div>
@@ -1759,7 +1775,7 @@ const resultadosFinales = resumenesPartidosFinales
       }
     `}
   >
-    ⭐ JUGADOR DESTACADO
+    <Star size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />JUGADOR DESTACADO
   </p>
 
   {/* ESTADÍSTICAS */}
@@ -1944,7 +1960,7 @@ const resultadosFinales = resumenesPartidosFinales
                   ${color.textoSuave}
                 `}
               >
-                🏀 LOS PROTAGONISTAS DE LA JORNADA
+                <CircleDot size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />LOS PROTAGONISTAS DE LA JORNADA
               </p>
 
             </div>
@@ -1964,7 +1980,7 @@ const resultadosFinales = resumenesPartidosFinales
 
 <div id="proximos-partidos" className="bg-superficie border border-linea p-6 rounded-xl mt-6">
   <h2 className="text-xl md:text-2xl font-extrabold text-tinta mb-6">
-    📅 Próximos Partidos
+    <CalendarDays size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Próximos Partidos
   </h2>
 
   <div className="space-y-4">
@@ -2042,7 +2058,7 @@ const resultadosFinales = resumenesPartidosFinales
 
           <div className="mt-4 text-center">
             <span className="bg-blue-100 text-blue-700 px-4 py-2 rounded-full font-bold">
-              📅 {partido.fecha}
+              <CalendarDays size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />{partido.fecha}
             </span>
           </div>
 
@@ -2054,7 +2070,7 @@ const resultadosFinales = resumenesPartidosFinales
 
 <div className="mt-10">
   <h2 className="text-xl md:text-2xl font-extrabold text-center text-tinta mb-8">
-    🏆 LÍDERES DE LA LIGA
+    <Trophy size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />LÍDERES DE LA LIGA
   </h2>
 
   <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -2062,7 +2078,7 @@ const resultadosFinales = resumenesPartidosFinales
     {/* TOP 3 PUNTOS */}
     <div className="bg-red-50 p-6 rounded-2xl shadow-lg">
       <h2 className="text-xl font-black text-center mb-5">
-        🏀 TOP 3 PUNTOS
+        <CircleDot size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />TOP 3 PUNTOS
       </h2>
 
       <div className="space-y-3">
@@ -2109,7 +2125,7 @@ const resultadosFinales = resumenesPartidosFinales
     {/* TOP 3 REBOTES */}
     <div className="bg-purple-50 p-6 rounded-2xl shadow-lg">
       <h2 className="text-xl font-black text-center mb-5">
-        💪 TOP 3 REBOTES
+        <Dumbbell size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />TOP 3 REBOTES
       </h2>
 
       <div className="space-y-3">
@@ -2156,7 +2172,7 @@ const resultadosFinales = resumenesPartidosFinales
     {/* TOP 3 ASISTENCIAS */}
     <div className="bg-yellow-50 p-6 rounded-2xl shadow-lg">
       <h2 className="text-xl font-black text-center mb-5">
-        🎯 TOP 3 ASISTENCIAS
+        <Target size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />TOP 3 ASISTENCIAS
       </h2>
 
       <div className="space-y-3">
@@ -2210,7 +2226,7 @@ const resultadosFinales = resumenesPartidosFinales
   <div className="mx-auto flex max-w-3xl flex-col items-center px-4">
 
     <p className="flex items-center justify-center gap-2 text-lg font-black tracking-wide text-slate-700 sm:text-xl">
-      <span className="text-xl sm:text-2xl">🏀</span>
+      <CircleDot size={24} aria-hidden="true" />
       <span>{nombreLiga}</span>
     </p>
 

@@ -4,6 +4,7 @@ import { autorLiga, colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA } from "@/lib/
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
+import { BarChart3, CalendarDays, Camera, CircleDot, Download, Dumbbell, FileText, Flag, Palette, Star, Target, Trophy } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
@@ -2074,7 +2075,7 @@ export default function Estadisticas() {
           {/* TÍTULO */}
 
           <TituloPagina>
-            <span aria-hidden="true">📊 </span>Estadísticas {nombreLiga}
+            <BarChart3 size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Estadísticas {nombreLiga}
           </TituloPagina>
 
           <div className="flex flex-wrap gap-3 mb-8">
@@ -2093,14 +2094,14 @@ export default function Estadisticas() {
               onClick={() => setVistaSeleccionada("estadisticas")}
               className={`rounded-xl px-6 py-3 font-bold transition ${vistaSeleccionada === "estadisticas" ? "bg-liga text-liga-texto" : "bg-superficie text-liga border border-linea"}`}
             >
-              <span aria-hidden="true">📊 </span>Estadísticas y lideratos
+              <BarChart3 size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Estadísticas y lideratos
             </button>
             <button
               type="button"
               onClick={() => setVistaSeleccionada("destacados")}
               className={`rounded-xl px-6 py-3 font-bold transition ${vistaSeleccionada === "destacados" ? "bg-liga text-liga-texto" : "bg-superficie text-liga border border-linea"}`}
             >
-              <span aria-hidden="true">⭐ </span>Jugadores destacados
+              <Star size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Jugadores destacados
             </button>
           </div>
 
@@ -2109,7 +2110,7 @@ export default function Estadisticas() {
               <div className="max-w-7xl mx-auto px-1 sm:px-2">
                 <div className="text-center mb-8 md:mb-10">
                   <div className="inline-flex items-center gap-3">
-                    <span className="text-4xl md:text-5xl" aria-hidden="true">🏀</span>
+                    <CircleDot size={44} aria-hidden="true" />
                     <h2 className="text-xl md:text-2xl font-extrabold tracking-tight text-tinta">
                       Jugadores destacados
                     </h2>
@@ -2330,7 +2331,7 @@ export default function Estadisticas() {
                                     >
                                       {jugadorExportandoId === `${tarjetaId}:story`
                                         ? "GENERANDO HISTORIA..."
-                                        : "📲 DESCARGAR HISTORIA (1080 × 1920)"}
+                                        : <><Download size={16} aria-hidden="true" />DESCARGAR HISTORIA (1080 × 1920)</>}
                                     </button>
                                     <button
                                       type="button"
@@ -2340,14 +2341,14 @@ export default function Estadisticas() {
                                     >
                                       {jugadorExportandoId === `${tarjetaId}:feed`
                                         ? "GENERANDO PUBLICACIÓN..."
-                                        : "📸 DESCARGAR FEED (1080 × 1350)"}
+                                        : <><Camera size={16} aria-hidden="true" />DESCARGAR FEED (1080 × 1350)</>}
                                     </button>
                                     {usuarioAutenticado && (
                                       <Link
                                         href={ruta(`/admin/instagram?tipo=destacados&fecha=${encodeURIComponent(jornadaActual.fecha)}&jugador=${encodeURIComponent(String(jugador.id))}&individual=1&formato=post`)}
                                         className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-amber-400 bg-amber-50 px-5 py-3 text-sm font-black text-amber-950 shadow transition hover:bg-amber-100"
                                       >
-                                        🎨 EDITAR FOTO Y ENCUADRE
+                                        <Palette size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />EDITAR FOTO Y ENCUADRE
                                       </Link>
                                     )}
                                   </div>
@@ -2383,7 +2384,7 @@ export default function Estadisticas() {
 
             <div className="text-center mb-6">
               <h2 className="text-xl md:text-2xl font-extrabold text-tinta">
-                <span aria-hidden="true">🏀 </span>Estadísticas de Jugadores — {faseSeleccionada === "finales" ? "Finales" : "Serie Regular"}
+                <CircleDot size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Estadísticas de Jugadores — {faseSeleccionada === "finales" ? "Finales" : "Serie Regular"}
               </h2>
               <button
   type="button"
@@ -2407,7 +2408,7 @@ export default function Estadisticas() {
     disabled:opacity-50
   "
 >
-  <span aria-hidden="true">📄</span> Exportar estadísticas en PDF
+  <FileText size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Exportar estadísticas en PDF
 </button>
 
               <p className="text-tenue mt-2">
@@ -2761,37 +2762,37 @@ export default function Estadisticas() {
             <div className="mt-5 flex flex-wrap justify-center gap-3 text-sm font-medium text-tenue">
 
               <span>
-                <span aria-hidden="true">📅</span> JJ: Partidos jugados
+                <CalendarDays size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />JJ: Partidos jugados
               </span>
 
               <span>•</span>
 
               <span>
-                <span aria-hidden="true">🏀</span> PTS: Puntos totales
+                <CircleDot size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />PTS: Puntos totales
               </span>
 
               <span>•</span>
 
               <span>
-                <span aria-hidden="true">💪</span> REB: Rebotes totales
+                <Dumbbell size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />REB: Rebotes totales
               </span>
 
               <span>•</span>
 
               <span>
-                <span aria-hidden="true">🎯</span> AST: Asistencias totales
+                <Target size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />AST: Asistencias totales
               </span>
 
               <span>•</span>
 
               <span>
-                <span aria-hidden="true">📊</span> PPG / RPG / APG:
+                <BarChart3 size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />PPG / RPG / APG:
                 {" "}Promedios por partido
               </span>
               {hayTiros && <span>•</span>}
-              {hayTiros && <span><span aria-hidden="true">🎯</span> TC: tiros de campo encestados/intentados · TC%: porcentaje</span>}
+              {hayTiros && <span><Target size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />TC: tiros de campo encestados/intentados · TC%: porcentaje</span>}
               {hayFaltas && <span>•</span>}
-              {hayFaltas && <span><span aria-hidden="true">🟨</span> FPG: faltas por partido</span>}
+              {hayFaltas && <span><Flag size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />FPG: faltas por partido</span>}
 
             </div>
 
@@ -2805,7 +2806,7 @@ export default function Estadisticas() {
 
             <div className="text-center mb-6">
               <h2 className="text-xl md:text-2xl font-extrabold text-tinta">
-                <span aria-hidden="true">🏆 </span>Lideratos de la Liga
+                <Trophy size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Lideratos de la Liga
               </h2>
 
               <p className="text-tenue mt-2">
@@ -2835,7 +2836,7 @@ export default function Estadisticas() {
                   disabled:opacity-50
                 "
               >
-                📄 Exportar lideratos en PDF
+                <FileText size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Exportar lideratos en PDF
               </button>
             </div>
 
@@ -2845,7 +2846,7 @@ export default function Estadisticas() {
               <div className="bg-superficie border border-linea rounded-xl overflow-hidden">
                 <div className="bg-gradient-to-r from-red-700 to-red-500 p-5 text-white text-center">
                   <h3 className="text-xl md:text-2xl font-black">
-                    <span aria-hidden="true">🏀</span> LÍDERES EN PUNTOS
+                    <CircleDot size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />LÍDERES EN PUNTOS
                   </h3>
                   <p className="text-red-100 text-sm mt-1">
                     Ranking 1–44 · PUNTOS TOTALES
@@ -2933,7 +2934,7 @@ export default function Estadisticas() {
               <div className="bg-superficie border border-linea rounded-xl overflow-hidden">
                 <div className="bg-gradient-to-r from-purple-800 to-purple-500 p-5 text-white text-center">
                   <h3 className="text-xl md:text-2xl font-black">
-                    <span aria-hidden="true">💪</span> LÍDERES EN REBOTES
+                    <Dumbbell size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />LÍDERES EN REBOTES
                   </h3>
                   <p className="text-purple-100 text-sm mt-1">
                     Ranking 1–44 · REBOTES TOTALES
@@ -3021,7 +3022,7 @@ export default function Estadisticas() {
               <div className="bg-superficie border border-linea rounded-xl overflow-hidden">
                 <div className="bg-gradient-to-r from-yellow-600 to-yellow-400 p-5 text-white text-center">
                   <h3 className="text-xl md:text-2xl font-black">
-                    <span aria-hidden="true">🎯</span> LÍDERES EN ASISTENCIAS
+                    <Target size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />LÍDERES EN ASISTENCIAS
                   </h3>
                   <p className="text-yellow-100 text-sm mt-1">
                     Ranking 1–44 · ASISTENCIAS TOTALES

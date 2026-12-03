@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Check, Share2 } from "lucide-react";
 
 /**
  * Botones para compartir un resultado: el menú de compartir del teléfono
@@ -45,7 +46,7 @@ export default function CompartirResultado({
           oscuro ? "bg-white text-slate-900" : "bg-liga text-liga-texto"
         }`}
       >
-        {copiado ? "✅ Copiado" : "📤 Compartir resultado"}
+        {copiado ? (<><Check size={16} aria-hidden="true" className="mr-1.5" />Copiado</>) : (<><Share2 size={16} aria-hidden="true" className="mr-1.5" />Compartir resultado</>)}
       </button>
       <a
         href={whatsapp}

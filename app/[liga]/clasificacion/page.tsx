@@ -254,7 +254,7 @@ export default async function ClasificacionPage({
                       className={`border-b border-linea last:border-0 ${index === 0 ? "bg-liga-suave" : ""}`}
                     >
                       <td className="px-4 py-3 text-center text-lg font-extrabold text-tinta">
-                        {index === 0 ? <span aria-label="Primer lugar">🥇</span> : index === 1 ? <span aria-label="Segundo lugar">🥈</span> : index === 2 ? <span aria-label="Tercer lugar">🥉</span> : index + 1}
+                        {index === 0 ? <span role="img" aria-label="Primer lugar" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-base font-black bg-[#fde68a] text-[#854d0e]">1</span> : index === 1 ? <span role="img" aria-label="Segundo lugar" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-base font-black bg-[#e5e7eb] text-[#374151]">2</span> : index === 2 ? <span role="img" aria-label="Tercer lugar" className="inline-flex h-8 w-8 items-center justify-center rounded-full text-base font-black bg-[#fed7aa] text-[#9a3412]">3</span> : index + 1}
                       </td>
 
                       <td className="px-4 py-3">

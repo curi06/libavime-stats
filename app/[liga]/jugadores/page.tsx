@@ -3,6 +3,7 @@
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
+import { User } from "lucide-react";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
@@ -83,7 +84,7 @@ export default function Jugadores() {
         <div className="max-w-6xl mx-auto px-4 py-6 md:py-10">
 
           <TituloPagina>
-            <span aria-hidden="true">👤 </span>Jugadores {nombreLiga}
+            <User size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Jugadores {nombreLiga}
           </TituloPagina>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">

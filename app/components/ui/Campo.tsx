@@ -32,11 +32,18 @@ export default function Campo(props: Props) {
   const idError = error ? `${id}-error` : undefined;
   const describedby = [idAyuda, idError].filter(Boolean).join(" ") || undefined;
 
+  // El selector de color necesita alto propio y poco relleno para que se vea
+  // la muestra de color (con el relleno normal queda como una línea vacía).
+  const esColor = como === "input" && (resto as InputHTMLAttributes<HTMLInputElement>).type === "color";
+  const clases = esColor
+    ? "h-12 w-full cursor-pointer rounded-lg border border-linea-fuerte bg-superficie p-1 focus:border-liga disabled:opacity-60"
+    : CLASES;
+
   const comunes = {
     id,
     "aria-invalid": error ? true : undefined,
     "aria-describedby": describedby,
-    className: `${CLASES} ${error ? "border-error" : ""}`,
+    className: `${clases} ${error ? "border-error" : ""}`,
   };
 
   return (

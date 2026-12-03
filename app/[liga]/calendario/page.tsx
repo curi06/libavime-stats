@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CalendarDays, CircleDot, Clock, MapPin } from "lucide-react";
 import Navbar from "@/app/components/Navbar";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
@@ -145,7 +146,7 @@ export default function Calendario() {
             </div>
           ) : proximosPartidos.length === 0 ? (
             <div className="rounded-xl border border-linea bg-superficie p-12 text-center">
-              <div aria-hidden="true" className="mb-3 text-4xl">📅</div>
+              <div className="mb-3 flex justify-center text-tenue"><CalendarDays size={40} aria-hidden="true" className="inline-block shrink-0" /></div>
               <p className="text-lg font-bold text-tinta">
                 No hay próximos partidos programados.
               </p>
@@ -180,7 +181,7 @@ export default function Calendario() {
                                 className="h-full w-full object-contain"
                               />
                             ) : (
-                              <span aria-hidden="true" className="text-5xl">🏀</span>
+                              <CircleDot size={48} aria-hidden="true" className="inline-block shrink-0 text-tenue" />
                             )}
                           </div>
                           <h2 className="mt-3 truncate text-base font-extrabold text-tinta sm:text-lg">
@@ -202,7 +203,7 @@ export default function Calendario() {
                                 className="h-full w-full object-contain"
                               />
                             ) : (
-                              <span aria-hidden="true" className="text-5xl">🏀</span>
+                              <CircleDot size={48} aria-hidden="true" className="inline-block shrink-0 text-tenue" />
                             )}
                           </div>
                           <h2 className="mt-3 truncate text-base font-extrabold text-tinta sm:text-lg">
@@ -214,8 +215,8 @@ export default function Calendario() {
 
                       <dl className="mt-6 grid grid-cols-2 gap-3">
                         <div className="rounded-lg border border-linea p-3 text-center">
-                          <dt className="text-xs font-semibold text-tenue">
-                            <span aria-hidden="true">📅 </span>Fecha
+                          <dt className="inline-flex items-center gap-1.5 text-xs font-semibold text-tenue">
+                            <CalendarDays size={14} aria-hidden="true" className="inline-block shrink-0" />Fecha
                           </dt>
                           <dd className="mt-1 text-lg font-extrabold text-tinta">
                             {formatearFecha(partido.fecha)}
@@ -226,8 +227,8 @@ export default function Calendario() {
                         </div>
 
                         <div className="rounded-lg border border-linea p-3 text-center">
-                          <dt className="text-xs font-semibold text-tenue">
-                            <span aria-hidden="true">🕒 </span>Hora
+                          <dt className="inline-flex items-center gap-1.5 text-xs font-semibold text-tenue">
+                            <Clock size={14} aria-hidden="true" className="inline-block shrink-0" />Hora
                           </dt>
                           <dd className="mt-1 text-lg font-extrabold text-tinta">
                             {partido.hora || "Por confirmar"}
@@ -235,8 +236,8 @@ export default function Calendario() {
                         </div>
 
                         <div className="col-span-2 rounded-lg border border-linea p-3 text-center">
-                          <dt className="text-xs font-semibold text-tenue">
-                            <span aria-hidden="true">📍 </span>Lugar
+                          <dt className="inline-flex items-center gap-1.5 text-xs font-semibold text-tenue">
+                            <MapPin size={14} aria-hidden="true" className="inline-block shrink-0" />Lugar
                           </dt>
                           <dd className="mt-1 text-base font-extrabold text-tinta">
                             {partido.cancha || "Por confirmar"}

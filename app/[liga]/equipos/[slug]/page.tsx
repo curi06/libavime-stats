@@ -6,6 +6,8 @@ import { autorLiga, colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA, LOGO_POR_DEFE
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
+import type { ReactNode } from "react";
+import { BarChart3, Crosshair, Dumbbell, Flag, Target, CalendarDays, CircleDot, TrendingUp, Trophy, User } from "lucide-react";
 
 type Jugador = {
   id: number;
@@ -828,7 +830,7 @@ export default async function EquipoPage({
           <div className="max-w-7xl mx-auto px-4 md:px-8">
             <div className="flex items-center justify-center gap-2 md:gap-10 py-3 overflow-x-auto">
               <div className="flex items-center gap-2 bg-liga text-liga-texto rounded-lg px-5 py-3 font-bold whitespace-nowrap">
-                <span aria-hidden="true">🏀</span>
+                <CircleDot size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />
                 <span>Plantilla</span>
               </div>
 
@@ -836,7 +838,7 @@ export default async function EquipoPage({
                 href={ruta("/estadisticas")}
                 className="flex items-center gap-2 px-4 py-3 font-semibold text-tenue hover:text-liga whitespace-nowrap transition"
               >
-                <span aria-hidden="true">📊</span>
+                <BarChart3 size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />
                 <span>Estadísticas</span>
               </Link>
 
@@ -844,7 +846,7 @@ export default async function EquipoPage({
                 href={ruta("/calendario")}
                 className="flex items-center gap-2 px-4 py-3 font-semibold text-tenue hover:text-liga whitespace-nowrap transition"
               >
-                <span aria-hidden="true">📅</span>
+                <CalendarDays size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />
                 <span>Partidos</span>
               </Link>
 
@@ -852,7 +854,7 @@ export default async function EquipoPage({
                 href={ruta("/resultados")}
                 className="flex items-center gap-2 px-4 py-3 font-semibold text-tenue hover:text-liga whitespace-nowrap transition"
               >
-                <span aria-hidden="true">🏆</span>
+                <Trophy size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />
                 <span>Resultados</span>
               </Link>
 
@@ -860,7 +862,7 @@ export default async function EquipoPage({
                 href={ruta("/jugadores")}
                 className="flex items-center gap-2 px-4 py-3 font-semibold text-tenue hover:text-liga whitespace-nowrap transition"
               >
-                <span aria-hidden="true">👤</span>
+                <User size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />
                 <span>Jugadores</span>
               </Link>
             </div>
@@ -879,7 +881,7 @@ export default async function EquipoPage({
           <section className="mb-8">
             <div className="mb-4">
               <h2 className="text-xl md:text-2xl font-extrabold text-tinta">
-                <span aria-hidden="true">🏀 </span>Boxscore por partido
+                <CircleDot size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Boxscore por partido
               </h2>
               <p className="text-tenue mt-1">
                 Selecciona un partido para ver las estadísticas de ese encuentro desde 0.
@@ -957,7 +959,7 @@ export default async function EquipoPage({
           ====================================== */}
           <section className="mb-10">
             <div className="mb-5">
-              <h2 className="text-xl md:text-2xl font-extrabold text-tinta"><span aria-hidden="true">📈 </span>Temporada del equipo</h2>
+              <h2 className="text-xl md:text-2xl font-extrabold text-tinta"><TrendingUp size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Temporada del equipo</h2>
               <p className="text-tenue mt-1">
                 {partidosTemporada} {partidosTemporada === 1 ? "partido finalizado" : "partidos finalizados"} · récord {ganados}-{perdidos}
               </p>
@@ -979,7 +981,7 @@ export default async function EquipoPage({
           <section className="mb-10">
             <div className="mb-5 flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
               <div>
-                <h2 className="text-xl md:text-2xl font-extrabold text-tinta"><span aria-hidden="true">📊 </span>Estadísticas del partido</h2>
+                <h2 className="text-xl md:text-2xl font-extrabold text-tinta"><BarChart3 size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Estadísticas del partido</h2>
                 <p className="text-tenue mt-1">
                   {partidoSeleccionado ? `${esLocalSel ? "vs" : "@"} ${rivalSel ?? "Rival"}` : "Sin partido seleccionado"}
                 </p>
@@ -1007,23 +1009,23 @@ export default async function EquipoPage({
               }`}
             >
               {[
-                { texto: "🏀 Puntos", valor: String(totalPuntosEquipo), clase: "bg-superficie border-linea text-tinta" },
-                { texto: "💪 Rebotes", valor: String(totalRebotesEquipo), clase: "bg-superficie border-linea text-tinta" },
-                { texto: "🎯 Asistencias", valor: String(totalAsistenciasEquipo), clase: "bg-superficie border-linea text-tinta" },
+                { texto: "Puntos", icono: <CircleDot size={16} aria-hidden="true" />, valor: String(totalPuntosEquipo), clase: "bg-superficie border-linea text-tinta" },
+                { texto: "Rebotes", icono: <Dumbbell size={16} aria-hidden="true" />, valor: String(totalRebotesEquipo), clase: "bg-superficie border-linea text-tinta" },
+                { texto: "Asistencias", icono: <Target size={16} aria-hidden="true" />, valor: String(totalAsistenciasEquipo), clase: "bg-superficie border-linea text-tinta" },
                 ...(partidoConTiros
                   ? [{
-                      texto: "🏹 Tiros de campo",
+                      texto: "Tiros de campo", icono: <Crosshair size={16} aria-hidden="true" />,
                       valor: `${porcentaje(totalEncestadosEquipo, totalIntentosEquipo)}`,
                       detalle: `${totalEncestadosEquipo}/${totalIntentosEquipo}`,
                       clase: "bg-superficie border-linea text-tinta",
                     }]
                   : []),
                 ...(partidoConFaltas
-                  ? [{ texto: "🟨 Faltas", valor: String(totalFaltasEquipo), clase: "bg-superficie border-linea text-tinta" }]
+                  ? [{ texto: "Faltas", icono: <Flag size={16} aria-hidden="true" />, valor: String(totalFaltasEquipo), clase: "bg-superficie border-linea text-tinta" }]
                   : []),
-              ].map((t: { texto: string; valor: string; detalle?: string; clase: string }) => (
+              ].map((t: { texto: string; icono?: ReactNode; valor: string; detalle?: string; clase: string }) => (
                 <div key={t.texto} className={`rounded-xl border p-4 text-center ${t.clase}`}>
-                  <p className="text-xs font-semibold text-tenue">{t.texto}</p>
+                  <p className="text-xs font-semibold text-tenue"><span className="inline-flex items-center justify-center gap-1.5">{t.icono}{t.texto}</span></p>
                   <p className="mt-1 text-3xl md:text-4xl font-black tabular-nums">{t.valor}</p>
                   <p className="mt-1 text-xs opacity-70">{t.detalle ?? "total equipo"}</p>
                 </div>
@@ -1038,7 +1040,7 @@ export default async function EquipoPage({
             <div className="bg-superficie rounded-xl overflow-hidden border border-linea">
               <div className="flex items-center justify-between gap-4 px-6 py-5 text-white" style={{ backgroundColor: estilo.acento }}>
                 <div>
-                  <h2 className="text-2xl md:text-3xl font-black">🏀 Box score — {nombreEquipo}</h2>
+                  <h2 className="text-2xl md:text-3xl font-black"><CircleDot size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Box score — {nombreEquipo}</h2>
                   <p className="mt-1 opacity-90">De mayor a menor en puntos. Los valores son solo de este partido.</p>
                 </div>
                 {partidoSeleccionado && (
@@ -1333,8 +1335,8 @@ export default async function EquipoPage({
             </div>
           ) : (
             <div className="bg-superficie border border-linea rounded-xl p-12 text-center">
-              <div aria-hidden="true" className="text-6xl mb-5">
-                🏀
+              <div aria-hidden="true" className="mb-5 flex justify-center">
+                <CircleDot size={56} />
               </div>
 
               <h3 className="text-2xl font-extrabold text-tinta">

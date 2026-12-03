@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { CircleDot, ClipboardList, MapPin, Trophy } from "lucide-react";
 import Navbar from "@/app/components/Navbar";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
@@ -105,7 +106,7 @@ export default async function ResultadosPage({
                   <div className="text-center md:text-left"><p className="text-lg font-black md:text-xl">{partido.equipo_visitante}</p><p className={`mt-1 font-marcador text-6xl font-black ${visitante > local ? "text-liga-2" : "text-white"}`}>{visitante}</p></div>
                 </div>
               </div>
-              <div className="mt-5 border-t border-arena-linea pt-4 text-center text-sm font-bold text-arena-tenue">{partido.cancha ? `📍 ${partido.cancha}` : `🏀 ${nombreLiga} ${temporada}`} · Ver boxscore →</div>
+              <div className="mt-5 border-t border-arena-linea pt-4 text-center text-sm font-bold text-arena-tenue"><span className="inline-flex items-center gap-1.5">{partido.cancha ? <><MapPin size={16} aria-hidden="true" className="inline-block shrink-0" /> {partido.cancha}</> : <><CircleDot size={16} aria-hidden="true" className="inline-block shrink-0" /> {nombreLiga} {temporada}</>}</span> · Ver boxscore →</div>
             </Link>
           );
         })}
@@ -138,14 +139,14 @@ export default async function ResultadosPage({
           <section className="mb-12">
             <div className="mb-5 text-center">
               <p className="text-xs font-black uppercase tracking-[0.25em] text-tenue">{finalistas}</p>
-              <h2 className="mt-1 text-xl font-extrabold text-tinta md:text-2xl"><span aria-hidden="true">🏆</span> RESULTADOS DE LAS FINALES</h2>
+              <h2 className="mt-1 inline-flex items-center gap-2 text-xl font-extrabold text-tinta md:text-2xl"><Trophy size={22} aria-hidden="true" className="inline-block shrink-0 text-liga-2" /> RESULTADOS DE LAS FINALES</h2>
               <p className="mt-2 text-sm text-tenue">Marcadores de la serie final, separados de la temporada regular.</p>
             </div>
             {renderPartidos(partidosFinales)}
           </section>
           <section>
             <div className="mb-5 text-center">
-              <h2 className="text-xl font-extrabold text-tinta md:text-2xl"><span aria-hidden="true">📋</span> RESULTADOS DE LA SERIE REGULAR</h2>
+              <h2 className="inline-flex items-center gap-2 text-xl font-extrabold text-tinta md:text-2xl"><ClipboardList size={22} aria-hidden="true" className="inline-block shrink-0 text-liga-2" /> RESULTADOS DE LA SERIE REGULAR</h2>
               <p className="mt-2 text-sm text-tenue">Historial de los partidos de la fase regular.</p>
             </div>
             {renderPartidos(partidosSerieRegular)}
@@ -154,9 +155,9 @@ export default async function ResultadosPage({
           <div className="mt-7 flex flex-wrap justify-center gap-3">
             <Link
               href={ruta("/clasificacion")}
-              className="rounded-xl bg-liga px-6 py-3 font-black text-liga-texto hover:opacity-90"
+              className="inline-flex items-center gap-2 rounded-xl bg-liga px-6 py-3 font-black text-liga-texto hover:opacity-90"
             >
-              <span aria-hidden="true">🏆</span> Ver clasificación
+              <Trophy size={16} aria-hidden="true" className="inline-block shrink-0" /> Ver clasificación
             </Link>
 
             <Link
