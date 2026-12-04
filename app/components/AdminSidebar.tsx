@@ -3,23 +3,41 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import {
+  BarChart3,
+  CalendarDays,
+  CalendarRange,
+  CircleUserRound,
+  ClipboardList,
+  Globe,
+  LayoutDashboard,
+  LogOut,
+  Palette,
+  Settings,
+  Shield,
+  Users,
+  UsersRound,
+  type LucideIcon,
+  Menu,
+  X,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 
-type Enlace = { ruta: string; texto: string; destacado?: boolean; soloAdmin?: boolean; externo?: boolean };
+type Enlace = { ruta: string; texto: string; icono: LucideIcon; destacado?: boolean; soloAdmin?: boolean; externo?: boolean };
 
 const ENLACES: Enlace[] = [
-  { ruta: "/admin", texto: "📊 Inicio del panel" },
-  { ruta: "/admin/jugadores", texto: "👤 Jugadores" },
-  { ruta: "/admin/equipos", texto: "🛡 Equipos" },
-  { ruta: "/admin/partidos", texto: "📅 Partidos" },
-  { ruta: "/admin/estadisticas", texto: "📈 Estadísticas", destacado: true },
-  { ruta: "/planilla", texto: "📝 Planilla en vivo" },
-  { ruta: "/admin/instagram", texto: "🎨 Editor de Instagram" },
-  { ruta: "/admin/miembros", texto: "👥 Miembros", soloAdmin: true },
-  { ruta: "/admin/temporadas", texto: "🗓️ Temporadas", soloAdmin: true },
-  { ruta: "/admin/configuracion", texto: "⚙️ Configuración de la liga", soloAdmin: true },
-  { ruta: "/", texto: "🌐 Ver página pública", externo: true },
+  { ruta: "/admin", texto: "Inicio del panel", icono: LayoutDashboard },
+  { ruta: "/admin/jugadores", texto: "Jugadores", icono: Users },
+  { ruta: "/admin/equipos", texto: "Equipos", icono: Shield },
+  { ruta: "/admin/partidos", texto: "Partidos", icono: CalendarDays },
+  { ruta: "/admin/estadisticas", texto: "Estadísticas", icono: BarChart3, destacado: true },
+  { ruta: "/planilla", texto: "Planilla en vivo", icono: ClipboardList },
+  { ruta: "/admin/instagram", texto: "Editor de Instagram", icono: Palette },
+  { ruta: "/admin/miembros", texto: "Miembros", icono: UsersRound, soloAdmin: true },
+  { ruta: "/admin/temporadas", texto: "Temporadas", icono: CalendarRange, soloAdmin: true },
+  { ruta: "/admin/configuracion", texto: "Configuración de la liga", icono: Settings, soloAdmin: true },
+  { ruta: "/", texto: "Ver página pública", icono: Globe, externo: true },
 ];
 
 /**
@@ -81,18 +99,27 @@ export default function AdminSidebar({
             activo(e) ? "bg-superficie font-black text-tinta" : e.destacado ? "bg-green-700 font-bold text-white hover:bg-green-800" : "hover:bg-black/15"
           }`}
         >
-          {e.texto}
+          <span className="flex items-center gap-3">
+            <e.icono size={18} aria-hidden="true" className="shrink-0" />
+            {e.texto}
+          </span>
         </Link>
       ))}
       <Link href="/cuenta" className="mt-4 rounded-xl p-3 hover:bg-black/15">
-        👤 Mi cuenta · cambiar de liga
+        <span className="flex items-center gap-3">
+          <CircleUserRound size={18} aria-hidden="true" className="shrink-0" />
+          Mi cuenta · cambiar de liga
+        </span>
       </Link>
       <button
         type="button"
         onClick={() => void cerrarSesion()}
         className="rounded-xl border border-current/40 p-3 text-left font-bold hover:bg-black/15"
       >
-        🚪 Cerrar sesión
+        <span className="flex items-center gap-3">
+          <LogOut size={18} aria-hidden="true" className="shrink-0" />
+          Cerrar sesión
+        </span>
       </button>
     </nav>
   );
@@ -126,7 +153,7 @@ export default function AdminSidebar({
             onClick={() => setAbierto((v) => !v)}
             className="min-h-11 min-w-11 rounded-xl bg-black/15 px-3 py-2 text-2xl leading-none"
           >
-            {abierto ? "✕" : "☰"}
+            {abierto ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
           </button>
         </header>
         {/* El contenido de la página se separa de esta barra con el padding superior de <main> (admin/layout). */}

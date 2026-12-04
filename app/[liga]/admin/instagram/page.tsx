@@ -1,7 +1,8 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import type { InputHTMLAttributes } from "react";
 import { toJpeg, toPng } from "html-to-image";
 import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
@@ -11,6 +12,8 @@ import { LIGA_HISTORICA, autorLiga } from "@/lib/liga";
 import { colorPorDefecto, coloresEquipoInstagram, temaInstagram } from "@/lib/tema-instagram";
 import { useLiga } from "@/app/components/LigaContext";
 import type { EstadisticaPartidoBD, PartidoBD } from "@/lib/tipos-db";
+import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
+import { ChevronLeft, ChevronRight, Crosshair } from "lucide-react";
 
 type Tipo =
   | "jugador"
@@ -231,7 +234,27 @@ useEffect(() => {
   const [equipoDestacadoIndex, setEquipoDestacadoIndex] = useState(0);
   const [candidatoMVPIndex, setCandidatoMVPIndex] = useState(0);
   const [liderCategoriaIndex, setLiderCategoriaIndex] = useState(0);
-  const [jugadorVistaPreviaId, setJugadorVistaPreviaId] = useState("");
+  const [aviso, setAviso] = useState<{
+    panel: string;
+    tipo: "exito" | "error";
+    texto: string;
+  } | null>(null);
+  const temporizadorAviso = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  function mostrarAviso(panel: string, tipo: "exito" | "error", texto: string) {
+    if (temporizadorAviso.current) clearTimeout(temporizadorAviso.current);
+    temporizadorAviso.current = null;
+    setAviso({ panel, tipo, texto });
+    if (tipo === "exito") {
+      temporizadorAviso.current = setTimeout(() => setAviso(null), 4000);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (temporizadorAviso.current) clearTimeout(temporizadorAviso.current);
+    };
+  }, []);
   const [jugadorEncuadreId, setJugadorEncuadreId] = useState("");
   const [liderEncuadreId, setLiderEncuadreId] = useState("");
   const [jugadorIndividualEncuadreId, setJugadorIndividualEncuadreId] = useState("");
@@ -1331,26 +1354,20 @@ if (!respuesta.ok) {
   }
 
   return (
-    <main className="min-h-screen bg-slate-100 px-4 py-8 text-slate-900 md:px-8">
-      <div className="mx-auto max-w-6xl">
-        <header className="mb-8">
-          <p className="text-sm font-black uppercase tracking-[0.25em] text-red-600">
-            {nombreLiga} {temporada}
-          </p>
-          <h1 className="mt-2 text-3xl font-black text-blue-950 md:text-4xl">
-            Generador de contenido para Instagram
-          </h1>
-          <p className="mt-2 text-slate-600">
-            Crea diseños con fotos y estadísticas de Supabase.
-          </p>
-        </header>
+    <div className="mx-auto max-w-6xl">
+        <p className="mb-1 text-sm font-bold uppercase tracking-wide text-tenue">
+          {nombreLiga} {temporada}
+        </p>
+        <TituloPagina subtitulo="Crea diseños con fotos y estadísticas de Supabase.">
+          Generador de contenido para Instagram
+        </TituloPagina>
 
         <section className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_390px]">
-          <div className="space-y-5 rounded-3xl bg-white p-5 shadow-sm md:p-6">
+          <div className="space-y-5 rounded-xl border border-linea bg-superficie p-5 md:p-6">
             <div>
-              <label className="mb-2 block text-sm font-bold">
+              <p className="mb-2 text-sm font-bold text-tinta">
                 Tipo de publicación
-              </label>
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 {([
   ["jugador", "Jugador"],
@@ -1364,14 +1381,15 @@ if (!respuesta.ok) {
 ] as [Tipo, string][]).map(([valor, texto]) => (
                   <button
                     key={valor}
+                    aria-pressed={tipo === valor}
                     onClick={() => {
                       setTipo(valor);
                       setModoIndividualDestacado(valor === "destacado_individual");
                     }}
-                    className={`rounded-xl border px-2 py-3 text-sm font-bold ${
+                    className={`min-h-11 rounded-xl border px-2 py-3 text-sm font-bold ${
                       tipo === valor
-                        ? "border-red-600 bg-red-50 text-red-700"
-                        : "border-slate-200 hover:bg-slate-50"
+                        ? "border-liga bg-liga text-liga-texto"
+                        : "border-linea bg-superficie text-tinta hover:bg-fondo"
                     }`}
                   >
                     {texto}
@@ -1381,34 +1399,36 @@ if (!respuesta.ok) {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-bold">
+              <p className="mb-2 text-sm font-bold text-tinta">
                 Formato
-              </label>
+              </p>
               <div className="grid grid-cols-2 gap-2">
                 <button
                   onClick={() => setFormato("historia")}
+                  aria-pressed={formato === "historia"}
                   className={`rounded-xl border p-3 text-left ${
                     formato === "historia"
-                      ? "border-blue-900 bg-blue-50"
-                      : "border-slate-200"
+                      ? "border-liga bg-liga text-liga-texto"
+                      : "border-linea bg-superficie text-tinta hover:bg-fondo"
                   }`}
                 >
                   <span className="block font-black">Historia</span>
-                  <span className="text-sm text-slate-600">
+                  <span className="text-sm opacity-80">
                     1080 × 1920 · 9:16
                   </span>
                 </button>
 
                 <button
                   onClick={() => setFormato("post")}
+                  aria-pressed={formato === "post"}
                   className={`rounded-xl border p-3 text-left ${
                     formato === "post"
-                      ? "border-blue-900 bg-blue-50"
-                      : "border-slate-200"
+                      ? "border-liga bg-liga text-liga-texto"
+                      : "border-linea bg-superficie text-tinta hover:bg-fondo"
                   }`}
                 >
                   <span className="block font-black">Post</span>
-                  <span className="text-sm text-slate-600">
+                  <span className="text-sm opacity-80">
                     1080 × 1350 · 4:5
                   </span>
                 </button>
@@ -1416,26 +1436,21 @@ if (!respuesta.ok) {
             </div>
 
 {tipo === "jugador" && (
-  <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
-    <h3 className="font-black text-blue-950">
+  <div className="space-y-4 rounded-xl border border-linea bg-superficie p-4">
+    <h3 className="font-black text-tinta">
       Editor de fotos del jugador
     </h3>
 
-    <p className="text-sm text-slate-600">
+    <p className="text-sm text-tenue">
       Ajusta la posición y el zoom de la foto. Los valores se guardan
       por separado para Post e Historia.
     </p>
 
-    <label className="block text-sm font-bold">
-      Seleccionar jugador
-    </label>
-
-    <select
+    <Campo como="select" etiqueta="Seleccionar jugador"
       value={jugadorIndividualEncuadreId}
       onChange={(e) =>
         setJugadorIndividualEncuadreId(e.target.value)
       }
-      className="w-full rounded-xl border border-slate-300 bg-white p-3"
     >
       <option value="">Selecciona un jugador</option>
       {jugadores.map((j) => (
@@ -1443,7 +1458,7 @@ if (!respuesta.ok) {
           {j.nombre} — {j.equipo || nombreLiga}
         </option>
       ))}
-    </select>
+    </Campo>
 
     {jugadorIndividualEncuadreId && (() => {
       const guardado =
@@ -1490,51 +1505,35 @@ if (!respuesta.ok) {
 
       return (
         <>
-          <label className="block text-sm font-bold">
-            Horizontal: {ajuste.x}
-          </label>
-          <input
-            type="range"
+          <Deslizador
+            etiqueta={`Horizontal: ${ajuste.x}`}
             min="-80"
             max="80"
             value={ajuste.x}
-            onChange={(e) =>
-              actualizarAjuste("x", Number(e.target.value))
-            }
-            className="w-full"
+            onChange={(e) => actualizarAjuste("x", Number(e.target.value))}
           />
 
-          <label className="block text-sm font-bold">
-            Vertical: {ajuste.y}
-          </label>
-          <input
-            type="range"
+          <Deslizador
+            etiqueta={`Vertical: ${ajuste.y}`}
             min="-400"
             max="400"
             value={ajuste.y}
-            onChange={(e) =>
-              actualizarAjuste("y", Number(e.target.value))
-            }
-            className="w-full"
+            onChange={(e) => actualizarAjuste("y", Number(e.target.value))}
           />
 
-          <label className="block text-sm font-bold">
-            Zoom: {ajuste.zoom.toFixed(2)}×
-          </label>
-          <input
-            type="range"
+          <Deslizador
+            etiqueta={`Zoom: ${ajuste.zoom.toFixed(2)}×`}
             min="0.5"
-            max="4"
-            step="0.05"
+            max="4" step="0.05"
             value={ajuste.zoom}
-            onChange={(e) =>
-              actualizarAjuste("zoom", Number(e.target.value))
-            }
-            className="w-full"
+            onChange={(e) => actualizarAjuste("zoom", Number(e.target.value))}
           />
 
-          <button
+          <Boton
             type="button"
+            className="w-full"
+            cargando={guardandoEncuadre}
+            textoCargando="Guardando..."
             disabled={guardandoEncuadre}
             onClick={async () => {
               setGuardandoEncuadre(true);
@@ -1554,22 +1553,22 @@ if (!respuesta.ok) {
                   throw new Error("No se pudo guardar");
                 }
 
-                alert("Encuadre del jugador guardado correctamente.");
+                mostrarAviso("jugador", "exito", "Encuadre del jugador guardado correctamente.");
               } catch (error) {
                 console.error(error);
-                alert("No se pudo guardar el encuadre.");
+                mostrarAviso("jugador", "error", "No se pudo guardar el encuadre.");
               } finally {
                 setGuardandoEncuadre(false);
               }
             }}
-            className="w-full rounded-xl bg-blue-950 px-4 py-3 font-bold text-white disabled:opacity-50"
           >
-            {guardandoEncuadre
-              ? "Guardando..."
-              : "Guardar encuadre del jugador"}
-          </button>
+            Guardar encuadre del jugador
+          </Boton>
+          {aviso?.panel === "jugador" && (
+            <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
+          )}
 
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-tenue">
             Formato actual: {formato === "post" ? "Post" : "Historia"}.
           </p>
         </>
@@ -1580,17 +1579,15 @@ if (!respuesta.ok) {
 
 
 {tipo === "lideres" && (
-  <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
-    <h3 className="font-black text-blue-950">Editor de fotografías de los ganadores</h3>
-    <p className="text-sm text-slate-600">
+  <div className="space-y-4 rounded-xl border border-linea bg-superficie p-4">
+    <h3 className="font-black text-tinta">Editor de fotografías de los ganadores</h3>
+    <p className="text-sm text-tenue">
       Ajusta el encuadre de cada ganador. Los cambios se guardan por separado para Post e Historia.
     </p>
 
-    <label className="block text-sm font-bold">Seleccionar jugador</label>
-    <select
+    <Campo como="select" etiqueta="Seleccionar jugador"
       value={liderEncuadreId}
       onChange={(e) => setLiderEncuadreId(e.target.value)}
-      className="w-full rounded-xl border border-slate-300 bg-white p-3"
     >
       <option value="">Selecciona un líder</option>
       {lideres.map((j) => (
@@ -1598,7 +1595,7 @@ if (!respuesta.ok) {
           {j.nombre} — {j.equipo || nombreLiga}
         </option>
       ))}
-    </select>
+    </Campo>
 
     {liderEncuadreId && (() => {
       const guardado = encuadres[liderEncuadreId];
@@ -1625,22 +1622,31 @@ if (!respuesta.ok) {
 
       return (
         <div className="space-y-3">
-          <label className="block text-sm font-bold">Horizontal: {ajuste.x}</label>
-          <input type="range" min="-80" max="80" value={ajuste.x}
+          <Deslizador
+            etiqueta={`Horizontal: ${ajuste.x}`}
+            min="-80"
+            max="80"
+            value={ajuste.x}
             onChange={(e) => actualizar("x", Number(e.target.value))}
-            className="w-full" />
+          />
 
-          <label className="block text-sm font-bold">Vertical: {ajuste.y}</label>
-          <input type="range" min="-100" max="100" value={ajuste.y}
+          <Deslizador
+            etiqueta={`Vertical: ${ajuste.y}`}
+            min="-100"
+            max="100"
+            value={ajuste.y}
             onChange={(e) => actualizar("y", Number(e.target.value))}
-            className="w-full" />
+          />
 
-          <label className="block text-sm font-bold">Zoom: {ajuste.zoom.toFixed(2)}×</label>
-          <input type="range" min="0.5" max="4" step="0.05" value={ajuste.zoom}
+          <Deslizador
+            etiqueta={`Zoom: ${ajuste.zoom.toFixed(2)}×`}
+            min="0.5"
+            max="4" step="0.05"
+            value={ajuste.zoom}
             onChange={(e) => actualizar("zoom", Number(e.target.value))}
-            className="w-full" />
+          />
 
-          <button type="button" disabled={guardandoEncuadre}
+          <Boton type="button" className="w-full" cargando={guardandoEncuadre} textoCargando="Guardando..." disabled={guardandoEncuadre}
             onClick={async () => {
               setGuardandoEncuadre(true);
               try {
@@ -1650,17 +1656,20 @@ if (!respuesta.ok) {
                   body: JSON.stringify({ jugadores: encuadres }),
                 });
                 if (!respuesta.ok) throw new Error("No se pudo guardar");
-                alert("Encuadre del líder guardado correctamente.");
+                mostrarAviso("lideres", "exito", "Encuadre del líder guardado correctamente.");
               } catch (error) {
                 console.error(error);
-                alert("No se pudo guardar el encuadre.");
+                mostrarAviso("lideres", "error", "No se pudo guardar el encuadre.");
               } finally {
                 setGuardandoEncuadre(false);
               }
             }}
-            className="w-full rounded-xl bg-blue-950 px-4 py-3 font-bold text-white disabled:opacity-50">
-            {guardandoEncuadre ? "Guardando..." : "Guardar encuadre del líder"}
-          </button>
+          >
+            Guardar encuadre del líder
+          </Boton>
+          {aviso?.panel === "lideres" && (
+            <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
+          )}
         </div>
       );
     })()}
@@ -1669,38 +1678,29 @@ if (!respuesta.ok) {
 
 {(tipo === "destacados" || tipo === "destacado_individual") && (
   <div>
-    <label className="mb-2 block text-sm font-medium text-slate-700">
-      Seleccionar jornada
-    </label>
-
-    <select
+    <Campo como="select" etiqueta="Seleccionar jornada"
       value={fechaJornada}
       onChange={(e) => setFechaJornada(e.target.value)}
-      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm"
     >
       {fechasJornada.map((fecha) => (
         <option key={fecha} value={fecha}>
           {fecha.split("-").reverse().join("/")}
         </option>
       ))}
-    </select>
+    </Campo>
   </div>
 )}
 
 
 {tipo === "destacado_individual" && (
   <div className="space-y-4 rounded-xl border border-slate-200 bg-white p-4">
-    <h3 className="font-black text-blue-950">
+    <h3 className="font-black text-tinta">
       Editor de destacado individual
     </h3>
-    <p className="text-sm text-slate-600">Arrastra la foto directamente en la vista previa o utiliza estos controles para ajustarla y centrarla. Los cambios se guardan para el formato seleccionado.</p>
+    <p className="text-sm text-tenue">Arrastra la foto directamente en la vista previa o utiliza estos controles para ajustarla y centrarla. Los cambios se guardan para el formato seleccionado.</p>
 
     <div>
-      <label className="mb-2 block text-sm font-bold">
-        Seleccionar jugador
-      </label>
-
-      <select
+      <Campo como="select" etiqueta="Seleccionar jugador"
         value={jugadorEncuadreId}
         onChange={(e) => {
   const id = e.target.value;
@@ -1722,7 +1722,6 @@ if (!respuesta.ok) {
     }
   }
 }}
-        className="w-full rounded-xl border border-slate-300 bg-white p-3"
       >
         <option value="">Selecciona un jugador</option>
 
@@ -1731,7 +1730,7 @@ if (!respuesta.ok) {
             {j.nombre} — {j.equipo}
           </option>
         ))}
-      </select>
+      </Campo>
     </div>
 
     {jugadorEncuadreId && (() => {
@@ -1790,63 +1789,53 @@ if (!respuesta.ok) {
       return (
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-bold">
-              Horizontal: {ajuste.x}
-            </label>
-            <input
-              type="range"
+            <Deslizador
+              etiqueta={`Horizontal: ${ajuste.x}`}
               min="-180"
-              max="180"
-              step="1"
+              max="180" step="1"
               value={ajuste.x}
               onChange={(e) => actualizar("x", Number(e.target.value))}
-              className="w-full"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-bold">
-              Vertical: {ajuste.y}
-            </label>
-            <input
-              type="range"
+            <Deslizador
+              etiqueta={`Vertical: ${ajuste.y}`}
               min="-260"
-              max="260"
-              step="1"
+              max="260" step="1"
               value={ajuste.y}
               onChange={(e) => actualizar("y", Number(e.target.value))}
-              className="w-full"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-bold">
-              Zoom: {ajuste.zoom.toFixed(2)}×
-            </label>
-            <input
-              type="range"
+            <Deslizador
+              etiqueta={`Zoom: ${ajuste.zoom.toFixed(2)}×`}
               min="0.5"
-              max="4"
-              step="0.05"
+              max="4" step="0.05"
               value={ajuste.zoom}
               onChange={(e) => actualizar("zoom", Number(e.target.value))}
-              className="w-full"
             />
           </div>
 
-          <button
+          <Boton
             type="button"
+            variante="secundario"
+            className="w-full"
             onClick={() => {
               actualizar("x", 0);
               actualizar("y", 0);
             }}
-            className="w-full rounded-xl border border-blue-950 bg-white px-4 py-3 font-bold text-blue-950 hover:bg-blue-50"
           >
-            🎯 Centrar foto
-          </button>
+            <Crosshair size={18} aria-hidden="true" />
+            Centrar foto
+          </Boton>
 
-          <button
+          <Boton
             type="button"
+            className="w-full"
+            cargando={guardandoEncuadre}
+            textoCargando="Guardando..."
             disabled={guardandoEncuadre}
             onClick={async () => {
               setGuardandoEncuadre(true);
@@ -1866,20 +1855,22 @@ if (!respuesta.ok) {
                   throw new Error("Error al guardar");
                 }
 
-                alert("Encuadre guardado correctamente.");
+                mostrarAviso("destacado_individual", "exito", "Encuadre guardado correctamente.");
               } catch (error) {
                 console.error(error);
-                alert("No se pudo guardar el encuadre.");
+                mostrarAviso("destacado_individual", "error", "No se pudo guardar el encuadre.");
               } finally {
                 setGuardandoEncuadre(false);
               }
             }}
-            className="w-full rounded-xl bg-blue-950 px-4 py-3 font-bold text-white disabled:opacity-50"
           >
-            {guardandoEncuadre ? "Guardando..." : "Guardar encuadre"}
-          </button>
+            Guardar encuadre
+          </Boton>
+          {aviso?.panel === "destacado_individual" && (
+            <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
+          )}
 
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-tenue">
             Ajustes independientes para el formato seleccionado:
             {formato === "post" ? " Post." : " Historia."}
           </p>
@@ -1892,16 +1883,12 @@ if (!respuesta.ok) {
 
 
 {tipo === "destacados" && !modoIndividualDestacado && (
-  <div className="space-y-4 rounded-xl border border-slate-200 p-4">
-    <h3 className="font-black text-blue-950">
+  <div className="space-y-4 rounded-xl border border-linea bg-superficie p-4">
+    <h3 className="font-black text-tinta">
       Editor individual de jugadores
     </h3>
 
-    <label className="block text-sm font-bold">
-      Seleccionar jugador
-    </label>
-
-    <select
+    <Campo como="select" etiqueta="Seleccionar jugador"
       value={jugadorEncuadreId}
       onChange={(e) => {
   const id = e.target.value;
@@ -1923,7 +1910,6 @@ if (!respuesta.ok) {
     }
   }
 }}
-      className="w-full rounded-xl border border-slate-300 bg-white p-3"
     >
       <option value="">Selecciona un jugador</option>
       {destacadosJornada.map((j) => (
@@ -1931,7 +1917,7 @@ if (!respuesta.ok) {
           {j.nombre} — {j.equipo}
         </option>
       ))}
-    </select>
+    </Campo>
 
     {(() => {
       const ajuste =
@@ -1967,51 +1953,35 @@ if (!respuesta.ok) {
 
       return jugadorEncuadreId ? (
         <>
-          <label className="block text-sm font-bold">
-            Horizontal: {ajuste.x}
-          </label>
-          <input
-            type="range"
+          <Deslizador
+            etiqueta={`Horizontal: ${ajuste.x}`}
             min="-80"
             max="80"
             value={ajuste.x}
-            onChange={(e) =>
-              actualizarAjuste("x", Number(e.target.value))
-            }
-            className="w-full"
+            onChange={(e) => actualizarAjuste("x", Number(e.target.value))}
           />
 
-          <label className="block text-sm font-bold">
-            Vertical: {ajuste.y}
-          </label>
-          <input
-            type="range"
+          <Deslizador
+            etiqueta={`Vertical: ${ajuste.y}`}
             min="-400"
             max="400"
             value={ajuste.y}
-            onChange={(e) =>
-              actualizarAjuste("y", Number(e.target.value))
-            }
-            className="w-full"
+            onChange={(e) => actualizarAjuste("y", Number(e.target.value))}
           />
 
-          <label className="block text-sm font-bold">
-            Zoom: {ajuste.zoom.toFixed(2)}×
-          </label>
-          <input
-            type="range"
+          <Deslizador
+            etiqueta={`Zoom: ${ajuste.zoom.toFixed(2)}×`}
             min="0.5"
-            max="4"
-            step="0.05"
+            max="4" step="0.05"
             value={ajuste.zoom}
-            onChange={(e) =>
-              actualizarAjuste("zoom", Number(e.target.value))
-            }
-            className="w-full"
+            onChange={(e) => actualizarAjuste("zoom", Number(e.target.value))}
           />
 
-          <button
+          <Boton
             type="button"
+            className="w-full"
+            cargando={guardandoEncuadre}
+            textoCargando="Guardando..."
             disabled={guardandoEncuadre}
             onClick={async () => {
               setGuardandoEncuadre(true);
@@ -2028,21 +1998,23 @@ if (!respuesta.ok) {
                   throw new Error("No se pudo guardar");
                 }
 
-                alert("Encuadre guardado correctamente.");
+                mostrarAviso("destacados", "exito", "Encuadre guardado correctamente.");
               } catch (error) {
                 console.error(error);
-                alert("No se pudo guardar el encuadre.");
+                mostrarAviso("destacados", "error", "No se pudo guardar el encuadre.");
               } finally {
                 setGuardandoEncuadre(false);
               }
             }}
-            className="w-full rounded-xl bg-blue-950 px-4 py-3 font-bold text-white disabled:opacity-50"
           >
-            {guardandoEncuadre ? "Guardando..." : "Guardar encuadre"}
-          </button>
+            Guardar encuadre
+          </Boton>
+          {aviso?.panel === "destacados" && (
+            <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
+          )}
         </>
       ) : (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-tenue">
           Selecciona un jugador para editar su foto.
         </p>
       );
@@ -2053,13 +2025,9 @@ if (!respuesta.ok) {
 
             {tipo === "jugador" && (
               <div>
-                <label className="mb-2 block text-sm font-bold">
-                  Seleccionar jugador
-                </label>
-                <select
+                <Campo como="select" etiqueta="Seleccionar jugador"
                   value={jugadorId}
                   onChange={(e) => setJugadorId(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 bg-white p-3"
                 >
                   {jugadores.map((j) => (
                     <option key={j.id} value={String(j.id)}>
@@ -2067,7 +2035,7 @@ if (!respuesta.ok) {
                       {j.equipo ? ` — ${j.equipo}` : ""}
                     </option>
                   ))}
-                </select>
+                </Campo>
               </div>
             )}
 
@@ -2113,67 +2081,51 @@ if (!respuesta.ok) {
   };
 
   return (
-    <div className="space-y-4 rounded-xl border border-amber-300 bg-amber-50 p-4">
-      <h3 className="font-black text-blue-950">
+    <div className="space-y-4 rounded-xl border border-linea bg-fondo p-4">
+      <h3 className="font-black text-tinta">
         Editor de fotografía del candidato MVP
       </h3>
 
-      <p className="text-sm text-slate-600">
+      <p className="text-sm text-tenue">
         Ajusta la fotografía de {candidato.nombre}.
         Los cambios se guardan por separado para Post e Historia.
       </p>
 
       <div>
-        <label className="block text-sm font-bold">
-          Posición horizontal: {ajuste.x}
-        </label>
-        <input
-          type="range"
+        <Deslizador
+          etiqueta={`Posición horizontal: ${ajuste.x}`}
           min="-100"
           max="100"
           value={ajuste.x}
-          onChange={(e) =>
-            actualizarAjuste("x", Number(e.target.value))
-          }
-          className="w-full"
+          onChange={(e) => actualizarAjuste("x", Number(e.target.value))}
         />
       </div>
 
       <div>
-        <label className="block text-sm font-bold">
-          Posición vertical: {ajuste.y}
-        </label>
-        <input
-          type="range"
+        <Deslizador
+          etiqueta={`Posición vertical: ${ajuste.y}`}
           min="-400"
           max="400"
           value={ajuste.y}
-          onChange={(e) =>
-            actualizarAjuste("y", Number(e.target.value))
-          }
-          className="w-full"
+          onChange={(e) => actualizarAjuste("y", Number(e.target.value))}
         />
       </div>
 
       <div>
-        <label className="block text-sm font-bold">
-          Zoom: {ajuste.zoom.toFixed(2)}×
-        </label>
-        <input
-          type="range"
+        <Deslizador
+          etiqueta={`Zoom: ${ajuste.zoom.toFixed(2)}×`}
           min="0.5"
-          max="4"
-          step="0.05"
+          max="4" step="0.05"
           value={ajuste.zoom}
-          onChange={(e) =>
-            actualizarAjuste("zoom", Number(e.target.value))
-          }
-          className="w-full"
+          onChange={(e) => actualizarAjuste("zoom", Number(e.target.value))}
         />
       </div>
 
-      <button
+      <Boton
         type="button"
+        className="w-full"
+        cargando={guardandoEncuadre}
+        textoCargando="Guardando..."
         disabled={guardandoEncuadre}
         onClick={async () => {
           setGuardandoEncuadre(true);
@@ -2193,22 +2145,22 @@ if (!respuesta.ok) {
               throw new Error("No se pudo guardar el encuadre");
             }
 
-            alert("Encuadre del candidato MVP guardado correctamente.");
+            mostrarAviso("mvp", "exito", "Encuadre del candidato MVP guardado correctamente.");
           } catch (error) {
             console.error(error);
-            alert("No se pudo guardar el encuadre.");
+            mostrarAviso("mvp", "error", "No se pudo guardar el encuadre.");
           } finally {
             setGuardandoEncuadre(false);
           }
         }}
-        className="w-full rounded-xl bg-blue-950 px-4 py-3 font-bold text-white disabled:opacity-50"
       >
-        {guardandoEncuadre
-          ? "Guardando..."
-          : "Guardar encuadre MVP"}
-      </button>
+        Guardar encuadre MVP
+      </Boton>
+      {aviso?.panel === "mvp" && (
+        <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
+      )}
 
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-tenue">
         Formato actual: {formato === "post" ? "Post" : "Historia"}.
       </p>
     </div>
@@ -2216,16 +2168,15 @@ if (!respuesta.ok) {
 })()}
 
             {tipo === "lideres" && (
-  <div className="space-y-3 rounded-xl border border-red-200 bg-red-50 p-4">
-    <h3 className="font-black text-blue-950">Seleccionar líder estadístico</h3>
-    <p className="text-sm text-slate-600">
+  <div className="space-y-3 rounded-xl border border-linea bg-fondo p-4">
+    <h3 className="font-black text-tinta">Seleccionar líder estadístico</h3>
+    <p className="text-sm text-tenue">
       Imagen {liderCategoriaIndex + 1} de 3 · Cada categoría se descarga como un PNG independiente.
     </p>
 
-    <select
+    <Campo como="select" etiqueta="Categoría del líder"
       value={liderCategoriaIndex}
       onChange={(e) => setLiderCategoriaIndex(Number(e.target.value))}
-      className="w-full rounded-xl border border-slate-300 bg-white p-3"
     >
       {ganadoresPorCategoria.map(({ categoria: clave, jugador: ganador }, index) => {
         const etiqueta = clave === "puntos"
@@ -2239,46 +2190,47 @@ if (!respuesta.ok) {
           </option>
         );
       })}
-    </select>
+    </Campo>
 
     <div className="grid grid-cols-2 gap-2">
-      <button
+      <Boton
         type="button"
+        variante="secundario"
         onClick={() => setLiderCategoriaIndex((actual) => Math.max(0, actual - 1))}
         disabled={liderCategoriaIndex === 0}
-        className="rounded-xl bg-blue-950 px-3 py-3 font-bold text-white disabled:opacity-40"
       >
-        ← Anterior
-      </button>
-      <button
+        <ChevronLeft size={18} aria-hidden="true" />
+        Anterior
+      </Boton>
+      <Boton
         type="button"
+        variante="secundario"
         onClick={() => setLiderCategoriaIndex((actual) => Math.min(ganadoresPorCategoria.length - 1, actual + 1))}
         disabled={liderCategoriaIndex >= ganadoresPorCategoria.length - 1}
-        className="rounded-xl bg-red-600 px-3 py-3 font-bold text-white disabled:opacity-40"
       >
-        Siguiente →
-      </button>
+        Siguiente
+        <ChevronRight size={18} aria-hidden="true" />
+      </Boton>
     </div>
   </div>
 )}
 
 {tipo === "mvp" && (
-  <div className="space-y-3 rounded-xl border border-amber-300 bg-amber-50 p-4">
-    <h3 className="font-black text-blue-950">
+  <div className="space-y-3 rounded-xl border border-linea bg-fondo p-4">
+    <h3 className="font-black text-tinta">
       Seleccionar candidato MVP
     </h3>
 
-    <p className="text-sm text-slate-600">
+    <p className="text-sm text-tenue">
       Candidato {candidatosMVP.length > 0 ? candidatoMVPIndex + 1 : 0}
       {" "}de {candidatosMVP.length}
     </p>
 
-    <select
+    <Campo como="select" etiqueta="Candidato MVP"
       value={candidatoMVPIndex}
       onChange={(e) =>
         setCandidatoMVPIndex(Number(e.target.value))
       }
-      className="w-full rounded-xl border border-slate-300 bg-white p-3"
       disabled={candidatosMVP.length === 0}
     >
       {candidatosMVP.map((candidato, index) => (
@@ -2286,24 +2238,26 @@ if (!respuesta.ok) {
           {index + 1}. {candidato.nombre} — {candidato.equipo}
         </option>
       ))}
-    </select>
+    </Campo>
 
     <div className="grid grid-cols-2 gap-2">
-      <button
+      <Boton
         type="button"
+        variante="secundario"
         onClick={() =>
           setCandidatoMVPIndex((actual) =>
             Math.max(0, actual - 1)
           )
         }
         disabled={candidatoMVPIndex === 0 || candidatosMVP.length === 0}
-        className="rounded-xl bg-blue-950 px-3 py-3 font-bold text-white disabled:opacity-40"
       >
-        ← Anterior
-      </button>
+        <ChevronLeft size={18} aria-hidden="true" />
+        Anterior
+      </Boton>
 
-      <button
+      <Boton
         type="button"
+        variante="secundario"
         onClick={() =>
           setCandidatoMVPIndex((actual) =>
             Math.min(candidatosMVP.length - 1, actual + 1)
@@ -2313,35 +2267,31 @@ if (!respuesta.ok) {
           candidatoMVPIndex >= candidatosMVP.length - 1 ||
           candidatosMVP.length === 0
         }
-        className="rounded-xl bg-red-600 px-3 py-3 font-bold text-white disabled:opacity-40"
       >
-        Siguiente →
-      </button>
+        Siguiente
+        <ChevronRight size={18} aria-hidden="true" />
+      </Boton>
     </div>
 
     {candidatosMVP.length === 0 && (
-      <p className="text-sm font-bold text-red-600">
+      <p className="text-sm font-bold text-error">
         No hay candidatos MVP elegibles con los datos actuales.
       </p>
     )}
   </div>
 )}
 
-            <div className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+            <div className="rounded-xl bg-fondo p-4 text-sm text-tenue">
               {cargando
                 ? "Cargando datos de Supabase…"
                 : `${jugadores.length} jugadores y ${equipos.length} equipos cargados.`}
             </div>
 
-            {error && (
-              <p className="rounded-xl bg-red-50 p-3 text-sm text-red-700">
-                {error}
-              </p>
-            )}
+            {error && <Aviso tipo="error">{error}</Aviso>}
 
-            <button
+            <Boton
               onClick={descargar}
-             disabled={
+              disabled={
   cargando ||
   descargando ||
   (tipo === "jugador" && !jugador) ||
@@ -2349,47 +2299,54 @@ if (!respuesta.ok) {
   (tipo === "lideres" && !ganadoresPorCategoria.some(({ jugador }) => jugador)) ||
   (tipo === "destacado_individual" && !destacadoIndividual)
 }
-
-              className="w-full rounded-xl bg-red-600 px-5 py-4 font-black text-white shadow-lg hover:bg-red-700 disabled:opacity-50"
+              cargando={descargando}
+              textoCargando={tipo === "lideres" ? "Generando 3 imágenes…" : "Generando imagen…"}
+              tamano="lg"
+              className="w-full"
             >
-              {descargando
-                ? tipo === "lideres" ? "Generando 3 imágenes…" : "Generando imagen…"
-                : tipo === "lideres"
-                  ? `Descargar 3 imágenes ${formato === "historia" ? "Historia" : "Post"} PNG`
-                  : `Descargar ${formato === "historia" ? "Historia" : "Post"} PNG`}
-            </button>
+              {tipo === "lideres"
+                ? `Descargar 3 imágenes ${formato === "historia" ? "Historia" : "Post"} PNG`
+                : `Descargar ${formato === "historia" ? "Historia" : "Post"} PNG`}
+            </Boton>
 
 
-<button
+<Boton
   type="button"
+  variante="secundario"
+  tamano="lg"
   onClick={() => guardarEnGaleria(false)}
   disabled={cargando || descargando || publicando || (tipo === "jugador" && !jugador) || (tipo === "destacado_individual" && !destacadoIndividual)}
-  className="mt-3 w-full rounded-xl bg-emerald-700 px-5 py-4 font-black text-white shadow-lg hover:bg-emerald-800 disabled:opacity-50"
+  cargando={publicando}
+  textoCargando="Guardando diseño…"
+  className="mt-3 w-full"
 >
-  {publicando ? "Guardando diseño…" : "Guardar diseño"}
-</button>
+  Guardar diseño
+</Boton>
 
-<button
+<Boton
   type="button"
+  tamano="lg"
   onClick={() => guardarEnGaleria(true)}
   disabled={cargando || descargando || publicando || (tipo === "jugador" && !jugador) || (tipo === "destacado_individual" && !destacadoIndividual)}
-  className="mt-3 w-full rounded-xl bg-blue-950 px-5 py-4 font-black text-white shadow-lg hover:bg-blue-900 disabled:opacity-50"
+  cargando={publicando}
+  textoCargando="Publicando diseño…"
+  className="mt-3 w-full"
 >
-  {publicando ? "Publicando diseño…" : "Publicar en la galería"}
-</button>
+  Publicar en la galería
+</Boton>
 
 
             {mensajeGaleria && (
-              <p role="status" className="mt-3 rounded-xl bg-green-50 p-3 text-sm font-bold text-green-800">
-                {mensajeGaleria}
-              </p>
+              <div className="mt-3">
+                <Aviso tipo="exito">{mensajeGaleria}</Aviso>
+              </div>
             )}
           </div>
 
-          <div className="flex flex-col items-center rounded-3xl bg-slate-200 p-4">
+          <div className="flex flex-col items-center rounded-xl border border-linea bg-fondo p-4">
             <div className="mb-3 flex w-full justify-between">
-              <h2 className="font-black text-blue-950">Vista previa</h2>
-              <span className="text-xs font-bold text-slate-500">
+              <h2 className="font-black text-tinta">Vista previa</h2>
+              <span className="text-xs font-bold text-tenue">
                 {formato === "historia" ? "9:16" : "4:5"}
               </span>
             </div>
@@ -3491,13 +3448,13 @@ const ajusteFoto =
 
               </div>
             </div>
-            <div className="mt-5 w-full rounded-3xl bg-slate-200 p-4">
+            <div className="mt-5 w-full rounded-xl border border-linea bg-fondo p-4">
   <div className="mb-3 flex w-full justify-between">
-    <h2 className="font-black text-blue-950">
+    <h2 className="font-black text-tinta">
       Segunda vista previa
     </h2>
 
-    <span className="text-xs font-bold text-slate-500">
+    <span className="text-xs font-bold text-tenue">
       {formato === "historia" ? "9:16" : "4:5"}
     </span>
   </div>
@@ -3510,6 +3467,20 @@ const ajusteFoto =
           </div>
         </section>
       </div>
-    </main>
+  );
+}
+
+function Deslizador({
+  etiqueta,
+  ...props
+}: { etiqueta: string } & Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
+  const id = useId();
+  return (
+    <div>
+      <label htmlFor={id} className="block text-sm font-bold text-tinta">
+        {etiqueta}
+      </label>
+      <input {...props} id={id} type="range" className="w-full" />
+    </div>
   );
 }

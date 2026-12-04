@@ -8,6 +8,16 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import {
+  CheckCircle2,
+  CircleDot,
+  Flag,
+  Loader2,
+  Pencil,
+  TriangleAlert,
+  Undo2,
+  WifiOff,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import CompartirResultado from "@/app/components/CompartirResultado";
@@ -67,13 +77,13 @@ type Accion = {
 /** Botones de cada jugador. Al corregir, cada uno resta lo que su versión normal suma. */
 type Boton = { clave: string; texto: string; cambios: Partial<Record<Campo, number>>; color: string; campo?: Campo };
 const BOTONES: Boton[] = [
-  { clave: "1", texto: "+1", cambios: { puntos: 1 }, color: "bg-blue-600" },
-  { clave: "2", texto: "+2", cambios: { puntos: 2, tiros_encestados: 1 }, color: "bg-blue-600" },
-  { clave: "3", texto: "+3", cambios: { puntos: 3, tiros_encestados: 1 }, color: "bg-blue-700" },
-  { clave: "fallo", texto: "Falló", cambios: { tiros_fallados: 1 }, color: "bg-slate-600", campo: "tiros_fallados" },
-  { clave: "reb", texto: "REB", cambios: { rebotes: 1 }, color: "bg-emerald-600", campo: "rebotes" },
-  { clave: "ast", texto: "AST", cambios: { asistencias: 1 }, color: "bg-orange-500", campo: "asistencias" },
-  { clave: "falta", texto: "F", cambios: { faltas: 1 }, color: "bg-amber-500", campo: "faltas" },
+  { clave: "1", texto: "+1", cambios: { puntos: 1 }, color: "bg-blue-600 text-white" },
+  { clave: "2", texto: "+2", cambios: { puntos: 2, tiros_encestados: 1 }, color: "bg-blue-600 text-white" },
+  { clave: "3", texto: "+3", cambios: { puntos: 3, tiros_encestados: 1 }, color: "bg-blue-700 text-white" },
+  { clave: "fallo", texto: "Falló", cambios: { tiros_fallados: 1 }, color: "bg-slate-600 text-white", campo: "tiros_fallados" },
+  { clave: "reb", texto: "REB", cambios: { rebotes: 1 }, color: "bg-emerald-700 text-white", campo: "rebotes" },
+  { clave: "ast", texto: "AST", cambios: { asistencias: 1 }, color: "bg-orange-500 text-arena", campo: "asistencias" },
+  { clave: "falta", texto: "F", cambios: { faltas: 1 }, color: "bg-amber-500 text-arena", campo: "faltas" },
 ];
 const FALTAS_ELIMINACION = 5;
 /** "+2" → "−2", "REB" → "−REB" */
@@ -931,9 +941,9 @@ export default function PlanillaPage() {
 
   if (autorizado === null) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-white">
+      <main className="flex min-h-screen items-center justify-center bg-arena px-4 text-white">
         <div className="text-center">
-          <div className="text-4xl">🏀</div>
+          <CircleDot size={40} aria-hidden="true" className="mx-auto text-liga-2" />
 
           <p className="mt-3 text-lg font-black">
             Verificando acceso...
@@ -945,10 +955,10 @@ export default function PlanillaPage() {
 
   if (!autorizado) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-white">
-        <div className="w-full max-w-md rounded-2xl border border-slate-700 bg-slate-900 p-6 shadow-2xl">
+      <main className="flex min-h-screen items-center justify-center bg-arena px-4 text-white">
+        <div className="w-full max-w-md rounded-2xl border border-arena-linea bg-arena-2 p-6 shadow-2xl">
           <div className="text-center">
-            <div className="text-5xl">🏀</div>
+            <CircleDot size={48} aria-hidden="true" className="mx-auto text-liga-2" />
 
             <p className="mt-3 text-sm font-black tracking-[0.25em] text-blue-400">
               {nombreLiga}
@@ -958,14 +968,15 @@ export default function PlanillaPage() {
               PLANILLA EN VIVO
             </h1>
 
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-arena-tenue">
               Acceso exclusivo para anotadores autorizados.
             </p>
           </div>
 
           {errorAcceso && (
             <div className="mt-5 rounded-lg border border-red-800 bg-red-950 px-4 py-3 text-sm font-bold text-red-300">
-              ⚠️ {errorAcceso}
+              <TriangleAlert size={16} aria-hidden="true" className="mr-1.5 inline align-[-2px]" />
+              {errorAcceso}
             </div>
           )}
 
@@ -974,7 +985,7 @@ export default function PlanillaPage() {
             className="mt-6 space-y-4"
           >
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-slate-300">
+              <label className="mb-1.5 block text-sm font-bold text-arena-tenue">
                 Correo electrónico
               </label>
 
@@ -987,12 +998,12 @@ export default function PlanillaPage() {
                 placeholder="correo@ejemplo.com"
                 autoComplete="email"
                 disabled={iniciandoSesion}
-                className="w-full rounded-lg border border-slate-600 bg-slate-800 px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:border-blue-500"
+                className="w-full rounded-lg border border-arena-linea bg-arena-2 px-4 py-3 text-white placeholder:text-arena-tenue focus:border-liga"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-slate-300">
+              <label className="mb-1.5 block text-sm font-bold text-arena-tenue">
                 Contraseña
               </label>
 
@@ -1005,7 +1016,7 @@ export default function PlanillaPage() {
                 placeholder="••••••••"
                 autoComplete="current-password"
                 disabled={iniciandoSesion}
-                className="w-full rounded-lg border border-slate-600 bg-slate-800 px-4 py-3 text-white outline-none placeholder:text-slate-500 focus:border-blue-500"
+                className="w-full rounded-lg border border-arena-linea bg-arena-2 px-4 py-3 text-white placeholder:text-arena-tenue focus:border-liga"
               />
             </div>
 
@@ -1026,9 +1037,9 @@ export default function PlanillaPage() {
 
   if (cargando) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-slate-950 px-4 text-white">
+      <main className="flex min-h-screen items-center justify-center bg-arena px-4 text-white">
         <div className="text-center">
-          <div className="text-4xl">🏀</div>
+          <CircleDot size={40} aria-hidden="true" className="mx-auto text-liga-2" />
 
           <p className="mt-2 text-lg font-black">
             Cargando planilla...
@@ -1057,22 +1068,28 @@ export default function PlanillaPage() {
   }
 
   return (
-    <main className="flex h-[100dvh] w-full flex-col overflow-hidden bg-slate-950 text-white">
+    <main className="flex h-[100dvh] w-full flex-col overflow-hidden bg-arena text-white">
       {/* ===== Marcador y partido ===== */}
-      <header className="shrink-0 border-b border-slate-800 bg-slate-900 px-3 py-2">
+      <header className="shrink-0 border-b border-arena-linea bg-arena-2 px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-xs font-black tracking-[0.18em] text-blue-400">{nombreLiga}</p>
           {partido && !finalizado && (
-            <span className="rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-black">🔴 EN VIVO</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-error px-2 py-0.5 text-xs font-black text-white">
+              <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-white motion-reduce:animate-none" />
+              EN VIVO
+            </span>
           )}
           {finalizado && (
-            <span className="rounded-full bg-emerald-700 px-2 py-0.5 text-[10px] font-black">🏁 FINALIZADO</span>
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-exito px-2 py-0.5 text-xs font-black text-white">
+              <Flag size={14} aria-hidden="true" />
+              FINALIZADO
+            </span>
           )}
           <select
             value={partidoId}
             onChange={(e) => void cargarEstadisticas(e.target.value)}
             aria-label="Partido"
-            className="order-last min-w-0 basis-full rounded-lg border border-slate-600 bg-slate-800 px-3 py-2 text-sm font-bold text-white outline-none sm:order-none sm:ml-auto sm:max-w-md sm:flex-1 sm:basis-auto"
+            className="order-last min-w-0 basis-full rounded-lg border border-arena-linea bg-arena-2 px-3 py-2 text-sm font-bold text-white sm:order-none sm:ml-auto sm:max-w-md sm:flex-1 sm:basis-auto"
           >
             <option value="">Selecciona el partido…</option>
             {pendientes.length > 0 && (
@@ -1097,14 +1114,15 @@ export default function PlanillaPage() {
           <span
             className={`ml-auto shrink-0 rounded-lg px-2 py-2 text-xs font-black sm:ml-0 ${
               sinConexion
-                ? "bg-amber-500 text-slate-950"
+                ? "bg-alerta text-white"
                 : cantidadPorSubir > 0 || guardando
                   ? "bg-orange-950 text-orange-300"
-                  : "bg-slate-800 text-emerald-400"
+                  : "bg-arena text-emerald-400"
             }`}
           >
+            {sinConexion && <WifiOff size={14} aria-hidden="true" className="mr-1 inline align-[-2px]" />}
             {sinConexion
-              ? `📴 Sin internet · ${cantidadPorSubir} por subir`
+              ? `Sin internet · ${cantidadPorSubir} por subir`
               : cantidadPorSubir > 0 || guardando
                 ? "● Guardando…"
                 : "● Guardado"}
@@ -1115,45 +1133,47 @@ export default function PlanillaPage() {
           <div className="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
             {[partido.equipo_local ?? "", partido.equipo_visitante ?? ""].map((nombreEquipo, i) => (
               <div key={nombreEquipo} className={`min-w-0 ${i === 0 ? "order-1 text-right" : "order-3 text-left"}`}>
-                <p className="truncate text-sm font-black uppercase text-slate-300 md:text-base">{nombreEquipo}</p>
-                <p className="text-xs font-bold text-slate-500">
+                <p className="truncate text-sm font-black uppercase text-arena-tenue md:text-base">{nombreEquipo}</p>
+                <p className="text-xs font-bold text-arena-tenue">
                   Faltas {faltasEquipo(nombreEquipo)} · REB {obtenerTotalesEquipo(nombreEquipo).rebotes} · AST{" "}
                   {obtenerTotalesEquipo(nombreEquipo).asistencias}
                 </p>
               </div>
             ))}
-            <div className="order-2 flex items-center gap-2 rounded-xl bg-slate-950 px-4 py-1 font-black tabular-nums">
-              <span className="text-4xl md:text-5xl">{obtenerMarcadorEquipo(partido.equipo_local ?? "")}</span>
-              <span className="text-xl text-slate-600">–</span>
-              <span className="text-4xl md:text-5xl">{obtenerMarcadorEquipo(partido.equipo_visitante ?? "")}</span>
+            <div className="order-2 flex items-center gap-2 rounded-xl bg-arena px-4 py-1 font-black tabular-nums">
+              <span className="font-marcador text-4xl md:text-5xl">{obtenerMarcadorEquipo(partido.equipo_local ?? "")}</span>
+              <span className="font-marcador text-xl text-arena-tenue">–</span>
+              <span className="font-marcador text-4xl md:text-5xl">{obtenerMarcadorEquipo(partido.equipo_visitante ?? "")}</span>
             </div>
           </div>
         )}
 
         {sinConexion && (
           <div className="mt-2 rounded-lg border border-amber-600 bg-amber-950 px-3 py-1.5 text-center text-sm font-bold text-amber-200">
-            📴 Sin internet: sigue anotando. Todo queda guardado en esta tablet y se sube solo cuando vuelva la señal.
+            <WifiOff size={16} aria-hidden="true" className="mr-1.5 inline align-[-2px]" />
+            Sin internet: sigue anotando. Todo queda guardado en esta tablet y se sube solo cuando vuelva la señal.
           </div>
         )}
         {error && !sinConexion && (
           <div className="mt-2 rounded-lg border border-red-900 bg-red-950 px-3 py-1.5 text-center text-sm font-bold text-red-300">
-            ⚠️ {error}
+            <TriangleAlert size={16} aria-hidden="true" className="mr-1.5 inline align-[-2px]" />
+            {error}
           </div>
         )}
       </header>
 
       {!partido ? (
-        <section className="m-4 rounded-2xl border border-slate-700 bg-slate-900 p-8 text-center">
-          <div className="text-5xl">🏀</div>
+        <section className="m-4 rounded-2xl border border-arena-linea bg-arena-2 p-8 text-center">
+          <CircleDot size={48} aria-hidden="true" className="mx-auto text-liga-2" />
           <h2 className="mt-3 text-xl font-black">Selecciona el partido</h2>
-          <p className="mt-2 text-sm text-slate-400">
+          <p className="mt-2 text-sm text-arena-tenue">
             En tablet, acuéstala (horizontal) para ver los dos equipos a la vez.
           </p>
         </section>
       ) : (
         <>
           {/* Pestañas: solo cuando no caben los dos equipos */}
-          <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-slate-800 p-2 min-[1000px]:hidden">
+          <div className="grid shrink-0 grid-cols-2 gap-2 border-b border-arena-linea p-2 min-[1000px]:hidden">
             {equipos.map((equipo) => {
               const activo = normalizar(equipo) === normalizar(equipoMostrado);
               return (
@@ -1162,11 +1182,11 @@ export default function PlanillaPage() {
                   type="button"
                   onClick={() => setEquipoActivo(equipo)}
                   className={`flex min-h-12 items-center justify-between gap-2 rounded-xl px-4 text-base font-black ${
-                    activo ? "bg-blue-600 text-white" : "bg-slate-800 text-slate-400"
+                    activo ? "bg-liga text-liga-texto" : "bg-arena-2 text-arena-tenue"
                   }`}
                 >
                   <span className="truncate">{equipo}</span>
-                  <span className="text-xl tabular-nums">{obtenerMarcadorEquipo(equipo)}</span>
+                  <span className="font-marcador text-xl tabular-nums">{obtenerMarcadorEquipo(equipo)}</span>
                 </button>
               );
             })}
@@ -1179,23 +1199,23 @@ export default function PlanillaPage() {
               return (
                 <section
                   key={equipo}
-                  className={`min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 ${
+                  className={`min-h-0 flex-col overflow-hidden rounded-2xl border border-arena-linea bg-arena-2 ${
                     visible ? "flex" : "hidden min-[1000px]:flex"
                   }`}
                 >
-                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-700 bg-slate-800 px-3 py-2">
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-arena-linea bg-arena-2 px-3 py-2">
                     <h2 className="truncate text-lg font-black">
                       <span className="mr-2 rounded bg-blue-600 px-1.5 py-0.5 text-xs">
                         {normalizar(equipo) === normalizar(partido.equipo_local) ? "LOCAL" : "VISITA"}
                       </span>
                       {equipo}
                     </h2>
-                    <span className="shrink-0 text-2xl font-black tabular-nums">{obtenerMarcadorEquipo(equipo)}</span>
+                    <span className="shrink-0 font-marcador text-2xl font-black tabular-nums">{obtenerMarcadorEquipo(equipo)}</span>
                   </div>
 
-                  <ul className="min-h-0 flex-1 divide-y divide-slate-800 overflow-y-auto overscroll-contain">
+                  <ul className="min-h-0 flex-1 divide-y divide-arena-linea overflow-y-auto overscroll-contain">
                     {lista.length === 0 && (
-                      <li className="p-6 text-center text-sm text-slate-400">Este equipo no tiene jugadores registrados.</li>
+                      <li className="p-6 text-center text-sm text-arena-tenue">Este equipo no tiene jugadores registrados.</li>
                     )}
                     {lista.map((jugador) => {
                       const s = obtenerEstadistica(jugador.id);
@@ -1206,16 +1226,16 @@ export default function PlanillaPage() {
                           <div className="flex items-center gap-2">
                             <span
                               className={`flex h-9 w-10 shrink-0 items-center justify-center rounded-lg text-base font-black ${
-                                eliminado ? "bg-red-600" : "bg-slate-700"
+                                eliminado ? "bg-red-600" : "bg-arena-linea"
                               }`}
                             >
                               {jugador.numero ?? "–"}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <p className={`truncate text-base font-black leading-tight ${noJugo ? "text-slate-500" : ""}`}>
+                              <p className={`truncate text-base font-black leading-tight ${noJugo ? "text-arena-tenue" : ""}`}>
                                 {jugador.nombre}
                               </p>
-                              <p className="text-xs font-bold text-slate-400">
+                              <p className="text-xs font-bold text-arena-tenue">
                                 {eliminado ? (
                                   <span className="text-red-400">ELIMINADO · {s.faltas} faltas</span>
                                 ) : noJugo ? (
@@ -1242,14 +1262,14 @@ export default function PlanillaPage() {
                                   type="button"
                                   disabled={finalizado}
                                   onClick={() => tocar(jugador, boton)}
-                                  className={`flex h-12 flex-col items-center justify-center rounded-lg font-black leading-none text-white shadow-sm transition active:scale-95 disabled:opacity-30 ${
-                                    corrigiendo ? "bg-rose-700 ring-1 ring-rose-400" : boton.color
+                                  className={`flex h-12 flex-col items-center justify-center rounded-lg font-black leading-none shadow-sm transition active:scale-95 disabled:opacity-30 ${
+                                    corrigiendo ? "bg-rose-700 text-white ring-1 ring-rose-400" : boton.color
                                   }`}
                                 >
                                   <span className="text-sm md:text-base">
                                     {corrigiendo ? textoResta(boton.texto) : boton.texto}
                                   </span>
-                                  {valor !== null && <span className="mt-0.5 text-[11px] opacity-90">{valor}</span>}
+                                  {valor !== null && <span className="mt-0.5 text-xs">{valor}</span>}
                                 </button>
                               );
                             })}
@@ -1264,11 +1284,12 @@ export default function PlanillaPage() {
           </div>
 
           {/* ===== Controles ===== */}
-          <footer className="shrink-0 border-t border-slate-800 bg-slate-900 px-3 py-2">
+          <footer className="shrink-0 border-t border-arena-linea bg-arena-2 px-3 py-2">
             {finalizado ? (
               <div className="space-y-2">
                 <p className="text-center text-sm font-black text-emerald-300">
-                  🏁 Partido finalizado · ya cuenta en la clasificación y las estadísticas
+                  <Flag size={16} aria-hidden="true" className="mr-1.5 inline align-[-2px]" />
+                  Partido finalizado · ya cuenta en la clasificación y las estadísticas
                 </p>
                 <CompartirResultado
                   oscuro
@@ -1298,30 +1319,51 @@ export default function PlanillaPage() {
                   type="button"
                   onClick={() => void deshacer()}
                   disabled={!ultima || finalizando}
-                  className="flex min-h-12 min-w-0 max-w-full items-center gap-2 rounded-xl bg-slate-700 px-4 text-sm font-black active:scale-95 disabled:opacity-30"
+                  className="flex min-h-12 min-w-0 max-w-full items-center gap-2 rounded-xl bg-arena-linea px-4 text-sm font-black active:scale-95 disabled:opacity-30"
                 >
-                  ↩️ <span className="truncate">{ultima ? `Deshacer: ${ultima.etiqueta}` : "Deshacer"}</span>
+                  <Undo2 size={16} aria-hidden="true" className="shrink-0" />
+                  <span className="truncate">{ultima ? `Deshacer: ${ultima.etiqueta}` : "Deshacer"}</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => setCorrigiendo((v) => !v)}
                   aria-pressed={corrigiendo}
                   className={`min-h-12 rounded-xl px-4 text-sm font-black active:scale-95 ${
-                    corrigiendo ? "bg-rose-600 text-white" : "border border-slate-600 text-slate-200"
+                    corrigiendo ? "bg-rose-600 text-white" : "border border-arena-linea text-white"
                   }`}
                 >
-                  {corrigiendo ? "✓ Terminar corrección" : "✏️ Corregir"}
+                  {corrigiendo ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <CheckCircle2 size={16} aria-hidden="true" />
+                      Terminar corrección
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Pencil size={16} aria-hidden="true" />
+                      Corregir
+                    </span>
+                  )}
                 </button>
-                <p className="hidden min-w-0 flex-1 truncate text-center text-xs font-bold text-slate-400 md:block">
+                <p className="hidden min-w-0 flex-1 truncate text-center text-xs font-bold text-arena-tenue md:block">
                   {corrigiendo ? "Modo corrección: cada botón RESTA" : mensaje}
                 </p>
                 <button
                   type="button"
                   onClick={() => void finalizarPartido()}
                   disabled={finalizando}
-                  className="ml-auto min-h-12 rounded-xl bg-red-600 px-4 text-sm font-black active:scale-95 disabled:opacity-50"
+                  className="ml-auto min-h-12 rounded-xl bg-red-600 px-4 text-sm font-black text-white active:scale-95 disabled:opacity-50"
                 >
-                  {finalizando ? "⏳ Finalizando…" : "🏁 Finalizar partido"}
+                  {finalizando ? (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Loader2 size={16} aria-hidden="true" className="animate-spin motion-reduce:animate-none" />
+                      Finalizando…
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5">
+                      <Flag size={16} aria-hidden="true" />
+                      Finalizar partido
+                    </span>
+                  )}
                 </button>
               </div>
             )}

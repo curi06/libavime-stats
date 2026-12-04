@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiga } from "@/app/components/LigaContext";
+import { Aviso, Boton, Campo, Tarjeta, TituloPagina } from "@/app/components/ui";
 
 type Jugador = {
   id: string | number;
@@ -284,59 +285,54 @@ const encuadre = {
   }
 
   return (
-    <main className="min-h-screen bg-slate-950 p-5 text-white md:p-8">
-      <div className="mx-auto max-w-5xl">
-        <h1 className="text-3xl font-black">
-          Encuadres de jugadores
-        </h1>
+    <div className="mx-auto max-w-5xl">
+      <TituloPagina subtitulo="Arrastra cada fotografía para centrarla y ajusta el zoom.">
+        Encuadres de jugadores
+      </TituloPagina>
 
-        <p className="mt-2 text-slate-300">
-          Arrastra cada fotografía para centrarla y ajusta el zoom.
-        </p>
+      {cargando ? (
+        <p className="mt-8 text-tenue">Cargando jugadores...</p>
+      ) : (
+        <div className="mt-6 grid gap-6 md:grid-cols-[280px_1fr]">
+          <Tarjeta className="space-y-4">
+            <Campo
+              como="select"
+              etiqueta="Formato del encuadre"
+              value={formato}
+              onChange={(e) =>
+                setFormato(e.target.value as "post" | "historia")
+              }
+            >
+              <option value="post">Post</option>
+              <option value="historia">Historia</option>
+            </Campo>
 
-        {cargando ? (
-          <p className="mt-8">Cargando jugadores...</p>
-        ) : (
-          <div className="mt-6 grid gap-6 md:grid-cols-[280px_1fr]">
-            <section className="space-y-4 rounded-2xl bg-slate-900 p-5">
-                <label className="block text-sm font-bold">
-  Formato del encuadre
-</label>
+            <Campo
+              como="select"
+              etiqueta="Seleccionar jugador"
+              value={jugadorId}
+              onChange={(e) => {
+                setJugadorId(e.target.value);
+                setMensaje("");
+              }}
+            >
+              {jugadores.map((item) => (
+                <option key={item.id} value={String(item.id)}>
+                  {item.nombre}
+                </option>
+              ))}
+            </Campo>
 
-<select
-  value={formato}
-  onChange={(e) =>
-    setFormato(e.target.value as "post" | "historia")
-  }
-  className="w-full rounded-lg bg-slate-800 p-3 text-white"
->
-  <option value="post">Post</option>
-  <option value="historia">Historia</option>
-</select>
-              <label className="block text-sm font-bold">
-                Seleccionar jugador
-              </label>
-
-              <select
-                value={jugadorId}
-                onChange={(e) => {
-                  setJugadorId(e.target.value);
-                  setMensaje("");
-                }}
-                className="w-full rounded-lg bg-slate-800 p-3 text-white"
+            <div className="flex flex-col gap-1.5">
+              <label
+                htmlFor="zoom-encuadre"
+                className="text-sm font-bold text-tinta"
               >
-                {jugadores.map((item) => (
-                  <option key={item.id} value={String(item.id)}>
-                    {item.nombre}
-                  </option>
-                ))}
-              </select>
-
-              <label className="block text-sm font-bold">
                 Zoom: {encuadre.zoom.toFixed(2)}×
               </label>
 
               <input
+                id="zoom-encuadre"
                 aria-label="Zoom de la fotografía"
                 type="range"
                 min="0.5"
@@ -346,35 +342,45 @@ const encuadre = {
                 onChange={(e) =>
                   actualizarEncuadre({ zoom: Number(e.target.value) })
                 }
-                className="w-full"
+                className="w-full accent-liga"
               />
+            </div>
 
-              <button
-                onClick={restablecer}
-                className="w-full rounded-lg border border-slate-600 p-3 font-bold hover:bg-slate-800"
+            <Boton
+              variante="secundario"
+              onClick={restablecer}
+              className="w-full"
+            >
+              Restablecer encuadre
+            </Boton>
+
+            <Boton
+              variante="primario"
+              onClick={guardarEncuadre}
+              disabled={!jugador}
+              cargando={guardando}
+              textoCargando="Guardando..."
+              className="w-full"
+            >
+              Guardar encuadre
+            </Boton>
+
+            {mensaje && (
+              <Aviso
+                tipo={
+                  mensaje === "Encuadre guardado correctamente."
+                    ? "exito"
+                    : mensaje.startsWith("Encuadre restablecido")
+                      ? "info"
+                      : "error"
+                }
               >
-                Restablecer encuadre
-              </button>
+                {mensaje}
+              </Aviso>
+            )}
+          </Tarjeta>
 
-              <button
-                onClick={guardarEncuadre}
-                disabled={guardando || !jugador}
-                className="w-full rounded-lg bg-red-600 p-3 font-bold hover:bg-red-700 disabled:opacity-50"
-              >
-                {guardando ? "Guardando..." : "Guardar encuadre"}
-              </button>
-
-              {mensaje && (
-                <p role="status" className="text-sm text-slate-200">
-                  {mensaje}
-                </p>
-              )}
-            </section>
-
-            <section className="rounded-2xl bg-slate-900 p-5">
-              <h2 className="mb-3 font-bold">
-                Vista previa · cintura hacia arriba
-              </h2>
+          <Tarjeta titulo="Vista previa · cintura hacia arriba">
 
               <div
                 ref={marcoRef}
@@ -383,7 +389,7 @@ const encuadre = {
                 onPointerUp={() => setArrastrando(false)}
                 onPointerCancel={() => setArrastrando(false)}
                 onLostPointerCapture={() => setArrastrando(false)}
-                className="relative mx-auto h-[480px] w-full max-w-[360px] cursor-grab touch-none overflow-hidden rounded-2xl border border-slate-600 bg-slate-800 active:cursor-grabbing"
+                className="relative mx-auto h-[480px] w-full max-w-[360px] cursor-grab touch-none overflow-hidden rounded-2xl border border-linea-fuerte bg-fondo active:cursor-grabbing"
               >
                 {jugador ? (
                   <img
@@ -403,20 +409,22 @@ const encuadre = {
 }}
                   />
                 ) : (
-                  <p className="p-5">No hay jugadores disponibles.</p>
+                  <p className="p-5 text-tenue">No hay jugadores disponibles.</p>
                 )}
 
                 <div className="pointer-events-none absolute inset-x-0 top-1/2 border-t border-dashed border-white/30" />
               </div>
 
-              <p className="mt-3 text-sm text-slate-400">
-                Arrastra la foto dentro del marco. Los cambios todavía no se
-                aplicarán al generador de Instagram hasta que conectemos ambos.
+              <p className="mt-3 text-sm text-tenue">
+                Arrastra la foto dentro del marco. Los encuadres guardados aquí
+                se usan en el editor de Instagram. Es un ajuste aproximado: cada
+                plantilla de Instagram usa un marco distinto, así que para el
+                resultado exacto afina la foto en el editor de Instagram, en
+                cada tipo de publicación.
               </p>
-            </section>
-          </div>
-        )}
-      </div>
-    </main>
+          </Tarjeta>
+        </div>
+      )}
+    </div>
   );
 }
