@@ -231,6 +231,10 @@ check('Admin de la liga demo entra a su panel', s == 200 and 'Sin acceso' not in
 
 print('— Miembros')
 s, d = N['admin_demo'].pedir('GET', '/api/ligas/miembros?liga=liga-demo'); check('Admin lista los miembros de su liga', s == 200 and len(d.get('miembros', [])) >= 2, s)
+# Aislamiento: los datos del sistema anterior (admin_usuarios) son solo de LIBAVIME.
+claves_lib = {'solo_sistema_anterior', 'acceso_heredado', 'rol_heredado', 'correo_respaldo'}
+fugas = sorted(claves_lib & (set(d.keys()) | {k for m in d.get('miembros', []) for k in m}))
+check('Otra liga NO recibe datos del sistema anterior de LIBAVIME', s == 200 and not fugas, fugas)
 s, _ = N['planilla_demo'].pedir('GET', '/api/ligas/miembros?liga=liga-demo'); check('Planilla NO puede ver/gestionar miembros', s == 403, s)
 s, _ = N['admin_demo'].pedir('GET', '/api/ligas/miembros?liga=libavime'); check('Admin demo NO gestiona miembros de LIBAVIME', s == 403, s)
 s, d = N['admin_demo'].pedir('POST', '/api/ligas/miembros?liga=liga-demo', {'nombre': 'Admin Lib', 'correo': C['admin_lib'], 'rol': 'Consulta'})

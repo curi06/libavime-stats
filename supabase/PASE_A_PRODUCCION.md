@@ -1,15 +1,63 @@
 # Quinteto Pro · Pase a producción
 
+## Estado actual (verificado el 2026-12-04)
+
+> **El pase ya se hizo.** Lo que sigue debajo de esta sección es el historial
+> de cómo se preparó y se ensayó; se conserva como referencia.
+
+- **Código en producción:** `libavime.vercel.app` sirve `main` en `d73c124`
+  (despliegue `dpl_CjZ63SaefvVJd8DDYYnU35S946od`, promovido a mano por EMMI el
+  2026-12-04). Historia: el 2026-12-01 se integró `quinteto-pro` en `main`
+  (`4a14e29`, merge de `7770821`) y se añadió `/reset-password` (`6bb6817`); el
+  2026-12-03/04 entraron el rediseño, las gráficas, las correcciones de código
+  (fases 1–5) y la fusión `d73c124`.
+- **Base de datos de producción:** tiene el esquema multi-liga (la tabla
+  `ligas` responde y las páginas públicas cargan sin `PGRST205`). **Falta
+  confirmar** con una consulta de solo lectura qué migraciones exactas se
+  aplicaron el 2026-12-01 (en especial `007`, `009` y `010`). La `008` no
+  formaba parte del pase.
+- **Verificación pública del 2026-12-04:** portada, `/ligas`, clasificación,
+  resultados, estadísticas, ficha de jugador, `/login` y `/reset-password` →
+  200; liga inexistente → 404; `/sitemap.xml` (14 URLs) y `/robots.txt` en
+  vivo; ningún correo en el JavaScript público.
+- **Pruebas en PRUEBAS el 2026-12-03** sobre el código publicado:
+  `aislamiento.py` 31/31, `compatibilidad.py` 15/15, `plataforma.py` 47/47.
+
+**Vercel: el dominio no se mueve solo.** Desde que el alias se asignó a mano,
+un push a `main` crea un despliegue `production` en estado READY pero
+`libavime.vercel.app` sigue en el anterior. Después de cada publicación hay
+que **promover** el despliegue nuevo (Vercel → despliegue → ⋯ → Promote) y
+verificar el sitio. Para volver atrás: promover el despliegue anterior (solo
+revierte el código, no la base de datos).
+
+**Pendientes tras el pase:**
+- Borrar en Vercel la variable `NEXT_PUBLIC_LIBAVIME_ADMIN_EMAIL` (el código ya
+  no la usa).
+- Confirmar las migraciones aplicadas en producción (token de producción de
+  corta duración + consulta de solo lectura, con autorización de EMMI).
+- Revocar los tokens de Supabase y GitHub que ya no se usen.
+- Seguridad: R-1b-post, E-1 y la Decisión 16 (ver «Seguridad: estado y
+  verificaciones»), además de revisar `app/api/ligas/miembros/route.ts`.
+
+---
+
+## Historial de preparación del pase
+
 > **Esta guía no autoriza el pase.** Se ejecuta solo con el «adelante con el
 > pase» de EMMI, y cada operación de producción con su propia autorización.
 > Documentos vigentes: *Auditoría de seguridad membresías y permisos v2.7*,
 > *Plan de correcciones de seguridad v1.8* y *Especificación técnica SaaS v1.2*.
-> La rama `quinteto-pro` está en `758bdd0` y coincide con
-> `origin/quinteto-pro`. El commit incluye la migración 010 y los cambios de
-> aplicación y pruebas. Esta guía tiene una actualización local sin commit que
-> registra la repetición de las suites. El commit se subió, pero no se ha
-> integrado en `main` ni desplegado. La autorización
-> anterior para preparar
+> La rama remota `quinteto-pro` está en `7770821` (padre `758bdd0`) e incluye
+> la migración 010 y los cambios de aplicación y pruebas. No está integrada en
+> `main`. El 2026-11-30 Vercel creó para `7770821` un despliegue con destino
+> `production` (`dpl_65Qgpg69e93Am8cvHyhcpqfRafJE`), pero la portada falló con
+> `PGRST205`: producción todavía no tiene `public.ligas`. Se reasignó el alias
+> `libavime.vercel.app` al despliegue anterior de `main`, `2c64f69`
+> (`dpl_5FpjXHQ98kmSeDfsFF7LksHrzkJM`), y EMMI confirmó que el dominio abre.
+> Por tanto, el dominio público sirve ahora `main`; el despliegue candidato de
+> `quinteto-pro` no tiene ese alias. El `origin/quinteto-pro` local quedó
+> atrasado en `758bdd0` al comprobarlo; el ref remoto de GitHub es `7770821`.
+> La autorización anterior para preparar
 > `002`–`007` y `009` **no autoriza** aplicar nada en producción. La migración
 > `010_bloquear_escrituras_ligas_inactivas.sql` se ensayó localmente en
 > PostgreSQL 16.16 y se aplicó y probó con fixtures en PRUEBAS, PostgreSQL
@@ -41,17 +89,21 @@ la versión anterior en Vercel **solo revierte el código, no la base**: la base
 queda migrada. Eso es seguro únicamente si el código desplegado funciona con
 la base migrada. En el ensayo del 2026-11-26, `compatibilidad.py` dio 15/15
 sobre 002–006, pero probó el comportamiento de la base por la API, no el
-código desplegado. **Pendiente de verificar:** qué commit está desplegado hoy
-en producción y que funcione con las migraciones del pase. La corrida histórica
+código desplegado. **Estado de Vercel (2026-11-30):** `libavime.vercel.app`
+apunta a `main` (`2c64f69`). El candidato `7770821` dio `PGRST205` al buscar
+`public.ligas`, que aún no existe en producción; no debe promoverse antes de
+aplicar y verificar la 002. La corrida histórica
 de las suites sobre HEAD `3a8e16d`, con la 009 pero antes de la 010, pasó
 31/31, 15/15 y 47/47. Después de aplicar la 010 en PRUEBAS, las tres suites
 pasaron sobre el árbol local basado en HEAD `4284d2a`; sus cambios de aplicación,
 pruebas y migración se incorporaron después a `bc69ef9`. El 2026-11-30, las
 tres suites se repitieron desde un snapshot limpio del commit exacto `758bdd0`:
 `aislamiento.py` 31/31, `compatibilidad.py` 15/15 y `plataforma.py` 47/47,
-todas con salida 0. La rama local y `origin/quinteto-pro` apuntan a `758bdd0`;
-no está integrado en `main` ni desplegado. Ninguna corrida verifica un
-despliegue de producción.
+todas con salida 0. GitHub `quinteto-pro` apunta a `7770821`, no integrado en
+`main`. Vercel conserva ese despliegue con destino `production`, pero el alias
+público fue devuelto a `main` `2c64f69`; el candidato no sirve el dominio
+público. El ref local `origin/quinteto-pro` estaba atrasado en `758bdd0` al
+comprobarlo. Ninguna corrida de suites verifica un despliegue de producción.
 
 ## Antes de empezar (la administradora)
 
@@ -227,6 +279,7 @@ la transacción se deshace entera y no queda nada aplicado.
 | Repetición final de las suites sobre el commit | PRUEBAS, PostgreSQL 17.12; snapshot limpio de `758bdd0` | `aislamiento.py` 31/31, `compatibilidad.py` 15/15 y `plataforma.py` 47/47; todas con salida 0. Se ejecutaron las limpiezas y fixtures previstos por cada suite |
 | Comprobación manual de páginas con Next | Local, variables de PRUEBAS, ligado a `127.0.0.1:3931` | `/liga-nueva`, estadísticas, jugadores y equipos respondieron 200; al visitar `/liga-demo/admin` sin sesión se sirvió `/login` con 200. No es una comprobación de despliegue |
 | Ensayo reversible de Storage (004/005) | PRUEBAS, PostgreSQL 17.12 | Las operaciones de Storage se completaron y revirtieron; inventario previo y posterior idéntico. No prueba producción |
+| Despliegue candidato y restauración del dominio | Vercel, 2026-11-30 | El despliegue `7770821` (`dpl_65Qgpg69e93Am8cvHyhcpqfRafJE`) recibió `GET /` y falló con `PGRST205` porque producción aún no tiene `public.ligas`. Se reasignó `libavime.vercel.app` al despliegue de `main` `2c64f69` (`dpl_5FpjXHQ98kmSeDfsFF7LksHrzkJM`); EMMI confirmó que el dominio abre. No se modificó Supabase |
 
 La aplicación de 009 en PRUEBAS también creó la entrada de historial
 `20261130165420 / 009_restringir_privilegios`. Esa fila describe PRUEBAS, no
@@ -342,9 +395,12 @@ autoriza** ninguna operación.
   en HEAD `4284d2a`; los cambios probados de aplicación, pruebas y migración se
   incorporaron a `bc69ef9`. Después se repitieron desde un snapshot limpio del
   commit exacto `758bdd0`: 31/31, 15/15 y 47/47, todas con salida 0.
-  `origin/quinteto-pro` también apunta a `758bdd0`; no está integrado en `main`
-  ni desplegado. Antes del pase hay que
-  revisar y aprobar el conjunto exacto de commits y archivos.
+  GitHub `quinteto-pro` apunta ahora a `7770821`, que no está integrado en
+  `main`. Vercel conserva el despliegue candidato `7770821`, pero el alias
+  público volvió a `main` `2c64f69` tras el `PGRST205`. El ref local
+  `origin/quinteto-pro` estaba atrasado en `758bdd0` durante la comprobación.
+  Antes del pase hay que revisar y aprobar el conjunto exacto de commits y
+  archivos.
 
 ## Después
 
