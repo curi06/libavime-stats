@@ -92,7 +92,7 @@ export default function LoginPage() {
     <main className="min-h-screen bg-fondo flex items-center justify-center p-4">
       <div className="bg-superficie border border-linea rounded-2xl p-6 md:p-8 w-full max-w-md">
         <h1 className="text-2xl md:text-3xl font-extrabold text-tinta mb-1">
-          <span aria-hidden="true">🔐 </span>Iniciar sesión
+          Iniciar sesión
         </h1>
         <p className="text-tenue mb-6">Quinteto Pro</p>
 

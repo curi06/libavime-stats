@@ -121,7 +121,7 @@ export default function PlataformaPage() {
   return (
     <main className="min-h-screen bg-fondo px-4 py-10">
       <div className="mx-auto max-w-5xl">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-tinta"><span aria-hidden="true">🏀 </span>Quinteto Pro · Plataforma</h1>
+        <h1 className="text-2xl md:text-3xl font-extrabold text-tinta">Quinteto Pro · Plataforma</h1>
         <p className="mt-1 text-tenue">Solicitudes de ligas nuevas y estado de las ligas.</p>
 
         <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Lock } from "lucide-react";
 import { notFound } from "next/navigation";
 import AdminSidebar from "@/app/components/AdminSidebar";
 import { obtenerLiga } from "@/lib/liga-servidor";
@@ -26,7 +27,7 @@ export default async function AdminLayout({
     return (
       <main className="flex min-h-screen items-center justify-center bg-fondo p-6">
         <div className="max-w-md rounded-xl border border-linea bg-superficie p-8 text-center">
-          <p className="text-5xl">🔒</p>
+          <Lock aria-hidden="true" className="mx-auto h-12 w-12 text-tenue" />
           <h1 className="mt-4 text-2xl font-black text-tinta">Sin acceso</h1>
           <p className="mt-3 text-tenue">
             Tu cuenta no pertenece al equipo de {nombreCortoLiga(liga)}. Si crees que es un

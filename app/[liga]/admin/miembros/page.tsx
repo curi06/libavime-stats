@@ -89,7 +89,7 @@ export default function MiembrosPage() {
     } else {
       setMensaje(
         datos.invitado
-          ? `📧 Invitación enviada a ${nuevo.correo}. Recibirá un correo para crear su contraseña.`
+          ? `Invitación enviada a ${nuevo.correo}. Recibirá un correo para crear su contraseña.`
           : `✅ ${nuevo.nombre} ya tenía cuenta: se agregó a ${nombreLiga}.`
       );
     }
@@ -133,7 +133,7 @@ export default function MiembrosPage() {
   return (
     <div className="mx-auto max-w-4xl">
       <TituloPagina subtitulo="Quién puede administrar la liga y llevar la planilla.">
-        👥 Miembros de {nombreLiga}
+        Miembros de {nombreLiga}
       </TituloPagina>
 
       <form onSubmit={invitar} className="rounded-xl border border-linea bg-superficie p-4 md:p-6">

@@ -34,7 +34,7 @@ export default function EnlaceInvitacion({
 
   return (
     <div className="mt-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-4">
-      <p className="font-black text-amber-900">📨 No se pudo enviar el correo de invitación</p>
+      <p className="font-black text-amber-900">No se pudo enviar el correo de invitación</p>
       <p className="mt-1 text-sm text-amber-900">
         Comparte este enlace con <strong>{nombre}</strong> para que cree su contraseña. Es personal:
         no lo publiques.

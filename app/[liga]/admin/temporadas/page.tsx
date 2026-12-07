@@ -122,7 +122,7 @@ export default function TemporadasPage() {
   return (
     <div className="mx-auto max-w-3xl">
       <TituloPagina subtitulo="Los partidos nuevos se crean en la temporada activa. Las anteriores quedan guardadas.">
-        🗓️ Temporadas
+        Temporadas
       </TituloPagina>
 
       {error && <div className="mb-4"><Aviso tipo="error">{error}</Aviso></div>}

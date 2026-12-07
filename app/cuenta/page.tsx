@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
 import { logoLiga, nombreCortoLiga, rutaLiga, type Liga } from "@/lib/liga";
-import { Boton } from "@/app/components/ui";
+import { Balon, Boton } from "@/app/components/ui";
 import CerrarSesionCuenta from "./CerrarSesion";
 
 export const metadata: Metadata = { title: "Mi cuenta · Quinteto Pro", robots: { index: false } };
@@ -55,7 +55,7 @@ export default async function CuentaPage() {
     <main className="min-h-screen bg-fondo px-4 py-12">
       <div className="mx-auto max-w-md">
         <header className="text-center">
-          <p className="text-5xl" aria-hidden="true">🏀</p>
+          <Balon className="mx-auto h-12 w-12 text-orange-600" />
           <h1 className="mt-2 text-3xl font-extrabold text-tinta">Mi cuenta</h1>
           <p className="mt-1 break-all text-sm text-tenue">{user.email}</p>
         </header>

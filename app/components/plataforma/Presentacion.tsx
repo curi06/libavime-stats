@@ -1,36 +1,38 @@
 import Link from "next/link";
+import { BarChart3, CalendarDays, Palette, Shield, Smartphone, Trophy } from "lucide-react";
+import { Balon } from "@/app/components/ui";
 
 // Página de presentación de Quinteto Pro (para ligas que quieren unirse).
 // Se muestra en /quinteto y, cuando el dominio sea de la plataforma, en "/".
 
 const FUNCIONES = [
   {
-    icono: "📊",
+    icono: BarChart3,
     titulo: "Estadísticas automáticas",
     texto: "Puntos, rebotes, asistencias, promedios y líderes de cada jugador y equipo, al instante.",
   },
   {
-    icono: "📱",
+    icono: Smartphone,
     titulo: "Planilla en vivo",
     texto: "Tu anotador registra cada jugada desde el celular y el marcador se actualiza solo.",
   },
   {
-    icono: "🎨",
+    icono: Palette,
     titulo: "Diseños para redes",
     texto: "Tarjetas de jugadores, líderes, posiciones y calendario listas para Instagram en un clic.",
   },
   {
-    icono: "🏆",
+    icono: Trophy,
     titulo: "Clasificación y resultados",
     texto: "Tabla de posiciones, box score de cada partido, finales y MVP de la temporada.",
   },
   {
-    icono: "📅",
+    icono: CalendarDays,
     titulo: "Calendario y temporadas",
     texto: "Programa los partidos y guarda cada temporada con su historial completo.",
   },
   {
-    icono: "🛡️",
+    icono: Shield,
     titulo: "Tu marca, tu equipo",
     texto: "Tu logo, tus colores y tu dirección propia. Invita a tus administradores y anotadores.",
   },
@@ -75,7 +77,7 @@ export default function Presentacion() {
           }}
         />
         <div className="relative mx-auto max-w-5xl text-center">
-          <p className="text-6xl" aria-hidden="true">🏀</p>
+          <Balon className="mx-auto h-16 w-16 text-orange-400" />
           <h1 className="mt-4 text-5xl font-black tracking-tight md:text-7xl">
             Quinteto <span className="text-orange-400">Pro</span>
           </h1>
@@ -107,8 +109,10 @@ export default function Presentacion() {
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {FUNCIONES.map((f) => (
               <article key={f.titulo} className="rounded-3xl border border-linea p-6 shadow-sm">
-                <p className="text-4xl" aria-hidden="true">{f.icono}</p>
-                <h3 className="mt-3 text-xl font-black">{f.titulo}</h3>
+                <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-orange-50 text-orange-600">
+                  <f.icono aria-hidden="true" className="h-6 w-6" />
+                </span>
+                <h3 className="mt-4 text-xl font-black">{f.titulo}</h3>
                 <p className="mt-2 text-tenue">{f.texto}</p>
               </article>
             ))}

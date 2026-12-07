@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Aviso, Boton, Campo } from "@/app/components/ui";
+import { Aviso, Balon, Boton, Campo } from "@/app/components/ui";
 
 export default function RegistroPage() {
   const [f, setF] = useState({
@@ -42,7 +42,7 @@ export default function RegistroPage() {
     <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-orange-950 px-4 py-12">
       <div className="mx-auto max-w-2xl">
         <div className="text-center text-white">
-          <p className="text-5xl" aria-hidden="true">🏀</p>
+          <Balon className="mx-auto h-12 w-12 text-orange-400" />
           <h1 className="mt-3 text-4xl font-black">Quinteto Pro</h1>
           <p className="mt-3 text-lg text-slate-300">
             Estadísticas, calendario, planilla en vivo y diseños para redes sociales

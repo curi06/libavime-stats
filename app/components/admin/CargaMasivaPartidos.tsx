@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { ClipboardList } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo } from "@/app/components/ui";
@@ -102,7 +103,10 @@ export default function CargaMasivaPartidos({
         aria-expanded={abierta}
         className="flex w-full items-center justify-between text-left text-lg font-bold text-tinta"
       >
-        📋 Cargar el calendario completo
+        <span className="flex items-center gap-2">
+          <ClipboardList aria-hidden="true" className="h-5 w-5 shrink-0 text-liga" />
+          Cargar el calendario completo
+        </span>
         <span className="text-2xl" aria-hidden="true">{abierta ? "−" : "+"}</span>
       </button>
 

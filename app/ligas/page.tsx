@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Boton } from "@/app/components/ui";
+import { Balon, Boton } from "@/app/components/ui";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
 import { logoLiga, nombreCortoLiga, rutaLiga, type Liga } from "@/lib/liga";
 
@@ -21,7 +21,7 @@ export default async function LigasPage() {
     <main className="min-h-screen bg-fondo px-4 py-12">
       <div className="mx-auto max-w-5xl">
         <header className="text-center">
-          <p className="text-5xl" aria-hidden="true">🏀</p>
+          <Balon className="mx-auto h-12 w-12 text-orange-600" />
           <h1 className="mt-2 text-4xl font-extrabold text-tinta">Ligas en Quinteto Pro</h1>
           <p className="mt-2 text-tenue">Estadísticas, calendario y resultados de cada liga.</p>
           <Link href="/quinteto" className="mt-3 inline-flex min-h-11 items-center font-bold text-orange-700 underline">
