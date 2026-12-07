@@ -50,12 +50,20 @@ export default async function AdminLayout({
     );
   }
 
+  // Entrenador: su equipo (null si su plan ya no incluye entrenadores).
+  let equipoEntrenador: { id: number; nombre: string } | null = null;
+  if (rol === "Entrenador") {
+    const { data: equipoId } = await supabase.rpc("equipo_de_entrenador", { p_liga: liga.id });
+    const equipo = datos.equipos.find((e) => e.id === Number(equipoId));
+    if (equipoId != null && equipo) equipoEntrenador = { id: equipo.id, nombre: equipo.nombre };
+  }
+
   return (
     <div className="flex min-h-screen flex-col bg-fondo md:flex-row">
-      <AdminSidebar esAdministrador={rol === "Administrador"} funciones={funciones} />
+      <AdminSidebar esAdministrador={rol === "Administrador"} rol={String(rol)} funciones={funciones} />
 
       <main className="min-w-0 flex-1 p-4 pt-20 md:p-10">
-        <RolProvider rol={String(rol)}>
+        <RolProvider rol={String(rol)} equipoEntrenador={equipoEntrenador}>
           {rol === "Administrador" && <AvisoPlan />}
           <ContenidoPanel funciones={funciones}>{children}</ContenidoPanel>
         </RolProvider>

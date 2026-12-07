@@ -4,13 +4,34 @@ import { createContext, useContext, type ReactNode } from "react";
 import { Aviso } from "@/app/components/ui";
 import { nombreRol } from "@/lib/planes";
 
-type ValorRol = { rol: string; esAdministrador: boolean };
+type EquipoEntrenador = { id: number; nombre: string };
+type ValorRol = {
+  rol: string;
+  esAdministrador: boolean;
+  esEntrenador: boolean;
+  equipoEntrenador: EquipoEntrenador | null;
+};
 
-const RolContext = createContext<ValorRol>({ rol: "", esAdministrador: false });
+const RolContext = createContext<ValorRol>({
+  rol: "",
+  esAdministrador: false,
+  esEntrenador: false,
+  equipoEntrenador: null,
+});
 
-export function RolProvider({ rol, children }: { rol: string; children: ReactNode }) {
+export function RolProvider({
+  rol,
+  equipoEntrenador = null,
+  children,
+}: {
+  rol: string;
+  equipoEntrenador?: EquipoEntrenador | null;
+  children: ReactNode;
+}) {
   return (
-    <RolContext.Provider value={{ rol, esAdministrador: rol === "Administrador" }}>
+    <RolContext.Provider
+      value={{ rol, esAdministrador: rol === "Administrador", esEntrenador: rol === "Entrenador", equipoEntrenador }}
+    >
       {children}
     </RolContext.Provider>
   );
@@ -22,12 +43,14 @@ export function useRol() {
 
 /** Aviso para miembros que no son administradores. No muestra nada a los administradores. */
 export function SoloLectura() {
-  const { rol, esAdministrador } = useRol();
+  const { rol, esAdministrador, esEntrenador } = useRol();
   if (esAdministrador) return null;
   return (
     <div className="mb-4">
       <Aviso tipo="info">
-        Tu rol en esta liga es {nombreRol(rol)}: puedes ver esta página, pero solo los administradores pueden hacer cambios.
+        {esEntrenador
+          ? "Tu rol en esta liga es Entrenador: solo puedes editar la foto, el número y la posición de los jugadores de tu equipo."
+          : `Tu rol en esta liga es ${nombreRol(rol)}: puedes ver esta página, pero solo los administradores pueden hacer cambios.`}
       </Aviso>
     </div>
   );

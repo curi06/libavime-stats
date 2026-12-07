@@ -7,7 +7,7 @@ import { exigirCupo, exigirEscritura, respuestaErrorPlan } from "@/lib/plan";
 
 export const runtime = "nodejs";
 
-const ROLES = ["Administrador", "Planilla", "Consulta"] as const;
+const ROLES = ["Administrador", "Planilla", "Consulta", "Entrenador"] as const;
 type Rol = (typeof ROLES)[number];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -34,6 +34,27 @@ async function quedariaSinAdministrador(liga: LigaApi, usuarioId: string) {
   return otros.length === 0;
 }
 
+/** Convierte el valor recibido en un id de equipo entero positivo (null si no es válido). */
+function idEquipo(valor: unknown): number | null {
+  const n = typeof valor === "string" && valor.trim() !== "" ? Number(valor) : valor;
+  return typeof n === "number" && Number.isInteger(n) && n > 0 ? n : null;
+}
+
+/** ¿El equipo existe en esa liga? */
+async function equipoDeLaLiga(liga: LigaApi, equipoId: number) {
+  const { data } = await supabaseServicio()
+    .from("equipos")
+    .select("id")
+    .eq("liga_id", liga.id)
+    .eq("id", equipoId)
+    .maybeSingle();
+  return Boolean(data);
+}
+
+const EQUIPO_OBLIGATORIO = {
+  error: "Elige el equipo del entrenador.",
+};
+
 /** El trigger de la base de datos impide dejar a la liga sin administrador activo. */
 function esErrorUltimoAdministrador(error: { code?: string; message?: string } | null) {
   return error?.code === "P0001" && String(error.message ?? "").includes("ultimo_administrador");
@@ -51,7 +72,7 @@ export async function GET(request: Request) {
 
     const { data, error } = await supabaseServicio()
       .from("miembros_liga")
-      .select("usuario_id, nombre, correo, rol, puede_planilla, activo, creado_en")
+      .select("usuario_id, nombre, correo, rol, puede_planilla, equipo_id, activo, creado_en")
       .eq("liga_id", p.liga.id)
       .order("creado_en", { ascending: true });
 
@@ -102,7 +123,9 @@ export async function POST(request: Request) {
     const correo = String(cuerpo.correo ?? "").trim().toLowerCase();
     const nombre = String(cuerpo.nombre ?? "").trim().slice(0, 120);
     const rol: Rol = ROLES.includes(cuerpo.rol) ? cuerpo.rol : "Consulta";
-    const puedePlanilla = rol !== "Consulta" || cuerpo.puede_planilla === true;
+    // Entrenador nunca anota; Administrador y Planilla sí; Consulta solo con la casilla marcada.
+    const puedePlanilla = rol === "Entrenador" ? false : rol !== "Consulta" || cuerpo.puede_planilla === true;
+    const equipoId = rol === "Entrenador" ? idEquipo(cuerpo.equipo_id) : null;
 
     if (!CORREO.test(correo) || correo.length > 200) {
       return NextResponse.json({ error: "El correo no es válido." }, { status: 400 });
@@ -111,10 +134,24 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Escribe el nombre de la persona." }, { status: 400 });
     }
 
+    if (rol === "Entrenador") {
+      if (equipoId === null) return NextResponse.json(EQUIPO_OBLIGATORIO, { status: 400 });
+      if (!(await equipoDeLaLiga(p.liga, equipoId))) {
+        return NextResponse.json({ error: "Ese equipo no pertenece a esta liga." }, { status: 400 });
+      }
+    }
+
     const soloLectura = await exigirEscritura(p.liga.id);
     if (soloLectura) return soloLectura;
     // Recurso del plan que ocuparía el nuevo miembro (Consulta sin planilla no cuenta).
-    const recurso = rol === "Administrador" ? "administradores" : puedePlanilla ? "anotadores" : null;
+    const recurso =
+      rol === "Administrador"
+        ? "administradores"
+        : rol === "Entrenador"
+          ? "entrenadores"
+          : puedePlanilla
+            ? "anotadores"
+            : null;
 
     const servicio = supabaseServicio();
     const { data: existente } = await servicio.rpc("usuario_por_correo", { p_correo: correo });
@@ -165,6 +202,7 @@ export async function POST(request: Request) {
       usuario_id: usuarioId,
       rol,
       puede_planilla: puedePlanilla,
+      equipo_id: equipoId,
       activo: true,
       nombre,
       correo,
@@ -199,6 +237,37 @@ export async function PATCH(request: Request) {
     }
     if (typeof cuerpo.puede_planilla === "boolean") cambios.puede_planilla = cuerpo.puede_planilla;
     if (typeof cuerpo.activo === "boolean") cambios.activo = cuerpo.activo;
+
+    // Entrenador: equipo obligatorio y sin planilla. Otro rol: sin equipo.
+    if (cambios.rol === "Entrenador") {
+      const equipoId = idEquipo(cuerpo.equipo_id);
+      if (equipoId === null) return NextResponse.json(EQUIPO_OBLIGATORIO, { status: 400 });
+      if (!(await equipoDeLaLiga(p.liga, equipoId))) {
+        return NextResponse.json({ error: "Ese equipo no pertenece a esta liga." }, { status: 400 });
+      }
+      cambios.equipo_id = equipoId;
+      cambios.puede_planilla = false;
+    } else if (cambios.rol !== undefined) {
+      cambios.equipo_id = null;
+    } else if (cuerpo.equipo_id !== undefined) {
+      // Solo cambia el equipo: el miembro debe ser ya un entrenador.
+      const equipoId = idEquipo(cuerpo.equipo_id);
+      if (equipoId === null) return NextResponse.json(EQUIPO_OBLIGATORIO, { status: 400 });
+      if (!(await equipoDeLaLiga(p.liga, equipoId))) {
+        return NextResponse.json({ error: "Ese equipo no pertenece a esta liga." }, { status: 400 });
+      }
+      const { data: actual } = await supabaseServicio()
+        .from("miembros_liga")
+        .select("rol")
+        .eq("liga_id", p.liga.id)
+        .eq("usuario_id", usuarioId)
+        .maybeSingle();
+      if (!actual) return NextResponse.json({ error: "El miembro no existe." }, { status: 404 });
+      if (actual.rol !== "Entrenador") {
+        return NextResponse.json({ error: "Solo un entrenador tiene equipo asignado." }, { status: 400 });
+      }
+      cambios.equipo_id = equipoId;
+    }
     if (Object.keys(cambios).length === 0) {
       return NextResponse.json({ error: "No hay cambios." }, { status: 400 });
     }
@@ -223,6 +292,9 @@ export async function PATCH(request: Request) {
         { error: "La liga debe tener al menos un administrador activo." },
         { status: 409 }
       );
+    }
+    if (String(error?.message ?? "").includes("ENTRENADOR_EQUIPO_NO_VALIDO")) {
+      return NextResponse.json({ error: "Ese equipo no pertenece a esta liga." }, { status: 400 });
     }
     if (error) throw error;
     if (!data?.length) return NextResponse.json({ error: "El miembro no existe." }, { status: 404 });

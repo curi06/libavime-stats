@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { esErrorDePlan, traducirErrorPlan } from "@/lib/planes";
+import { esErrorDeEntrenador, esErrorDePlan, traducirErrorPlan } from "@/lib/planes";
 import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
@@ -24,7 +24,7 @@ type Jugador = {
 
 export default function AdminJugadores() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
-  const { esAdministrador } = useRol();
+  const { esAdministrador, esEntrenador, equipoEntrenador } = useRol();
   const router = useRouter();
 
   const [nombre, setNombre] = useState("");
@@ -143,9 +143,16 @@ export default function AdminJugadores() {
 
     const extension = extensionDeTipo(archivo.type);
 
-    // Carpeta por liga (ver políticas de Storage).
+    // Carpeta por liga (ver políticas de Storage). El entrenador solo puede subir a la carpeta de su equipo.
+    if (esEntrenador && !equipoEntrenador) {
+      mostrarAviso("error", "No se pudo identificar tu equipo.");
+      setSubiendo(false);
+      e.target.value = "";
+      return;
+    }
+    const carpeta = esEntrenador && equipoEntrenador ? `${liga.id}/equipos/${equipoEntrenador.id}` : liga.id;
     const nombreArchivo =
-      `${liga.id}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
+      `${carpeta}/${Date.now()}-${crypto.randomUUID()}.${extension}`;
 
     const { error: uploadError } = await supabase.storage
       .from("Jugadores")
@@ -192,6 +199,30 @@ export default function AdminJugadores() {
     e: React.FormEvent
   ) {
     e.preventDefault();
+
+    // Entrenador: solo foto, número y posición de los jugadores de su equipo.
+    if (esEntrenador) {
+      if (!editandoId) return;
+      setGuardando(true);
+      try {
+        const { error } = await supabase
+          .from("jugadores")
+          .update({ numero: numero ? Number(numero) : null, posicion, foto })
+          .eq("liga_id", liga.id)
+          .eq("id", editandoId);
+        if (error) {
+          console.error("Error al actualizar:", error);
+          mostrarAviso("error", esErrorDePlan(error) || esErrorDeEntrenador(error) ? traducirErrorPlan(error) : `No se pudo actualizar el jugador: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+          return;
+        }
+        mostrarAviso("exito", `Se actualizó a ${nombre}.`);
+        limpiarFormulario();
+        await cargarJugadores(true);
+      } finally {
+        setGuardando(false);
+      }
+      return;
+    }
 
     if (!nombre || !slug || !equipo) {
       mostrarAviso("error", "Completa al menos el nombre, el slug y el equipo antes de guardar.");
@@ -305,7 +336,9 @@ export default function AdminJugadores() {
   }
 
   const jugadoresVisibles = jugadores.filter((j) =>
-    filtroActivo === "todos"
+    esEntrenador
+      ? j.equipo === equipoEntrenador?.nombre
+      : filtroActivo === "todos"
       ? true
       : filtroActivo === "activos"
       ? j.activo !== false
@@ -343,7 +376,63 @@ export default function AdminJugadores() {
         </div>
       )}
 
+      {esEntrenador && !equipoEntrenador && (
+        <div className="mb-4">
+          <Aviso tipo="info">No se pudo identificar tu equipo. Es posible que el plan de la liga ya no incluya entrenadores.</Aviso>
+        </div>
+      )}
+
       <div className="rounded-xl border border-linea bg-superficie p-5 md:p-8">
+        {esEntrenador && editandoId && (
+          <>
+            <h2 className="mb-6 text-xl font-bold text-tinta">Editando a {nombre}</h2>
+            <form onSubmit={guardarJugador} className="grid grid-cols-[minmax(0,1fr)] gap-4">
+              <p className="text-sm text-tenue">Equipo: {equipo}</p>
+              <Campo
+                etiqueta="Número"
+                type="number"
+                placeholder="Número"
+                value={numero}
+                onChange={(e) => setNumero(e.target.value)}
+              />
+              <Campo
+                etiqueta="Posición"
+                type="text"
+                placeholder="Posición"
+                value={posicion}
+                onChange={(e) => setPosicion(e.target.value)}
+              />
+              <div className="rounded-lg border border-linea-fuerte p-4">
+                <label htmlFor="foto-jugador" className="mb-2 block text-sm font-bold text-tinta">
+                  Foto del jugador
+                </label>
+                <input
+                  id="foto-jugador"
+                  type="file"
+                  accept={ACCEPT_IMAGEN}
+                  onChange={subirFoto}
+                  className="w-full min-w-0 text-sm text-tenue file:mr-3 file:rounded-lg file:border-0 file:bg-liga file:px-3 file:py-2 file:font-bold file:text-liga-texto"
+                />
+                {subiendo && <p className="mt-2 text-sm text-tenue">Subiendo imagen…</p>}
+                {foto && (
+                  <img
+                    src={foto}
+                    alt="Vista previa"
+                    className="mt-4 h-32 w-32 rounded-xl border border-linea object-cover"
+                  />
+                )}
+              </div>
+              <Boton type="submit" tamano="lg" disabled={subiendo} cargando={guardando} className="w-full">
+                {subiendo ? "Subiendo imagen…" : "Guardar cambios"}
+              </Boton>
+              <Boton variante="secundario" onClick={limpiarFormulario} className="w-full">
+                Cancelar edición
+              </Boton>
+            </form>
+            <hr className="my-8 border-linea" />
+          </>
+        )}
+
         {esAdministrador && (<>
         <h2 className="mb-6 text-xl font-bold text-tinta">
           {editandoId ? "Editando jugador" : "Nuevo jugador"}
@@ -481,10 +570,13 @@ export default function AdminJugadores() {
           Jugadores registrados ({jugadoresVisibles.length})
         </h2>
 
+        {!esEntrenador && (
         <p className="mb-3 text-sm text-tenue">
           Los jugadores inactivos conservan sus estadísticas y no ocupan cupo del plan.
         </p>
+        )}
 
+        {!esEntrenador && (
         <div className="mb-4 w-full sm:w-56">
           <Campo
             como="select"
@@ -497,6 +589,7 @@ export default function AdminJugadores() {
             <option value="todos">Todos</option>
           </Campo>
         </div>
+        )}
 
         {jugadoresVisibles.length === 0 ? (
           <p className="py-8 text-center text-tenue">
@@ -556,6 +649,14 @@ export default function AdminJugadores() {
                     onClick={() => eliminarJugador(jugador)}
                   >
                     {eliminandoId === jugador.id ? "Eliminando…" : "Eliminar"}
+                  </Boton>
+                </div>
+                )}
+
+                {esEntrenador && (
+                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                  <Boton variante="secundario" onClick={() => editarJugador(jugador)}>
+                    Editar
                   </Boton>
                 </div>
                 )}

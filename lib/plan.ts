@@ -7,7 +7,7 @@ import { esErrorDePlan, traducirErrorPlan } from "@/lib/planes";
 const TEXTO_SOLO_LECTURA = traducirErrorPlan("SOLO_LECTURA");
 const TEXTO_FUNCION = traducirErrorPlan("FUNCION_NO_INCLUIDA");
 
-export type RecursoPlan = "equipos" | "jugadores" | "administradores" | "anotadores" | "almacenamiento";
+export type RecursoPlan = "equipos" | "jugadores" | "administradores" | "anotadores" | "entrenadores" | "almacenamiento";
 
 /** 402 si la suscripción venció (solo lectura); null si se puede escribir. */
 export async function exigirEscritura(ligaId: string): Promise<NextResponse | null> {

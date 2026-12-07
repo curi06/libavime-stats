@@ -25,6 +25,7 @@ import {
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso } from "@/app/components/ui";
+import { useRol } from "@/app/components/admin/RolContext";
 
 type Enlace = { ruta: string; texto: string; icono: LucideIcon; destacado?: boolean; soloAdmin?: boolean; externo?: boolean; funcion?: string };
 
@@ -43,15 +44,20 @@ const ENLACES: Enlace[] = [
   { ruta: "/", texto: "Ver página pública", icono: Globe, externo: true },
 ];
 
+const RUTAS_ENTRENADOR_MENU = ["/admin", "/admin/jugadores", "/admin/partidos", "/admin/estadisticas", "/"];
+const RUTAS_ENTRENADOR_PANEL = ["/admin", "/admin/jugadores", "/admin/partidos", "/admin/estadisticas"];
+
 /**
  * Navegación del panel de cada liga: barra lateral en computadora y, en el
  * celular, una barra superior con botón ☰ que abre el menú completo.
  */
 export default function AdminSidebar({
   esAdministrador = false,
+  rol = "",
   funciones = null,
 }: {
   esAdministrador?: boolean;
+  rol?: string;
   /** Funciones del plan de la liga (las trae el layout en el servidor); null = no se pudo saber. */
   funciones?: string[] | null;
 }) {
@@ -88,9 +94,14 @@ export default function AdminSidebar({
   }
 
   // Si no se pudieron obtener las funciones del plan, no se oculta nada (las APIs igual exigen el plan).
-  const visibles = ENLACES.filter(
-    (e) => (!e.soloAdmin || esAdministrador) && (!e.funcion || funciones === null || funciones.includes(e.funcion))
-  );
+  const esEntrenador = rol === "Entrenador";
+  const visibles = (esEntrenador
+    ? ENLACES.filter((e) => RUTAS_ENTRENADOR_MENU.includes(e.ruta)).map((e) =>
+        e.ruta === "/admin/jugadores" ? { ...e, texto: "Mi equipo" } : e
+      )
+    : ENLACES.filter(
+        (e) => (!e.soloAdmin || esAdministrador) && (!e.funcion || funciones === null || funciones.includes(e.funcion))
+      ));
   const activo = (e: Enlace) => {
     if (e.externo) return false; // la página pública no es una sección del panel
     const destino = ruta(e.ruta).split("?")[0];
@@ -194,7 +205,19 @@ export function ContenidoPanel({
   const pathname = usePathname();
   const { ruta } = useLiga();
   const sinInstagram = funciones !== null && !funciones.includes("instagram");
+  const { esEntrenador } = useRol();
   const enInstagram = RUTAS_INSTAGRAM.some((r) => pathname.startsWith(ruta(r).split("?")[0]));
+
+  if (esEntrenador) {
+    const permitida = RUTAS_ENTRENADOR_PANEL.some((r) => {
+      const destino = ruta(r).split("?")[0];
+      return r === "/admin" ? pathname === destino : pathname.startsWith(destino);
+    });
+    if (!permitida) {
+      return <Aviso tipo="info">Como entrenador puedes ver tu equipo, los partidos y las estadísticas.</Aviso>;
+    }
+    return <>{children}</>;
+  }
 
   if (sinInstagram && enInstagram) {
     return (

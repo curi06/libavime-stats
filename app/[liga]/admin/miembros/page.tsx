@@ -6,13 +6,15 @@ import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 import EnlaceInvitacion from "@/app/components/EnlaceInvitacion";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import { nombreRol } from "@/lib/planes";
+import { supabase } from "@/lib/supabase";
 
 type Miembro = {
   usuario_id: string;
   nombre: string | null;
   correo: string | null;
-  rol: "Administrador" | "Planilla" | "Consulta";
+  rol: "Administrador" | "Planilla" | "Consulta" | "Entrenador";
   puede_planilla: boolean;
+  equipo_id?: number | null;
   activo: boolean;
   acceso_heredado?: boolean;
   rol_heredado?: string | null;
@@ -28,10 +30,11 @@ const DESCRIPCION_ROL = {
   Administrador: "Todo: equipos, jugadores, partidos, diseños, miembros y configuración.",
   Planilla: "Registra estadísticas y marcadores en la planilla.",
   Consulta: "Solo puede ver el panel.",
+  Entrenador: "Ve su equipo, los partidos y las estadísticas; solo edita la foto, el número y la posición de sus jugadores.",
 } as const;
 
 export default function MiembrosPage() {
-  const { liga, nombre: nombreLiga } = useLiga();
+  const { liga, nombre: nombreLiga, equipos } = useLiga();
   const { esAdministrador } = useRol();
   const [miembros, setMiembros] = useState<Miembro[]>([]);
   const [yo, setYo] = useState("");
@@ -39,11 +42,25 @@ export default function MiembrosPage() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
-  const [nuevo, setNuevo] = useState({ nombre: "", correo: "", rol: "Planilla" as Miembro["rol"] });
+  const [nuevo, setNuevo] = useState({ nombre: "", correo: "", rol: "Planilla" as Miembro["rol"], equipo_id: "" });
+  const [aEntrenador, setAEntrenador] = useState<{ id: string; equipo: string } | null>(null);
+  const [incluyeEntrenadores, setIncluyeEntrenadores] = useState(true);
+  const equiposActivos = equipos.filter((e) => e.activo !== false);
   const [enviando, setEnviando] = useState(false);
   const [enlace, setEnlace] = useState<{ url: string; nombre: string } | null>(null);
 
   const api = `/api/ligas/miembros?liga=${liga.slug}`;
+
+  // Si el plan no incluye entrenadores, la opción aparece deshabilitada.
+  useEffect(() => {
+    let vigente = true;
+    void supabase.rpc("funciones_liga", { p_liga: liga.id }).then(({ data }) => {
+      if (vigente && Array.isArray(data)) setIncluyeEntrenadores((data as string[]).includes("entrenadores"));
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [liga.id]);
 
   const cargar = useCallback(async () => {
     setCargando(true);
@@ -83,7 +100,15 @@ export default function MiembrosPage() {
     e.preventDefault();
     setEnviando(true);
     setEnlace(null);
-    const datos = await llamar("POST", nuevo);
+    if (nuevo.rol === "Entrenador" && !nuevo.equipo_id) {
+      setEnviando(false);
+      setError("Elige el equipo del entrenador.");
+      return;
+    }
+    const datos = await llamar("POST", {
+      ...nuevo,
+      equipo_id: nuevo.rol === "Entrenador" ? Number(nuevo.equipo_id) : undefined,
+    });
     setEnviando(false);
     if (!datos) return;
     if (datos.enlace) {
@@ -96,16 +121,40 @@ export default function MiembrosPage() {
           : `✅ ${nuevo.nombre} ya tenía cuenta: se agregó a ${nombreLiga}.`
       );
     }
-    setNuevo({ nombre: "", correo: "", rol: "Planilla" });
+    setNuevo({ nombre: "", correo: "", rol: "Planilla", equipo_id: "" });
     void cargar();
   }
 
-  async function cambiarRol(m: Miembro, rol: Miembro["rol"]) {
-    if (await llamar("PATCH", { usuario_id: m.usuario_id, rol, puede_planilla: rol !== "Consulta" })) {
+  async function cambiarRol(m: Miembro, rol: Miembro["rol"], equipoId?: number) {
+    if (rol === "Entrenador" && !equipoId) {
+      setError("Elige primero el equipo del entrenador.");
+      return;
+    }
+    const cuerpo =
+      rol === "Entrenador"
+        ? { usuario_id: m.usuario_id, rol, equipo_id: equipoId }
+        : { usuario_id: m.usuario_id, rol, puede_planilla: rol !== "Consulta" };
+    if (await llamar("PATCH", cuerpo)) {
       setMensaje(`Rol de ${m.nombre ?? m.correo} actualizado a ${nombreRol(rol)}.`);
       void cargar();
     }
   }
+
+  async function cambiarEquipo(m: Miembro, equipoId: number) {
+    if (await llamar("PATCH", { usuario_id: m.usuario_id, equipo_id: equipoId })) {
+      setMensaje(`Equipo de ${m.nombre ?? m.correo} actualizado.`);
+      void cargar();
+    }
+  }
+
+  const nombreEquipo = (id: number | null | undefined) => equipos.find((e) => e.id === id)?.nombre ?? "Sin equipo";
+
+  const opcionesRol = (r: string) => (
+    <option key={r} value={r} disabled={r === "Entrenador" && !incluyeEntrenadores}>
+      {nombreRol(r)}
+      {r === "Entrenador" && !incluyeEntrenadores ? " (Disponible en Quinteto Liga Pro)" : ""}
+    </option>
+  );
 
   const conAccesoAnterior = (m: Miembro) => Boolean(m.acceso_heredado || m.correo_respaldo);
 
@@ -144,14 +193,21 @@ export default function MiembrosPage() {
       {esAdministrador && (
       <form onSubmit={invitar} className="rounded-xl border border-linea bg-superficie p-4 md:p-6">
         <h2 className="text-lg font-bold text-tinta">Invitar a una persona</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-3">
+        <div className={`mt-4 grid gap-4 ${nuevo.rol === "Entrenador" ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
           <Campo etiqueta="Nombre" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} required maxLength={120} />
           <Campo etiqueta="Correo" type="email" value={nuevo.correo} onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} required />
           <Campo etiqueta="Rol" como="select" value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as Miembro["rol"] })}>
-            {Object.keys(DESCRIPCION_ROL).map((r) => <option key={r} value={r}>{nombreRol(r)}</option>)}
+            {Object.keys(DESCRIPCION_ROL).map(opcionesRol)}
           </Campo>
+          {nuevo.rol === "Entrenador" && (
+            <Campo etiqueta="Equipo" como="select" value={nuevo.equipo_id} onChange={(e) => setNuevo({ ...nuevo, equipo_id: e.target.value })} required>
+              <option value="">Selecciona el equipo</option>
+              {equiposActivos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+            </Campo>
+          )}
         </div>
         <p className="mt-2 text-sm text-tenue">{DESCRIPCION_ROL[nuevo.rol]}</p>
+        {!incluyeEntrenadores && <p className="mt-1 text-sm text-tenue">Entrenador: disponible en Quinteto Liga Pro.</p>}
         <Boton type="submit" cargando={enviando} textoCargando="Enviando…" className="mt-4">
           Invitar
         </Boton>
@@ -177,6 +233,9 @@ export default function MiembrosPage() {
                     {!m.activo && <span className="ml-2 rounded bg-linea px-2 py-0.5 text-xs font-bold text-tenue">inactivo</span>}
                   </p>
                   <p className="text-sm text-tenue">{m.correo}</p>
+                  {m.rol === "Entrenador" && (
+                    <p className="text-sm font-bold text-tenue">Equipo: {nombreEquipo(m.equipo_id)}</p>
+                  )}
                   {conAccesoAnterior(m) && (
                     <span className="mt-1 inline-block rounded bg-amber-100 px-2 py-0.5 text-xs font-bold text-amber-900">
                       Acceso también por el sistema anterior
@@ -190,10 +249,57 @@ export default function MiembrosPage() {
                     aria-label={`Rol de ${m.nombre ?? m.correo}`}
                     className="min-h-11 rounded-lg border border-linea-fuerte bg-superficie px-2 text-sm font-bold text-tinta"
                     value={m.rol}
-                    onChange={(e) => void cambiarRol(m, e.target.value as Miembro["rol"])}
+                    onChange={(e) => {
+                      const nuevoRol = e.target.value as Miembro["rol"];
+                      // Para pasar a Entrenador primero se elige el equipo.
+                      if (nuevoRol === "Entrenador") setAEntrenador({ id: m.usuario_id, equipo: "" });
+                      else {
+                        setAEntrenador(null);
+                        void cambiarRol(m, nuevoRol);
+                      }
+                    }}
                   >
-                    {Object.keys(DESCRIPCION_ROL).map((r) => <option key={r} value={r}>{nombreRol(r)}</option>)}
+                    {Object.keys(DESCRIPCION_ROL).map(opcionesRol)}
                   </select>
+                  {aEntrenador?.id === m.usuario_id && (
+                    <>
+                      <select
+                        aria-label={`Equipo para ${m.nombre ?? m.correo}`}
+                        className="min-h-11 rounded-lg border border-linea-fuerte bg-superficie px-2 text-sm font-bold text-tinta"
+                        value={aEntrenador.equipo}
+                        onChange={(e) => setAEntrenador({ id: m.usuario_id, equipo: e.target.value })}
+                      >
+                        <option value="">Elige el equipo</option>
+                        {equiposActivos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+                      </select>
+                      <Boton
+                        onClick={() => {
+                          const equipo = Number(aEntrenador.equipo);
+                          setAEntrenador(null);
+                          void cambiarRol(m, "Entrenador", equipo || undefined);
+                        }}
+                      >
+                        Hacer entrenador
+                      </Boton>
+                      <Boton variante="secundario" onClick={() => setAEntrenador(null)}>
+                        Cancelar
+                      </Boton>
+                    </>
+                  )}
+                  {m.rol === "Entrenador" && (
+                    <select
+                      aria-label={`Equipo de ${m.nombre ?? m.correo}`}
+                      className="min-h-11 rounded-lg border border-linea-fuerte bg-superficie px-2 text-sm font-bold text-tinta"
+                      value={m.equipo_id ?? ""}
+                      onChange={(e) => void cambiarEquipo(m, Number(e.target.value))}
+                    >
+                      {m.equipo_id == null && <option value="">Elige el equipo</option>}
+                      {equiposActivos.map((e) => <option key={e.id} value={e.id}>{e.nombre}</option>)}
+                      {m.equipo_id != null && !equiposActivos.some((e) => e.id === m.equipo_id) && (
+                        <option value={m.equipo_id}>{nombreEquipo(m.equipo_id)}</option>
+                      )}
+                    </select>
+                  )}
                   <Boton variante="secundario" onClick={() => void cambiarActivo(m)}>
                     {m.activo ? "Desactivar" : "Reactivar"}
                   </Boton>

@@ -80,6 +80,15 @@ function mensajeDe(error: unknown): string {
   return "";
 }
 
+const TEXTO_ENTRENADOR =
+  "Como entrenador solo puedes cambiar la foto, el número y la posición de los jugadores de tu equipo.";
+
+/** ¿El error viene de las reglas del rol Entrenador? (aparte de esErrorDePlan: no es un error del plan) */
+export function esErrorDeEntrenador(error: unknown): boolean {
+  const m = mensajeDe(error);
+  return m.includes("ENTRENADOR_EQUIPO_NO_VALIDO") || m.includes("ENTRENADOR_SOLO_FOTO_NUMERO_POSICION");
+}
+
 /** ¿El error viene del motor de límites del plan? */
 export function esErrorDePlan(error: unknown): boolean {
   const m = mensajeDe(error);
@@ -102,12 +111,17 @@ export function traducirErrorPlan(error: unknown): string {
         return `Tu plan permite ${n} ${uno ? "administrador" : "administradores"}. Quita alguno o cambia de plan en Mi plan.`;
       case "anotadores":
         return `Tu plan permite ${n} ${uno ? "anotador" : "anotadores"}. Quita alguno o cambia de plan en Mi plan.`;
+      case "entrenadores":
+        return n === "0"
+          ? "Tu plan no incluye entrenadores. Están disponibles en Quinteto Liga Pro."
+          : `Tu plan permite ${n} ${uno ? "entrenador" : "entrenadores"}. Quita alguno o cambia de plan en Mi plan.`;
       default:
         return `Alcanzaste el límite de tu plan (${n}). Cambia de plan en Mi plan.`;
     }
   }
   if (m.includes("SOLO_LECTURA")) return TEXTO_SOLO_LECTURA;
   if (m.includes("FUNCION_NO_INCLUIDA")) return TEXTO_FUNCION_NO_INCLUIDA;
+  if (esErrorDeEntrenador(error)) return TEXTO_ENTRENADOR;
   return m;
 }
 
