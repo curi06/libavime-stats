@@ -90,7 +90,7 @@ export default function PrimerosPasos() {
   return (
     <section className="rounded-xl border border-linea bg-superficie p-4 md:p-6">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-lg font-bold text-tinta">🚀 Primeros pasos</h2>
+        <h2 className="text-lg font-bold text-tinta">Primeros pasos</h2>
         <span className="rounded-full bg-liga-suave px-3 py-1 text-sm font-bold text-tinta">
           {completados} de {pasos.length}
         </span>

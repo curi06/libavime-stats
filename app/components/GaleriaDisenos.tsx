@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useLiga } from "@/app/components/LigaContext";
 
 type Diseno = {
@@ -17,6 +17,7 @@ type Diseno = {
 
 export default function GaleriaDisenos() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
+  const idFiltros = useId();
 const [esAdministrador, setEsAdministrador] = useState(false);
   const [disenos, setDisenos] = useState<Diseno[]>([]);
   const [borradores, setBorradores] = useState<Diseno[]>([]);
@@ -361,37 +362,38 @@ async function publicarBorrador(diseno: Diseno) {
   return (
     <section
       id="galeria-disenos"
-      className="my-12 rounded-3xl bg-white p-5 shadow-lg md:p-8"
+      className="my-12 rounded-3xl border border-linea bg-superficie p-5 md:p-8"
     >
       <div className="mb-7 text-center">
-        <p className="text-sm font-black uppercase tracking-[0.25em] text-red-600">
+        <p className="text-sm font-black uppercase tracking-[0.25em] text-liga">
           Contenido oficial
         </p>
 
-        <h2 className="mt-2 text-3xl font-black text-blue-950 md:text-4xl">
+        <h2 className="mt-2 text-3xl font-black text-tinta md:text-4xl">
           Galería de diseños {nombreLiga}
         </h2>
 
-        <p className="mx-auto mt-3 max-w-2xl text-slate-600">
+        <p className="mx-auto mt-3 max-w-2xl text-tenue">
           Descarga los flyers, publicaciones e historias creados para
           compartir la actividad de nuestra liga.
         </p>
       </div>
 
-<div className="mb-8 rounded-2xl border border-slate-200 bg-slate-50 p-4 md:p-6">
-  <h3 className="mb-4 text-lg font-black text-blue-950">
+<div className="mb-8 rounded-2xl border border-linea bg-fondo p-4 md:p-6">
+  <h3 className="mb-4 text-lg font-black text-tinta">
     Encuentra tu diseño
   </h3>
 
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
     <div>
-      <label className="mb-2 block text-sm font-bold text-slate-700">
+      <label htmlFor={`${idFiltros}-jugador`} className="mb-2 block text-sm font-bold text-tenue">
         1. Jugador
       </label>
       <select
+        id={`${idFiltros}-jugador`}
         value={filtroJugador}
         onChange={(e) => setFiltroJugador(e.target.value)}
-        className="w-full rounded-xl border border-slate-300 bg-white p-3"
+        className="w-full rounded-xl border border-linea-fuerte bg-superficie p-3"
       >
         <option value="Todos">Todos los jugadores</option>
         {jugadoresDisponibles.map((nombre) => (
@@ -403,13 +405,14 @@ async function publicarBorrador(diseno: Diseno) {
     </div>
 
     <div>
-      <label className="mb-2 block text-sm font-bold text-slate-700">
+      <label htmlFor={`${idFiltros}-tipo`} className="mb-2 block text-sm font-bold text-tenue">
         2. Tipo de diseño
       </label>
       <select
+        id={`${idFiltros}-tipo`}
         value={filtroCategoria}
         onChange={(e) => setFiltroCategoria(e.target.value)}
-        className="w-full rounded-xl border border-slate-300 bg-white p-3"
+        className="w-full rounded-xl border border-linea-fuerte bg-superficie p-3"
       >
         <option value="Todas">Todos los diseños</option>
         <option value="jugador">Jugador</option>
@@ -420,13 +423,14 @@ async function publicarBorrador(diseno: Diseno) {
     </div>
 
     <div>
-      <label className="mb-2 block text-sm font-bold text-slate-700">
+      <label htmlFor={`${idFiltros}-formato`} className="mb-2 block text-sm font-bold text-tenue">
         3. Formato
       </label>
       <select
+        id={`${idFiltros}-formato`}
         value={filtroFormato}
         onChange={(e) => setFiltroFormato(e.target.value)}
-        className="w-full rounded-xl border border-slate-300 bg-white p-3"
+        className="w-full rounded-xl border border-linea-fuerte bg-superficie p-3"
       >
         <option value="Todos">Todos los formatos</option>
         <option value="post">Post de Instagram</option>
@@ -435,13 +439,14 @@ async function publicarBorrador(diseno: Diseno) {
     </div>
 
     <div>
-      <label className="mb-2 block text-sm font-bold text-slate-700">
+      <label htmlFor={`${idFiltros}-jornada`} className="mb-2 block text-sm font-bold text-tenue">
         4. Jornada
       </label>
       <select
+        id={`${idFiltros}-jornada`}
         value={filtroJornada}
         onChange={(e) => setFiltroJornada(e.target.value)}
-        className="w-full rounded-xl border border-slate-300 bg-white p-3"
+        className="w-full rounded-xl border border-linea-fuerte bg-superficie p-3"
       >
         <option value="Todas">Todas las jornadas</option>
         {jornadasDisponibles.map((jornada) => (
@@ -461,31 +466,31 @@ async function publicarBorrador(diseno: Diseno) {
       setFiltroFormato("Todos");
       setFiltroJornada("Todas");
     }}
-    className="mt-4 rounded-xl border border-slate-300 bg-white px-4 py-2 font-bold text-blue-950 hover:bg-slate-100"
+    className="mt-4 rounded-xl border border-linea-fuerte bg-superficie px-4 py-2 font-bold text-tinta hover:bg-fondo"
   >
     Limpiar filtros
   </button>
 </div>
 
 {esAdministrador && (
-  <section className="mb-10 rounded-2xl border-2 border-amber-200 bg-amber-50 p-5 md:p-6">
+  <section className="mb-10 rounded-2xl border-2 border-alerta/30 bg-alerta/5 p-5 md:p-6">
     <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 className="text-xl font-black text-blue-950">
+        <h3 className="text-xl font-black text-tinta">
           Borradores privados
         </h3>
-        <p className="mt-1 text-sm text-slate-600">
+        <p className="mt-1 text-sm text-tenue">
           Diseños guardados que todavía no se han publicado.
         </p>
       </div>
 
-      <span className="rounded-full bg-amber-200 px-3 py-1 text-sm font-bold text-amber-950">
+      <span className="rounded-full bg-alerta/15 px-3 py-1 text-sm font-bold text-alerta">
         {borradores.length} borradores
       </span>
     </div>
 
     {cargandoBorradores && (
-      <p className="py-5 text-center text-slate-600">
+      <p className="py-5 text-center text-tenue">
         Cargando borradores...
       </p>
     )}
@@ -493,7 +498,7 @@ async function publicarBorrador(diseno: Diseno) {
     {errorBorradores && (
       <p
         role="alert"
-        className="rounded-xl bg-red-100 p-4 text-red-800"
+        className="rounded-xl bg-error/10 p-4 text-error"
       >
         {errorBorradores}
       </p>
@@ -502,11 +507,11 @@ async function publicarBorrador(diseno: Diseno) {
     {!cargandoBorradores &&
       !errorBorradores &&
       borradores.length === 0 && (
-        <div className="rounded-xl border border-dashed border-amber-300 bg-white p-6 text-center">
-          <p className="font-bold text-blue-950">
+        <div className="rounded-xl border border-dashed border-alerta/40 bg-superficie p-6 text-center">
+          <p className="font-bold text-tinta">
             Todavía no tienes borradores.
           </p>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-tenue">
             Cuando guardes un diseño sin publicarlo desde el editor,
             aparecerá aquí.
           </p>
@@ -519,14 +524,14 @@ async function publicarBorrador(diseno: Diseno) {
           {borradoresFiltrados.map((diseno) => (
             <article
               key={diseno.id}
-              className="overflow-hidden rounded-2xl border border-amber-200 bg-white shadow-sm"
+              className="overflow-hidden rounded-2xl border border-alerta/30 bg-superficie"
             >
               <a
                 href={diseno.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Ver borrador: ${diseno.titulo}`}
-                className="block bg-slate-100"
+                className="block bg-fondo"
               >
                 <img
                   src={diseno.url}
@@ -537,29 +542,29 @@ async function publicarBorrador(diseno: Diseno) {
               </a>
 
               <div className="p-4">
-                <span className="inline-block rounded-full bg-amber-100 px-3 py-1 text-xs font-black uppercase text-amber-900">
+                <span className="inline-block rounded-full bg-alerta/10 px-3 py-1 text-xs font-black uppercase text-alerta">
                   {diseno.tipo === "historia"
                     ? "Historia 9:16"
                     : "Post 4:5"}
                 </span>
 
-                <h4 className="mt-3 font-black text-blue-950">
+                <h4 className="mt-3 font-black text-tinta">
                   {diseno.titulo}
                 </h4>
 
                 {diseno.jugador && (
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p className="mt-1 text-sm text-tenue">
                     Jugador: {diseno.jugador}
                   </p>
                 )}
 
                 {diseno.jornada && (
-                  <p className="mt-1 text-sm text-slate-600">
+                  <p className="mt-1 text-sm text-tenue">
                     Jornada: {diseno.jornada}
                   </p>
                 )}
 
-                <p className="mt-2 text-xs text-amber-800">
+                <p className="mt-2 text-xs text-alerta">
                   Guardado el{" "}
                   {new Date(diseno.creado_en).toLocaleDateString("es-DO")}
                 </p>
@@ -568,7 +573,7 @@ async function publicarBorrador(diseno: Diseno) {
                   href={diseno.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 flex w-full items-center justify-center rounded-xl border border-slate-300 px-4 py-3 text-center font-bold text-blue-950 transition hover:bg-slate-50"
+                  className="mt-4 flex w-full items-center justify-center rounded-xl border border-linea-fuerte px-4 py-3 text-center font-bold text-tinta transition hover:bg-fondo"
                 >
                   Ver o descargar diseño
                 </a>
@@ -577,7 +582,7 @@ async function publicarBorrador(diseno: Diseno) {
   type="button"
   onClick={() => publicarBorrador(diseno)}
   disabled={publicandoBorrador !== null}
-  className="mt-3 flex w-full items-center justify-center rounded-xl bg-green-700 px-4 py-3 text-center font-black text-white transition hover:bg-green-800 disabled:cursor-not-allowed disabled:opacity-50"
+  className="mt-3 flex w-full items-center justify-center rounded-xl bg-exito px-4 py-3 text-center font-black text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
 >
   {publicandoBorrador === diseno.id
     ? "Publicando..."
@@ -594,7 +599,7 @@ async function publicarBorrador(diseno: Diseno) {
       !errorBorradores &&
       borradores.length > 0 &&
       borradoresFiltrados.length === 0 && (
-        <p className="rounded-xl bg-white p-5 text-center text-slate-600">
+        <p className="rounded-xl bg-superficie p-5 text-center text-tenue">
           No hay borradores que coincidan con los filtros seleccionados.
         </p>
       )}
@@ -604,7 +609,7 @@ async function publicarBorrador(diseno: Diseno) {
 
 
       {cargando && (
-        <p className="py-8 text-center text-slate-500">
+        <p className="py-8 text-center text-tenue">
           Cargando diseños...
         </p>
       )}
@@ -612,7 +617,7 @@ async function publicarBorrador(diseno: Diseno) {
       {error && (
         <p
           role="alert"
-          className="mb-4 rounded-xl bg-red-50 p-4 text-center text-red-700"
+          className="mb-4 rounded-xl bg-error/10 p-4 text-center text-error"
         >
           {error}
         </p>
@@ -621,18 +626,18 @@ async function publicarBorrador(diseno: Diseno) {
       {mensaje && (
         <p
           role="status"
-          className="mb-4 rounded-xl bg-green-50 p-4 text-center text-green-800"
+          className="mb-4 rounded-xl bg-exito/10 p-4 text-center text-exito"
         >
           {mensaje}
         </p>
       )}
 
       {!cargando && !error && disenos.length === 0 && (
-        <div className="rounded-2xl bg-slate-50 p-8 text-center">
-          <p className="text-lg font-bold text-blue-950">
+        <div className="rounded-2xl bg-fondo p-8 text-center">
+          <p className="text-lg font-bold text-tinta">
             Próximamente, nuevos diseños
           </p>
-          <p className="mt-2 text-sm text-slate-600">
+          <p className="mt-2 text-sm text-tenue">
             Los diseños publicados desde el editor de Instagram aparecerán aquí.
           </p>
         </div>
@@ -651,14 +656,14 @@ async function publicarBorrador(diseno: Diseno) {
           {disenosFiltrados.map((diseno) => (
             <article
               key={diseno.id}
-              className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm"
+              className="overflow-hidden rounded-2xl border border-linea bg-superficie"
             >
               <a
                 href={diseno.url}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={`Ver imagen: ${diseno.titulo}`}
-                className="block bg-slate-100"
+                className="block bg-fondo"
               >
                 <img
                   src={diseno.url}
@@ -669,18 +674,18 @@ async function publicarBorrador(diseno: Diseno) {
               </a>
 
               <div className="p-4">
-                <span className="inline-block rounded-full bg-blue-50 px-3 py-1 text-xs font-black uppercase text-blue-900">
+                <span className="inline-block rounded-full bg-liga-suave px-3 py-1 text-xs font-black uppercase text-liga">
                   {diseno.tipo === "historia" ? "Historia 9:16" : "Post 4:5"}
                 </span>
 
-                <h3 className="mt-3 font-black text-blue-950">
+                <h3 className="mt-3 font-black text-tinta">
                   {diseno.titulo}
                 </h3>
 
                 
 <a
   href={`/api/disenos/descargar?id=${encodeURIComponent(diseno.id)}`}
-  className="mt-4 flex w-full items-center justify-center rounded-xl bg-red-600 px-4 py-3 text-center font-black text-white transition hover:bg-red-700"
+  className="mt-4 flex w-full items-center justify-center rounded-xl bg-liga px-4 py-3 text-center font-black text-liga-texto transition hover:brightness-110"
 >
   ↓ Descargar PNG
 </a>
@@ -692,7 +697,7 @@ async function publicarBorrador(diseno: Diseno) {
     type="button"
     onClick={() => eliminarDiseno(diseno)}
     disabled={eliminando !== null}
-    className="mt-3 w-full rounded-xl border border-red-200 bg-white px-4 py-3 font-bold text-red-700 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+    className="mt-3 w-full rounded-xl border border-error/30 bg-superficie px-4 py-3 font-bold text-error transition hover:bg-error/5 disabled:cursor-not-allowed disabled:opacity-50"
   >
     {eliminando === diseno.id
       ? "Eliminando..."

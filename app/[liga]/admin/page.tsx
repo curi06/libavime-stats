@@ -2,6 +2,17 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import {
+  BarChart3,
+  CalendarDays,
+  ClipboardList,
+  Clock,
+  MapPin,
+  Palette,
+  Shield,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import PrimerosPasos from "@/app/components/admin/PrimerosPasos";
 import { useLiga } from "@/app/components/LigaContext";
@@ -72,19 +83,19 @@ export default function AdminPage() {
   // Sin terminar pero con puntos: la planilla lo está anotando.
   const enCurso = !!siguiente && (siguiente.puntos_local ?? 0) + (siguiente.puntos_visitante ?? 0) > 0;
 
-  const numeros = [
-    { texto: "Jugadores", valor: totales?.jugadores, href: "/admin/jugadores", icono: "👤" },
-    { texto: "Equipos", valor: totales?.equipos, href: "/admin/equipos", icono: "🛡" },
-    { texto: "Partidos", valor: totales?.partidos, href: "/admin/partidos", icono: "📅" },
+  const numeros: { texto: string; valor: number | undefined; href: string; icono: LucideIcon }[] = [
+    { texto: "Jugadores", valor: totales?.jugadores, href: "/admin/jugadores", icono: Users },
+    { texto: "Equipos", valor: totales?.equipos, href: "/admin/equipos", icono: Shield },
+    { texto: "Partidos", valor: totales?.partidos, href: "/admin/partidos", icono: CalendarDays },
   ];
 
-  const acciones = [
-    { href: "/planilla", icono: "📝", titulo: "Planilla en vivo", detalle: "Anotar un partido" },
-    { href: "/admin/partidos", icono: "📅", titulo: "Partidos", detalle: "Calendario y resultados" },
-    { href: "/admin/jugadores", icono: "👤", titulo: "Jugadores", detalle: "Plantillas y fotos" },
-    { href: "/admin/equipos", icono: "🛡", titulo: "Equipos", detalle: "Nombres, logos y colores" },
-    { href: "/admin/instagram", icono: "🎨", titulo: "Instagram", detalle: "Diseños para redes" },
-    { href: "/admin/estadisticas", icono: "📈", titulo: "Estadísticas", detalle: "Reportes y PDF" },
+  const acciones: { href: string; icono: LucideIcon; titulo: string; detalle: string }[] = [
+    { href: "/planilla", icono: ClipboardList, titulo: "Planilla en vivo", detalle: "Anotar un partido" },
+    { href: "/admin/partidos", icono: CalendarDays, titulo: "Partidos", detalle: "Calendario y resultados" },
+    { href: "/admin/jugadores", icono: Users, titulo: "Jugadores", detalle: "Plantillas y fotos" },
+    { href: "/admin/equipos", icono: Shield, titulo: "Equipos", detalle: "Nombres, logos y colores" },
+    { href: "/admin/instagram", icono: Palette, titulo: "Instagram", detalle: "Diseños para redes" },
+    { href: "/admin/estadisticas", icono: BarChart3, titulo: "Estadísticas", detalle: "Reportes y PDF" },
   ];
 
   return (
@@ -111,8 +122,8 @@ export default function AdminPage() {
         {numeros.map((n) => (
           <Link key={n.texto} href={ruta(n.href)} className="rounded-xl border border-linea bg-superficie p-3 text-center transition hover:border-linea-fuerte md:p-5">
             <p className="text-2xl font-black text-tinta md:text-4xl">{n.valor ?? "–"}</p>
-            <p className="mt-1 text-sm font-bold text-tenue">
-              {n.icono} {n.texto}
+            <p className="mt-1 flex items-center justify-center gap-1.5 text-sm font-bold text-tenue">
+              <n.icono aria-hidden="true" className="h-4 w-4 shrink-0" /> {n.texto}
             </p>
           </Link>
         ))}
@@ -122,7 +133,10 @@ export default function AdminPage() {
         {/* Próximo partido */}
         <section className="rounded-xl border border-linea bg-superficie p-4 md:p-5">
           <div className="flex items-center justify-between">
-            <h2 className="font-bold text-tinta">{enCurso ? "🔴 Partido en curso" : "🏀 Próximo partido"}</h2>
+            <h2 className="flex items-center gap-2 font-bold text-tinta">
+              {enCurso && <span aria-hidden="true" className="h-2.5 w-2.5 animate-pulse rounded-full bg-error" />}
+              {enCurso ? "Partido en curso" : "Próximo partido"}
+            </h2>
             <Link href={ruta("/admin/partidos")} className="text-sm font-bold text-liga underline">
               Calendario →
             </Link>
@@ -137,10 +151,20 @@ export default function AdminPage() {
                 </span>
                 <Equipo nombre={siguiente.equipo_visitante} logo={equipo(siguiente.equipo_visitante)?.logo} />
               </div>
-              <p className="mt-3 text-center text-sm font-semibold text-tenue">
-                📅 {fechaCorta(siguiente.fecha)}
-                {siguiente.hora ? ` · 🕒 ${siguiente.hora}` : ""}
-                {siguiente.cancha ? ` · 📍 ${siguiente.cancha}` : ""}
+              <p className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-sm font-semibold text-tenue">
+                <span className="inline-flex items-center gap-1.5">
+                  <CalendarDays aria-hidden="true" className="h-4 w-4" /> {fechaCorta(siguiente.fecha)}
+                </span>
+                {siguiente.hora && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock aria-hidden="true" className="h-4 w-4" /> {siguiente.hora}
+                  </span>
+                )}
+                {siguiente.cancha && (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin aria-hidden="true" className="h-4 w-4" /> {siguiente.cancha}
+                  </span>
+                )}
               </p>
               <Link
                 href={ruta(`/planilla?partido=${siguiente.id}`)}
@@ -173,7 +197,7 @@ export default function AdminPage() {
 
         {/* Últimos resultados */}
         <section className="rounded-xl border border-linea bg-superficie p-4 md:p-5">
-          <h2 className="font-black text-tinta">📊 Últimos resultados</h2>
+          <h2 className="font-black text-tinta">Últimos resultados</h2>
           {resultados.length === 0 ? (
             <p className="mt-4 text-sm text-tenue">Todavía no hay partidos finalizados.</p>
           ) : (
@@ -207,8 +231,10 @@ export default function AdminPage() {
         <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
           {acciones.map((a) => (
             <Link key={a.href} href={ruta(a.href)} className="rounded-xl border border-linea bg-superficie p-4 transition hover:border-linea-fuerte">
-              <p className="text-2xl">{a.icono}</p>
-              <p className="mt-1 font-black text-tinta">{a.titulo}</p>
+              <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-liga-suave text-liga">
+                <a.icono aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <p className="mt-3 font-black text-tinta">{a.titulo}</p>
               <p className="text-sm text-tenue">{a.detalle}</p>
             </Link>
           ))}
