@@ -7,6 +7,8 @@ import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import CargaMasivaJugadores from "@/app/components/admin/CargaMasivaJugadores";
+import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
+import { ACCEPT_IMAGEN, extensionDeTipo, validarImagen } from "@/lib/imagenes";
 
 type Jugador = {
   id: string;
@@ -20,6 +22,7 @@ type Jugador = {
 
 export default function AdminJugadores() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
+  const { esAdministrador } = useRol();
   const router = useRouter();
 
   const [nombre, setNombre] = useState("");
@@ -122,9 +125,16 @@ export default function AdminJugadores() {
 
     if (!archivo) return;
 
+    const errorImagen = validarImagen(archivo);
+    if (errorImagen) {
+      mostrarAviso("error", errorImagen);
+      e.target.value = "";
+      return;
+    }
+
     setSubiendo(true);
 
-    const extension = archivo.name.split(".").pop();
+    const extension = extensionDeTipo(archivo.type);
 
     // Carpeta por liga (ver políticas de Storage).
     const nombreArchivo =
@@ -284,6 +294,8 @@ export default function AdminJugadores() {
         Jugadores
       </TituloPagina>
 
+      <SoloLectura />
+
       {aviso && (
         <div className="mb-4">
           <Aviso tipo={aviso.tipo} onCerrar={() => setAviso(null)}>
@@ -293,6 +305,7 @@ export default function AdminJugadores() {
       )}
 
       <div className="rounded-xl border border-linea bg-superficie p-5 md:p-8">
+        {esAdministrador && (<>
         <h2 className="mb-6 text-xl font-bold text-tinta">
           {editandoId ? "Editando jugador" : "Nuevo jugador"}
         </h2>
@@ -362,7 +375,7 @@ export default function AdminJugadores() {
             <input
               id="foto-jugador"
               type="file"
-              accept="image/*"
+              accept={ACCEPT_IMAGEN}
               onChange={subirFoto}
               className="w-full min-w-0 text-sm text-tenue file:mr-3 file:rounded-lg file:border-0 file:bg-liga file:px-3 file:py-2 file:font-bold file:text-liga-texto"
             />
@@ -413,6 +426,7 @@ export default function AdminJugadores() {
         />
 
         <hr className="my-8 border-linea" />
+        </>)}
 
         <h2 className="mb-4 text-xl font-bold text-tinta">
           Jugadores registrados ({jugadores.length})
@@ -446,6 +460,7 @@ export default function AdminJugadores() {
                   </div>
                 </div>
 
+                {esAdministrador && (
                 <div className="mt-4 flex flex-col gap-2 sm:flex-row">
                   <Boton
                     variante="secundario"
@@ -462,6 +477,7 @@ export default function AdminJugadores() {
                     {eliminandoId === jugador.id ? "Eliminando…" : "Eliminar"}
                   </Boton>
                 </div>
+                )}
               </div>
             ))}
           </div>

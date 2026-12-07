@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
+import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 
 type Temporada = {
   id: number;
@@ -18,6 +19,7 @@ type Temporada = {
 export default function TemporadasPage() {
   const router = useRouter();
   const { liga, nombre: nombreLiga } = useLiga();
+  const { esAdministrador } = useRol();
   const [temporadas, setTemporadas] = useState<Temporada[]>([]);
   const [partidosPorTemporada, setPartidosPorTemporada] = useState<Record<number, number>>({});
   const [nueva, setNueva] = useState({ nombre: `Temporada ${new Date().getFullYear() + 1}`, fecha_inicio: "", fecha_fin: "" });
@@ -80,20 +82,14 @@ export default function TemporadasPage() {
     setError("");
     setMensaje("");
 
-    const otras = temporadas.filter((x) => x.activa && x.id !== t.id).map((x) => x.id);
-    if (otras.length) {
-      const { error: e1 } = await supabase.from("admin_temporadas").update({ activa: false }).in("id", otras).eq("liga_id", liga.id);
-      if (e1) { setOcupado(false); return setError(e1.message); }
-    }
-    const { data: filas, error: e2 } = await supabase
-      .from("admin_temporadas")
-      .update({ activa: true })
-      .eq("id", t.id)
-      .eq("liga_id", liga.id)
-      .select("id");
-    if (e2 || !filas?.length) {
+    const { error: errorActivar } = await supabase.rpc("activar_temporada", { p_temporada: t.id });
+    if (errorActivar) {
       setOcupado(false);
-      return setError(e2?.message ?? "Solo los administradores de la liga pueden activar temporadas.");
+      return setError(
+        /administrador/i.test(errorActivar.message)
+          ? "Solo los administradores de la liga pueden activar temporadas."
+          : `No se pudo activar la temporada: ${errorActivar.message}`
+      );
     }
 
     // La página pública muestra el nombre e inicio de la temporada activa.
@@ -125,6 +121,8 @@ export default function TemporadasPage() {
         Temporadas
       </TituloPagina>
 
+      <SoloLectura />
+
       {error && <div className="mb-4"><Aviso tipo="error">{error}</Aviso></div>}
       {mensaje && <div className="mb-4"><Aviso tipo="exito">{mensaje}</Aviso></div>}
 
@@ -144,7 +142,7 @@ export default function TemporadasPage() {
                     {t.fecha_inicio ?? "Sin fecha de inicio"} → {t.fecha_fin ?? "en curso"} · {partidosPorTemporada[t.id] ?? 0} partidos
                   </p>
                 </div>
-                {!t.activa && (
+                {esAdministrador && !t.activa && (
                   <Boton disabled={ocupado} onClick={() => void activar(t)}>
                     Activar
                   </Boton>
@@ -155,6 +153,7 @@ export default function TemporadasPage() {
         )}
       </section>
 
+      {esAdministrador && (
       <form onSubmit={crear} className="mt-6 rounded-xl border border-linea bg-superficie p-4 md:p-6">
         <h2 className="text-lg font-bold text-tinta">Nueva temporada</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
@@ -166,6 +165,7 @@ export default function TemporadasPage() {
           Crear temporada
         </Boton>
       </form>
+      )}
     </div>
   );
 }

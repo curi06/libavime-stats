@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Lock } from "lucide-react";
 import { notFound } from "next/navigation";
 import AdminSidebar from "@/app/components/AdminSidebar";
+import { RolProvider } from "@/app/components/admin/RolContext";
 import { obtenerLiga } from "@/lib/liga-servidor";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
 import { nombreCortoLiga, rutaLiga } from "@/lib/liga";
@@ -49,7 +50,7 @@ export default async function AdminLayout({
       <AdminSidebar esAdministrador={rol === "Administrador"} />
 
       <main className="min-w-0 flex-1 p-4 pt-20 md:p-10">
-        {children}
+        <RolProvider rol={String(rol)}>{children}</RolProvider>
       </main>
     </div>
   );

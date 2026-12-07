@@ -6,10 +6,11 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, Tarjeta, TituloPagina } from "@/app/components/ui";
+import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
+import { ACCEPT_IMAGEN, extensionDeTipo, validarImagen } from "@/lib/imagenes";
 import type { ConfiguracionLiga } from "@/lib/liga";
 
 const HEX = /^#[0-9a-fA-F]{6}$/;
-const MAX_IMAGEN = 5 * 1024 * 1024;
 
 type Formulario = {
   nombre: string;
@@ -34,6 +35,7 @@ const aCampoFechaHora = (iso?: string) => (iso ? iso.slice(0, 16) : "");
 export default function ConfiguracionLigaPage() {
   const router = useRouter();
   const { liga, equipos, logo, ruta } = useLiga();
+  const { esAdministrador } = useRol();
   const c = liga.configuracion;
 
   const [f, setF] = useState<Formulario>({
@@ -63,9 +65,9 @@ export default function ConfiguracionLigaPage() {
       setF((actual) => ({ ...actual, [campo]: e.target.value }));
 
   async function subirImagen(archivo: File, tipo: "logo" | "banner") {
-    if (!archivo.type.startsWith("image/")) throw new Error("El archivo debe ser una imagen.");
-    if (archivo.size > MAX_IMAGEN) throw new Error("La imagen debe pesar menos de 5 MB.");
-    const extension = archivo.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "png";
+    const errorImagen = validarImagen(archivo);
+    if (errorImagen) throw new Error(errorImagen);
+    const extension = extensionDeTipo(archivo.type);
     const ruta = `${liga.id}/${tipo}-${Date.now()}.${extension}`;
     const { error: errorSubida } = await supabase.storage
       .from("Ligas")
@@ -159,7 +161,10 @@ export default function ConfiguracionLigaPage() {
         .
       </p>
 
-      <form onSubmit={guardar} className="space-y-6">
+      <SoloLectura />
+
+      <form onSubmit={guardar}>
+        <fieldset disabled={!esAdministrador} className="min-w-0 space-y-6">
         <Tarjeta titulo="Identidad">
           <div className="grid gap-4 md:grid-cols-2">
             <Campo etiqueta="Nombre completo" value={f.nombre} onChange={cambiar("nombre")} maxLength={120} required />
@@ -184,7 +189,7 @@ export default function ConfiguracionLigaPage() {
                 alt="Logo de la liga"
                 className="mt-2 h-28 w-28 rounded-xl bg-fondo object-contain p-2"
               />
-              <div className="mt-2"><Campo etiqueta="Elegir logo" type="file" accept="image/*" onChange={(e) => setLogoNuevo(e.target.files?.[0] ?? null)} /></div>
+              {esAdministrador && <div className="mt-2"><Campo etiqueta="Elegir logo" type="file" accept={ACCEPT_IMAGEN} onChange={(e) => setLogoNuevo(e.target.files?.[0] ?? null)} /></div>}
             </div>
             <div>
               <p className="text-sm font-bold text-tinta">Banner de portada (horizontal, 1536 × 1024 aprox.)</p>
@@ -199,7 +204,7 @@ export default function ConfiguracionLigaPage() {
                   Sin banner: la portada usa tu logo y tus colores.
                 </p>
               )}
-              <div className="mt-2"><Campo etiqueta="Elegir banner" type="file" accept="image/*" onChange={(e) => setBannerNuevo(e.target.files?.[0] ?? null)} /></div>
+              {esAdministrador && <div className="mt-2"><Campo etiqueta="Elegir banner" type="file" accept={ACCEPT_IMAGEN} onChange={(e) => setBannerNuevo(e.target.files?.[0] ?? null)} /></div>}
             </div>
           </div>
         </Tarjeta>
@@ -233,9 +238,12 @@ export default function ConfiguracionLigaPage() {
         {error && <Aviso tipo="error">{error}</Aviso>}
         {mensaje && <Aviso tipo="exito">{mensaje}</Aviso>}
 
+        {esAdministrador && (
         <Boton type="submit" tamano="lg" cargando={guardando} className="w-full">
           Guardar configuración
         </Boton>
+        )}
+        </fieldset>
       </form>
     </div>
   );

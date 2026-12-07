@@ -8,6 +8,7 @@ import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import CargaMasivaPartidos from "@/app/components/admin/CargaMasivaPartidos";
+import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 
 type EquipoFila = { id: number; nombre: string };
 
@@ -25,6 +26,7 @@ type PartidoFila = {
 
 export default function AdminPartidos() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
+  const { esAdministrador } = useRol();
   const router = useRouter();
 
   const [equipoLocal, setEquipoLocal] = useState("");
@@ -330,6 +332,8 @@ export default function AdminPartidos() {
         Partidos
       </TituloPagina>
 
+      <SoloLectura />
+
       {aviso && (
         <div className="mb-4">
           <Aviso tipo={aviso.tipo} onCerrar={() => setAviso(null)}>
@@ -339,6 +343,7 @@ export default function AdminPartidos() {
       )}
 
       <div className="rounded-xl border border-linea bg-superficie p-5 md:p-8">
+        {esAdministrador && (<>
         <h2 className="mb-6 text-xl font-bold text-tinta">
           {editandoId ? "Editando partido" : "Nuevo partido"}
         </h2>
@@ -422,6 +427,7 @@ export default function AdminPartidos() {
         />
 
         <hr className="my-8 border-linea" />
+        </>)}
 
         <h2 className="mb-4 text-xl font-bold text-tinta">
           Partidos registrados
@@ -471,7 +477,7 @@ export default function AdminPartidos() {
                     </span>
                   </div>
 
-                  {resultado?.id === partido.id && (
+                  {esAdministrador && resultado?.id === partido.id && (
                     <form
                       className="mt-4 rounded-xl border border-linea bg-fondo p-4"
                       onSubmit={(e) => {
@@ -525,6 +531,7 @@ export default function AdminPartidos() {
                     </form>
                   )}
 
+                  {esAdministrador && (
                   <div className="mt-4 flex flex-col gap-2 md:flex-row">
                     <Boton
                       variante="secundario"
@@ -547,6 +554,7 @@ export default function AdminPartidos() {
                       {eliminandoId === partido.id ? "Eliminando…" : "Eliminar"}
                     </Boton>
                   </div>
+                  )}
                 </div>
               );
             })}

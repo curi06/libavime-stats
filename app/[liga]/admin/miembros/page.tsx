@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useLiga } from "@/app/components/LigaContext";
+import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 import EnlaceInvitacion from "@/app/components/EnlaceInvitacion";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 
@@ -30,6 +31,7 @@ const DESCRIPCION_ROL = {
 
 export default function MiembrosPage() {
   const { liga, nombre: nombreLiga } = useLiga();
+  const { esAdministrador } = useRol();
   const [miembros, setMiembros] = useState<Miembro[]>([]);
   const [yo, setYo] = useState("");
   const [soloAnterior, setSoloAnterior] = useState<SoloAnterior[]>([]);
@@ -136,6 +138,9 @@ export default function MiembrosPage() {
         Miembros de {nombreLiga}
       </TituloPagina>
 
+      <SoloLectura />
+
+      {esAdministrador && (
       <form onSubmit={invitar} className="rounded-xl border border-linea bg-superficie p-4 md:p-6">
         <h2 className="text-lg font-bold text-tinta">Invitar a una persona</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-3">
@@ -150,6 +155,7 @@ export default function MiembrosPage() {
           Invitar
         </Boton>
       </form>
+      )}
 
       {error && <div className="mt-4"><Aviso tipo="error">{error}</Aviso></div>}
       {mensaje && <div className="mt-4"><Aviso tipo="exito">{mensaje}</Aviso></div>}
@@ -176,6 +182,8 @@ export default function MiembrosPage() {
                     </span>
                   )}
                 </div>
+                {!esAdministrador && <span className="text-sm font-bold text-tenue">{m.rol}</span>}
+                {esAdministrador && (
                 <div className="flex flex-wrap items-center gap-2">
                   <select
                     aria-label={`Rol de ${m.nombre ?? m.correo}`}
@@ -192,6 +200,7 @@ export default function MiembrosPage() {
                     Quitar
                   </Boton>
                 </div>
+                )}
               </li>
             ))}
           </ul>

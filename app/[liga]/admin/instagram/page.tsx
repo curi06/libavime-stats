@@ -11,6 +11,7 @@ import RutaFinal from "@/app/components/instagram/RutaFinal";
 import { LIGA_HISTORICA, autorLiga } from "@/lib/liga";
 import { colorPorDefecto, coloresEquipoInstagram, temaInstagram } from "@/lib/tema-instagram";
 import { useLiga } from "@/app/components/LigaContext";
+import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 import type { EstadisticaPartidoBD, PartidoBD } from "@/lib/tipos-db";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import { ChevronLeft, ChevronRight, Crosshair } from "lucide-react";
@@ -168,6 +169,7 @@ function fotoValida(foto?: string | null) {
 
 export default function InstagramPage() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, logo: LOGO } = useLiga();
+  const { esAdministrador } = useRol();
   const NOMBRES_EQUIPOS = useMemo(() => equiposLiga.map((e) => e.nombre), [equiposLiga]);
   // LIBAVIME conserva su azul y dorado; las demás ligas usan sus colores
   // (si nunca los cambiaron, se quedan también con el diseño original).
@@ -1362,6 +1364,8 @@ if (!respuesta.ok) {
           Generador de contenido para Instagram
         </TituloPagina>
 
+        <SoloLectura />
+
         <section className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1fr)_390px]">
           <div className="space-y-5 rounded-xl border border-linea bg-superficie p-5 md:p-6">
             <div>
@@ -1529,7 +1533,7 @@ if (!respuesta.ok) {
             onChange={(e) => actualizarAjuste("zoom", Number(e.target.value))}
           />
 
-          <Boton
+          {esAdministrador && (<Boton
             type="button"
             className="w-full"
             cargando={guardandoEncuadre}
@@ -1563,7 +1567,7 @@ if (!respuesta.ok) {
             }}
           >
             Guardar encuadre del jugador
-          </Boton>
+          </Boton> )}
           {aviso?.panel === "jugador" && (
             <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
           )}
@@ -1646,7 +1650,7 @@ if (!respuesta.ok) {
             onChange={(e) => actualizar("zoom", Number(e.target.value))}
           />
 
-          <Boton type="button" className="w-full" cargando={guardandoEncuadre} textoCargando="Guardando..." disabled={guardandoEncuadre}
+          {esAdministrador && (<Boton type="button" className="w-full" cargando={guardandoEncuadre} textoCargando="Guardando..." disabled={guardandoEncuadre}
             onClick={async () => {
               setGuardandoEncuadre(true);
               try {
@@ -1666,7 +1670,7 @@ if (!respuesta.ok) {
             }}
           >
             Guardar encuadre del líder
-          </Boton>
+          </Boton> )}
           {aviso?.panel === "lideres" && (
             <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
           )}
@@ -1831,7 +1835,7 @@ if (!respuesta.ok) {
             Centrar foto
           </Boton>
 
-          <Boton
+          {esAdministrador && (<Boton
             type="button"
             className="w-full"
             cargando={guardandoEncuadre}
@@ -1865,7 +1869,7 @@ if (!respuesta.ok) {
             }}
           >
             Guardar encuadre
-          </Boton>
+          </Boton> )}
           {aviso?.panel === "destacado_individual" && (
             <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
           )}
@@ -1977,7 +1981,7 @@ if (!respuesta.ok) {
             onChange={(e) => actualizarAjuste("zoom", Number(e.target.value))}
           />
 
-          <Boton
+          {esAdministrador && (<Boton
             type="button"
             className="w-full"
             cargando={guardandoEncuadre}
@@ -2008,7 +2012,7 @@ if (!respuesta.ok) {
             }}
           >
             Guardar encuadre
-          </Boton>
+          </Boton> )}
           {aviso?.panel === "destacados" && (
             <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
           )}
@@ -2121,7 +2125,7 @@ if (!respuesta.ok) {
         />
       </div>
 
-      <Boton
+      {esAdministrador && (<Boton
         type="button"
         className="w-full"
         cargando={guardandoEncuadre}
@@ -2155,7 +2159,7 @@ if (!respuesta.ok) {
         }}
       >
         Guardar encuadre MVP
-      </Boton>
+      </Boton> )}
       {aviso?.panel === "mvp" && (
         <Aviso tipo={aviso.tipo}>{aviso.texto}</Aviso>
       )}
@@ -2310,7 +2314,7 @@ if (!respuesta.ok) {
             </Boton>
 
 
-<Boton
+{esAdministrador && (<Boton
   type="button"
   variante="secundario"
   tamano="lg"
@@ -2321,9 +2325,9 @@ if (!respuesta.ok) {
   className="mt-3 w-full"
 >
   Guardar diseño
-</Boton>
+</Boton> )}
 
-<Boton
+{esAdministrador && (<Boton
   type="button"
   tamano="lg"
   onClick={() => guardarEnGaleria(true)}
@@ -2333,7 +2337,7 @@ if (!respuesta.ok) {
   className="mt-3 w-full"
 >
   Publicar en la galería
-</Boton>
+</Boton> )}
 
 
             {mensajeGaleria && (

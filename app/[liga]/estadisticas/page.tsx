@@ -2863,7 +2863,9 @@ export default function Estadisticas() {
               </h2>
 
               <p className="text-tenue mt-2">
-                Los 44 jugadores ordenados del 1 al 44 en cada categoría
+                {jugadores.length > 0
+                  ? `Los ${jugadores.length} jugadores ordenados del 1 al ${jugadores.length} en cada categoría`
+                  : "Jugadores ordenados en cada categoría"}
               </p>
 
               <button
@@ -2902,7 +2904,7 @@ export default function Estadisticas() {
                     <CircleDot size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />LÍDERES EN PUNTOS
                   </h3>
                   <p className="text-red-100 text-sm mt-1">
-                    Ranking 1–44 · PUNTOS TOTALES
+                    {jugadores.length > 0 ? `Ranking 1–${jugadores.length} · ` : "Ranking · "}PUNTOS TOTALES
                   </p>
                 </div>
 
@@ -2990,7 +2992,7 @@ export default function Estadisticas() {
                     <Dumbbell size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />LÍDERES EN REBOTES
                   </h3>
                   <p className="text-purple-100 text-sm mt-1">
-                    Ranking 1–44 · REBOTES TOTALES
+                    {jugadores.length > 0 ? `Ranking 1–${jugadores.length} · ` : "Ranking · "}REBOTES TOTALES
                   </p>
                 </div>
 
@@ -3078,7 +3080,7 @@ export default function Estadisticas() {
                     <Target size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />LÍDERES EN ASISTENCIAS
                   </h3>
                   <p className="text-yellow-100 text-sm mt-1">
-                    Ranking 1–44 · ASISTENCIAS TOTALES
+                    {jugadores.length > 0 ? `Ranking 1–${jugadores.length} · ` : "Ranking · "}ASISTENCIAS TOTALES
                   </p>
                 </div>
 

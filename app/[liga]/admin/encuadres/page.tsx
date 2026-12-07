@@ -4,6 +4,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, Tarjeta, TituloPagina } from "@/app/components/ui";
+import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 
 type Jugador = {
   id: string | number;
@@ -103,6 +104,7 @@ function obtenerRutaFoto(jugador: Jugador) {
 
 export default function EncuadresPage() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
+  const { esAdministrador } = useRol();
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [jugadorId, setJugadorId] = useState("");
   const [formato, setFormato] = useState<"post" | "historia">("post");
@@ -290,6 +292,8 @@ const encuadre = {
         Encuadres de jugadores
       </TituloPagina>
 
+      <SoloLectura />
+
       {cargando ? (
         <p className="mt-8 text-tenue">Cargando jugadores...</p>
       ) : (
@@ -323,6 +327,7 @@ const encuadre = {
               ))}
             </Campo>
 
+            {esAdministrador && (<>
             <div className="flex flex-col gap-1.5">
               <label
                 htmlFor="zoom-encuadre"
@@ -364,6 +369,7 @@ const encuadre = {
             >
               Guardar encuadre
             </Boton>
+            </>)}
 
             {mensaje && (
               <Aviso

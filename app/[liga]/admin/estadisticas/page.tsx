@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
+import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 
 type Jugador = {
   id: number;
@@ -28,6 +29,7 @@ type Estadistica = {
 
 export default function AdminEstadisticasPage() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
+  const { esAdministrador } = useRol();
   const [partidos, setPartidos] = useState<Partido[]>([]);
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [partidoSeleccionado, setPartidoSeleccionado] =
@@ -381,6 +383,8 @@ export default function AdminEstadisticasPage() {
             Selecciona un partido e introduce las estadísticas de los jugadores.
           </p>
 
+          <div className="mt-4"><SoloLectura /></div>
+
           <div className="mt-8">
 
             <label className="block font-bold mb-2">
@@ -465,7 +469,7 @@ export default function AdminEstadisticasPage() {
 
               ) : (
 
-                <div className="overflow-x-auto">
+                <fieldset disabled={!esAdministrador} className="m-0 min-w-0 overflow-x-auto border-0 p-0">
 
                   <table className="w-full min-w-[700px]">
 
@@ -611,11 +615,11 @@ export default function AdminEstadisticasPage() {
 
                   </table>
 
-                </div>
+                </fieldset>
 
               )}
 
-              {jugadoresDelPartido.length > 0 && (
+              {esAdministrador && jugadoresDelPartido.length > 0 && (
 
                 <button
                   onClick={guardarEstadisticas}

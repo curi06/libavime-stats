@@ -6,6 +6,8 @@ import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import { colorDeEquipo } from "@/lib/liga";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
+import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
+import { ACCEPT_IMAGEN, extensionDeTipo, validarImagen } from "@/lib/imagenes";
 
 type EquipoFila = {
   id: number;
@@ -20,6 +22,7 @@ type EquipoFila = {
 export default function AdminEquipos() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
   const router = useRouter();
+  const { esAdministrador } = useRol();
   const [nombre, setNombre] = useState("");
   const [slug, setSlug] = useState("");
   const [logo, setLogo] = useState("");
@@ -90,12 +93,19 @@ async function subirLogo(
 
   if (!archivo) return;
 
+  const errorImagen = validarImagen(archivo);
+  if (errorImagen) {
+    mostrarAviso("error", errorImagen);
+    e.target.value = "";
+    return;
+  }
+
   setSubiendo(true);
 
   // Carpeta por liga: las políticas de Storage solo permiten subir
   // a la carpeta de la liga que uno administra.
   const nombreArchivo =
-    `${liga.id}/${Date.now()}-${archivo.name.replace(/[^a-zA-Z0-9._-]/g, "-")}`;
+    `${liga.id}/${Date.now()}.${extensionDeTipo(archivo.type)}`;
 
   const { error } = await supabase.storage
     .from("Equipos")
@@ -240,6 +250,8 @@ async function eliminarEquipo(equipo: EquipoFila) {
         Equipos
       </TituloPagina>
 
+      <SoloLectura />
+
       {aviso && (
         <div className="mb-4">
           <Aviso tipo={aviso.tipo} onCerrar={() => setAviso(null)}>
@@ -249,6 +261,7 @@ async function eliminarEquipo(equipo: EquipoFila) {
       )}
 
       <div className="rounded-xl border border-linea bg-superficie p-5 md:p-8">
+        {esAdministrador && (<>
         <h2 className="mb-6 text-xl font-bold text-tinta">
           {editandoId ? "Editando equipo" : "Nuevo equipo"}
         </h2>
@@ -281,7 +294,7 @@ async function eliminarEquipo(equipo: EquipoFila) {
             <input
               id="logo-equipo"
               type="file"
-              accept="image/*"
+              accept={ACCEPT_IMAGEN}
               onChange={subirLogo}
               className="w-full min-w-0 rounded-lg border border-linea-fuerte p-3 text-sm text-tenue file:mr-3 file:rounded-lg file:border-0 file:bg-liga file:px-3 file:py-2 file:font-bold file:text-liga-texto"
             />
@@ -336,6 +349,7 @@ async function eliminarEquipo(equipo: EquipoFila) {
         </form>
 
         <hr className="my-8 border-linea" />
+        </>)}
 
         <h2 className="mb-4 text-xl font-bold text-tinta">
           Equipos registrados
@@ -351,6 +365,7 @@ async function eliminarEquipo(equipo: EquipoFila) {
 
               <p>Slug: {equipo.slug}</p>
 
+              {esAdministrador && (
               <div className="mt-3 flex flex-col gap-2 md:flex-row">
                 <Boton
                   variante="secundario"
@@ -367,6 +382,7 @@ async function eliminarEquipo(equipo: EquipoFila) {
                   {eliminandoId === equipo.id ? "Eliminando…" : "Eliminar"}
                 </Boton>
               </div>
+              )}
             </div>
           ))}
         </div>
