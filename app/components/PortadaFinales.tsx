@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { BarChart3, CalendarDays, Clock, Crown, MapPin, Trophy } from "lucide-react";
 import { useLiga } from "@/app/components/LigaContext";
 import {
   MEJOR_DE,
@@ -51,7 +52,7 @@ export default function PortadaFinales({
   const fechaProximo = inicioProximo ? partesFecha(inicioProximo) : null;
 
   const etiquetaEstado = campeon
-    ? `🏆 ${campeon.toUpperCase()} CAMPEÓN ${temporada}`
+    ? `${campeon.toUpperCase()} CAMPEÓN ${temporada}`
     : proximo
       ? `JUEGO ${proximo.numero}${serie.decisivo ? " · DECISIVO" : ""}`
       : "SERIE FINAL";
@@ -86,7 +87,8 @@ export default function PortadaFinales({
       <div className="relative px-4 py-7 sm:px-8 md:px-12 md:py-10">
         <div className="text-center">
           <p className="inline-flex items-center gap-2 rounded-full border border-amber-300/60 bg-amber-400/10 px-3 py-1.5 text-[10px] font-black tracking-[0.12em] text-amber-200 sm:px-4 sm:text-xs sm:tracking-[0.22em]">
-            🏆 {nombreLiga} {temporada} · SERIE AL MEJOR DE {MEJOR_DE}
+            <Trophy aria-hidden="true" className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" />
+            {nombreLiga} {temporada} · SERIE AL MEJOR DE {MEJOR_DE}
           </p>
           <h2
             id="titulo-gran-final"
@@ -115,8 +117,8 @@ export default function PortadaFinales({
                   className="h-full w-full rounded-full object-cover"
                 />
                 {campeon === equipo && (
-                  <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-3xl sm:text-4xl" aria-label="Campeón">
-                    👑
+                  <span className="absolute -top-4 left-1/2 -translate-x-1/2 text-amber-300 drop-shadow" role="img" aria-label="Campeón">
+                    <Crown aria-hidden="true" className="h-8 w-8 fill-amber-300 sm:h-10 sm:w-10" />
                   </span>
                 )}
               </div>
@@ -150,18 +152,35 @@ export default function PortadaFinales({
                 : "bg-red-600 text-white"
             }`}
           >
-            {enJuego ? "🔴 EN JUEGO AHORA" : etiquetaEstado}
+            {enJuego ? (
+              <span className="inline-flex items-center gap-2">
+                <span aria-hidden="true" className="h-2 w-2 animate-pulse rounded-full bg-white" />
+                EN JUEGO AHORA
+              </span>
+            ) : campeon ? (
+              <span className="inline-flex items-center gap-2">
+                <Trophy aria-hidden="true" className="h-4 w-4 shrink-0" />
+                {etiquetaEstado}
+              </span>
+            ) : (
+              etiquetaEstado
+            )}
           </span>
 
           {proximo && fechaProximo && (
             <div className="mx-auto mt-4 flex max-w-3xl flex-wrap justify-center gap-2 text-sm font-bold sm:gap-3 sm:text-base">
-              <span className="rounded-full bg-white/10 px-4 py-2">
-                📅 {fechaProximo.diaSemana} {fechaProximo.dia} de {fechaProximo.mes}
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2">
+                <CalendarDays aria-hidden="true" className="h-4 w-4 shrink-0" />
+                {fechaProximo.diaSemana} {fechaProximo.dia} de {fechaProximo.mes}
               </span>
-              <span className="rounded-full bg-white/10 px-4 py-2">🕓 {fechaProximo.hora}</span>
+              <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2">
+                <Clock aria-hidden="true" className="h-4 w-4 shrink-0" />
+                {fechaProximo.hora}
+              </span>
               {proximo.cancha && (
-                <span className="rounded-full bg-white/10 px-4 py-2">
-                  📍 {formatearCancha(proximo.cancha)}
+                <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-4 py-2">
+                  <MapPin aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  {formatearCancha(proximo.cancha)}
                 </span>
               )}
             </div>
@@ -265,15 +284,17 @@ export default function PortadaFinales({
         <div className="mt-6 flex flex-wrap justify-center gap-3">
           <Link
             href={ruta("/calendario")}
-            className="rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-lg transition hover:bg-amber-300"
+            className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-5 py-3 text-sm font-black text-slate-950 shadow-lg transition hover:bg-amber-300"
           >
-            📅 Ver calendario
+            <CalendarDays aria-hidden="true" className="h-4 w-4" />
+            Ver calendario
           </Link>
           <Link
             href={ruta("/estadisticas")}
-            className="rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-black text-white transition hover:bg-white/20"
+            className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-black text-white transition hover:bg-white/20"
           >
-            📊 Estadísticas de la final
+            <BarChart3 aria-hidden="true" className="h-4 w-4" />
+            Estadísticas de la final
           </Link>
         </div>
       </div>

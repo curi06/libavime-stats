@@ -669,7 +669,7 @@ export default function PlanillaPage() {
         actual.map((item) => (item.id === partido.id ? { ...item, estado: "Finalizado" } : item))
       );
       setCorrigiendo(false);
-      setMensaje(`🏁 Partido finalizado y sincronizado con las estadísticas de ${nombreLiga}.`);
+      setMensaje(`Partido finalizado y sincronizado con las estadísticas de ${nombreLiga}.`);
     } catch (err: unknown) {
       console.error("Error finalizando partido:", err);
       setError((err as { message?: string } | null)?.message ?? "No se pudo finalizar el partido.");
@@ -817,7 +817,7 @@ export default function PlanillaPage() {
     registrar = true
   ) {
     if (partido?.estado?.toLowerCase() === "finalizado") {
-      setMensaje("🏁 El partido ya está finalizado. No se pueden modificar estadísticas.");
+      setMensaje("El partido ya está finalizado. No se pueden modificar estadísticas.");
       return;
     }
 
