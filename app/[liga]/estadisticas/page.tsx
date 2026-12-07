@@ -2346,7 +2346,7 @@ export default function Estadisticas() {
 
                                       <div className="mt-7 grid grid-cols-3 gap-3">
                                         {[
-                                          { label: "PUNTOS", corto: "PTS", valor: Number(jugador.puntosPartido || 0), color: "text-blue-700" },
+                                          { label: "PUNTOS", corto: "PTS", valor: Number(jugador.puntosPartido || 0), color: "text-liga" },
                                           { label: "REBOTES", corto: "REB", valor: Number(jugador.rebotesPartido || 0), color: "text-green-700" },
                                           { label: "ASISTENCIAS", corto: "AST", valor: Number(jugador.asistenciasPartido || 0), color: "text-orange-700" },
                                         ].map((estadistica) => (
@@ -2380,7 +2380,7 @@ export default function Estadisticas() {
                                       type="button"
                                       onClick={() => descargarTarjetaDestacada(jugador, equipo, index, jornadaActual.fecha, "story")}
                                       disabled={jugadorExportandoId !== null}
-                                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-950 px-5 py-3 text-sm font-black text-white shadow-lg transition hover:bg-blue-800 disabled:cursor-wait disabled:opacity-60"
+                                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-liga px-5 py-3 text-sm font-black text-liga-texto shadow-lg transition hover:brightness-110 disabled:cursor-wait disabled:opacity-60"
                                     >
                                       {jugadorExportandoId === `${tarjetaId}:story`
                                         ? "GENERANDO HISTORIA..."
@@ -2390,7 +2390,7 @@ export default function Estadisticas() {
                                       type="button"
                                       onClick={() => descargarTarjetaDestacada(jugador, equipo, index, jornadaActual.fecha, "feed")}
                                       disabled={jugadorExportandoId !== null}
-                                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-blue-950 bg-white px-5 py-3 text-sm font-black text-blue-950 shadow transition hover:bg-blue-50 disabled:cursor-wait disabled:opacity-60"
+                                      className="inline-flex w-full items-center justify-center gap-2 rounded-xl border-2 border-liga bg-superficie px-5 py-3 text-sm font-black text-liga shadow transition hover:bg-liga-suave disabled:cursor-wait disabled:opacity-60"
                                     >
                                       {jugadorExportandoId === `${tarjetaId}:feed`
                                         ? "GENERANDO PUBLICACIÓN..."

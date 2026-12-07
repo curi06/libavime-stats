@@ -359,7 +359,7 @@ export default function AdminEstadisticasPage() {
 
   if (cargando) {
     return (
-      <div className="min-h-screen bg-slate-100 p-6 md:p-10">
+      <div className="min-h-screen bg-fondo p-6 md:p-10">
         <p className="text-center font-bold">
           Cargando...
         </p>
@@ -368,16 +368,16 @@ export default function AdminEstadisticasPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-100 p-4 md:p-10">
+    <div className="min-h-screen bg-fondo p-4 md:p-10">
       <div className="max-w-6xl mx-auto">
 
         <div className="bg-white rounded-3xl shadow-xl p-6 md:p-10">
 
-          <h1 className="text-3xl md:text-4xl font-black text-blue-900">
+          <h1 className="text-3xl md:text-4xl font-black text-liga">
             📊 Registrar Estadísticas
           </h1>
 
-          <p className="text-gray-600 mt-2">
+          <p className="text-tenue mt-2">
             Selecciona un partido e introduce las estadísticas de los jugadores.
           </p>
 
@@ -392,7 +392,7 @@ export default function AdminEstadisticasPage() {
               onChange={(e) =>
                 seleccionarPartido(e.target.value)
               }
-              className="w-full border-2 border-slate-200 rounded-xl p-4 font-bold"
+              className="w-full border-2 border-linea rounded-xl p-4 font-bold"
             >
               <option value="">
                 Selecciona un partido
@@ -417,9 +417,9 @@ export default function AdminEstadisticasPage() {
 
             <div className="mt-8">
 
-              <div className="bg-blue-50 border border-blue-100 rounded-2xl p-5 mb-6">
+              <div className="bg-liga-suave border border-linea rounded-2xl p-5 mb-6">
 
-                <h2 className="text-xl font-black text-blue-900">
+                <h2 className="text-xl font-black text-liga">
                   🏀 {partidoActual.equipo_local}
                   <span className="mx-3 text-red-600">
                     VS
@@ -427,13 +427,13 @@ export default function AdminEstadisticasPage() {
                   {partidoActual.equipo_visitante}
                 </h2>
 
-                <p className="text-gray-600 mt-2">
+                <p className="text-tenue mt-2">
                   📅 {partidoActual.fecha}
                 </p>
 
               </div>
 
-              <p className="font-bold text-blue-900 mb-4">
+              <p className="font-bold text-liga mb-4">
                 Jugadores del partido
               </p>
 
@@ -441,21 +441,21 @@ export default function AdminEstadisticasPage() {
 
                 <div className="bg-red-50 border border-red-200 rounded-xl p-6">
 
-                  <p className="font-bold text-red-700">
+                  <p className="font-bold text-error">
                     ⚠️ No se encontraron jugadores para este partido.
                   </p>
 
-                  <p className="text-red-600 mt-2">
+                  <p className="text-error mt-2">
                     Equipo local:{" "}
                     {partidoActual.equipo_local}
                   </p>
 
-                  <p className="text-red-600">
+                  <p className="text-error">
                     Equipo visitante:{" "}
                     {partidoActual.equipo_visitante}
                   </p>
 
-                  <p className="text-gray-600 mt-4">
+                  <p className="text-tenue mt-4">
                     Revisa que el nombre del equipo asignado a cada jugador
                     sea exactamente el mismo que el nombre de los equipos
                     registrados en el partido.
@@ -470,7 +470,7 @@ export default function AdminEstadisticasPage() {
                   <table className="w-full min-w-[700px]">
 
                     <thead>
-                      <tr className="border-b-2 bg-slate-50">
+                      <tr className="border-b-2 bg-fondo">
 
                         <th className="p-3 text-left">
                           Jugador
@@ -620,7 +620,7 @@ export default function AdminEstadisticasPage() {
                 <button
                   onClick={guardarEstadisticas}
                   disabled={guardando}
-                  className="mt-8 w-full bg-blue-900 text-white p-4 rounded-xl font-black hover:bg-blue-800 disabled:opacity-50 transition"
+                  className="mt-8 w-full bg-liga text-liga-texto p-4 rounded-xl font-black hover:brightness-110 disabled:opacity-50 transition"
                 >
                   {guardando
                     ? "Guardando..."

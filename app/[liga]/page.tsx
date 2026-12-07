@@ -732,8 +732,8 @@ useEffect(() => {
 
   if (!datosCargados) {
     return (
-      <main className="min-h-screen bg-slate-100 flex items-center justify-center">
-        <p className="text-xl font-bold text-blue-900">
+      <main className="min-h-screen bg-fondo flex items-center justify-center">
+        <p className="text-xl font-bold text-tinta">
           Cargando estadísticas...
         </p>
       </main>
@@ -952,7 +952,7 @@ const resultadosFinales = resumenesPartidosFinales
           <div className="absolute -left-10 top-0 h-40 w-40 rounded-full bg-white/30 blur-3xl" />
           <div className="absolute -right-8 bottom-0 h-48 w-48 rounded-full bg-red-500/30 blur-3xl" />
 
-          <div className="relative rounded-[22px] bg-gradient-to-br from-blue-950 via-blue-900 to-slate-950 px-5 py-7 text-white md:px-10 md:py-10">
+          <div className="relative rounded-[22px] bg-[linear-gradient(135deg,color-mix(in_srgb,var(--liga)_45%,var(--color-arena)),var(--color-arena))] px-5 py-7 text-white md:px-10 md:py-10">
             <div className="mx-auto max-w-5xl text-center">
               <div className="inline-flex items-center gap-2 rounded-full border border-yellow-300/60 bg-yellow-400/15 px-4 py-2 text-xs font-black tracking-[0.18em] text-yellow-200 backdrop-blur sm:text-sm">
                 <Sparkles size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />EVENTO ESPECIAL · {nombreLiga} {temporada} <Sparkles size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />
@@ -974,15 +974,15 @@ const resultadosFinales = resumenesPartidosFinales
 
               <div className="mx-auto mt-6 grid max-w-4xl grid-cols-1 gap-3 text-center sm:grid-cols-3">
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-                  <p className="text-xs font-black tracking-widest text-blue-200">FECHA</p>
+                  <p className="text-xs font-black tracking-widest text-arena-tenue">FECHA</p>
                   <p className="mt-1 font-black sm:text-lg"><CalendarDays size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />{partesInauguracion.diaSemana} {partesInauguracion.dia} de {partesInauguracion.mes}</p>
                 </div>
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-                  <p className="text-xs font-black tracking-widest text-blue-200">HORA</p>
+                  <p className="text-xs font-black tracking-widest text-arena-tenue">HORA</p>
                   <p className="mt-1 font-black sm:text-lg"><Clock size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />{partesInauguracion.hora}</p>
                 </div>
                 <div className="rounded-2xl border border-white/15 bg-white/10 p-4 backdrop-blur">
-                  <p className="text-xs font-black tracking-widest text-blue-200">LUGAR</p>
+                  <p className="text-xs font-black tracking-widest text-arena-tenue">LUGAR</p>
                   <p className="mt-1 font-black sm:text-lg"><MapPin size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />{config.inauguracion?.lugar ?? "Por anunciar"}</p>
                 </div>
               </div>
@@ -1006,7 +1006,7 @@ const resultadosFinales = resumenesPartidosFinales
                       <div className="text-2xl font-black text-yellow-300 sm:text-4xl md:text-5xl">
                         {String(item.valor).padStart(2, "0")}
                       </div>
-                      <div className="mt-1 text-[9px] font-black tracking-wider text-blue-200 sm:text-xs">
+                      <div className="mt-1 text-[9px] font-black tracking-wider text-arena-tenue sm:text-xs">
                         {item.texto}
                       </div>
                     </div>
@@ -1022,7 +1022,7 @@ const resultadosFinales = resumenesPartidosFinales
 
 
 {config.campeon_defensor && (
-<div className="mt-8 bg-gradient-to-r from-blue-900 to-blue-700 text-white rounded-3xl p-6 shadow-xl text-center">
+<div className="mt-8 bg-[linear-gradient(135deg,color-mix(in_srgb,var(--liga)_60%,var(--color-arena)),var(--color-arena))] text-white rounded-3xl p-6 shadow-xl text-center">
 
   <h2 className="text-2xl md:text-3xl font-black">
     <Crown size={22} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Campeón Defensor
@@ -1138,10 +1138,10 @@ const resultadosFinales = resumenesPartidosFinales
 
   {partidoResumen ? (
     <>
-      <div className="mb-5 rounded-2xl bg-slate-50 p-3 text-center">
+      <div className="mb-5 rounded-2xl bg-fondo p-3 text-center">
         <p className="text-sm font-bold text-tenue">
           {partidoResumen.local}{" "}
-          <span className="font-black text-blue-950">
+          <span className="font-black text-tinta">
             {partidoResumen.puntosLocal} - {partidoResumen.puntosVisitante}
           </span>{" "}
           {partidoResumen.visitante}
@@ -1172,7 +1172,7 @@ const resultadosFinales = resumenesPartidosFinales
             </div>
           </div>
 
-          <p className="mt-3 text-base font-black leading-tight text-slate-950">
+          <p className="mt-3 text-base font-black leading-tight text-tinta">
             {maximoAnotador?.nombre || "Pendiente"}
           </p>
           <p className="mt-1 text-xs font-bold text-tenue">
@@ -1208,7 +1208,7 @@ const resultadosFinales = resumenesPartidosFinales
             </div>
           </div>
 
-          <p className="mt-3 text-base font-black leading-tight text-slate-950">
+          <p className="mt-3 text-base font-black leading-tight text-tinta">
             {maximoReboteador?.nombre || "Pendiente"}
           </p>
           <p className="mt-1 text-xs font-bold text-tenue">
@@ -1244,7 +1244,7 @@ const resultadosFinales = resumenesPartidosFinales
             </div>
           </div>
 
-          <p className="mt-3 text-base font-black leading-tight text-slate-950">
+          <p className="mt-3 text-base font-black leading-tight text-tinta">
             {maximoAsistidor?.nombre || "Pendiente"}
           </p>
           <p className="mt-1 text-xs font-bold text-tenue">
@@ -1261,8 +1261,8 @@ const resultadosFinales = resumenesPartidosFinales
       </div>
     </>
   ) : (
-    <div className="rounded-2xl bg-slate-50 p-8 text-center">
-      <p className="text-lg font-black text-blue-950">
+    <div className="rounded-2xl bg-fondo p-8 text-center">
+      <p className="text-lg font-black text-tinta">
         Todavía no hay partidos finalizados.
       </p>
       <p className="mt-2 text-sm font-medium text-tenue">
@@ -1273,7 +1273,7 @@ const resultadosFinales = resumenesPartidosFinales
 
   <Link
     href={ruta("/estadisticas")}
-    className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-blue-950 px-5 py-3 text-sm font-black text-white shadow-md transition hover:bg-blue-800 hover:-translate-y-0.5"
+    className="mt-5 inline-flex w-full items-center justify-center rounded-xl bg-liga px-5 py-3 text-sm font-black text-liga-texto shadow-md transition hover:brightness-110 hover:-translate-y-0.5"
   >
     <BarChart3 size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />VER ESTADÍSTICAS COMPLETAS
   </Link>
@@ -1302,7 +1302,7 @@ const resultadosFinales = resumenesPartidosFinales
     {ultimosResultados.map((partido, index) => (
       <div
         key={index}
-        className="bg-slate-50 border-l-8 border-green-500 rounded-2xl p-5 shadow hover:shadow-lg transition"
+        className="bg-fondo border-l-8 border-green-500 rounded-2xl p-5 shadow hover:shadow-lg transition"
       >
         <div className="flex flex-col md:flex-row justify-between items-center gap-4">
 
@@ -1326,7 +1326,7 @@ const resultadosFinales = resumenesPartidosFinales
       {partido.local}
     </p>
 
-    <p className="text-4xl font-black text-blue-900">
+    <p className="text-4xl font-black text-liga">
       {partido.puntosLocal}
     </p>
   </div>
@@ -1834,8 +1834,8 @@ const resultadosFinales = resumenesPartidosFinales
           tracking-wide
           ${
             textoOscuro
-              ? "text-blue-700"
-              : "text-blue-200"
+              ? "text-liga"
+              : "text-arena-tenue"
           }
         `}
       >
@@ -1851,7 +1851,7 @@ const resultadosFinales = resumenesPartidosFinales
           whitespace-nowrap
           ${
             textoOscuro
-              ? "text-blue-950"
+              ? "text-tinta"
               : "text-white"
           }
         `}
@@ -2025,13 +2025,13 @@ const resultadosFinales = resumenesPartidosFinales
       .map((partido, index) => (
         <div
           key={index}
-          className="bg-slate-50 border-l-8 border-blue-600 rounded-2xl p-5 md:p-6 shadow hover:shadow-lg transition"
+          className="bg-fondo border-l-8 border-liga rounded-2xl p-5 md:p-6 shadow hover:shadow-lg transition"
         >
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
 
             <div className="flex items-center gap-3 md:gap-4 min-w-0">
 
-              <div className="flex items-center justify-center bg-white rounded-2xl p-2 shadow-sm border border-slate-200">
+              <div className="flex items-center justify-center bg-superficie rounded-2xl p-2 shadow-sm border border-linea">
               <Image
                 src={
                   equipos.find(
@@ -2057,7 +2057,7 @@ const resultadosFinales = resumenesPartidosFinales
                 {nombreLiga}
               </span>
 
-              <span className="text-2xl font-black text-blue-700">
+              <span className="text-2xl font-black text-liga">
                 VS
               </span>
 
@@ -2086,7 +2086,7 @@ const resultadosFinales = resumenesPartidosFinales
           </div>
 
           <div className="mt-4 text-center">
-            <span className="bg-blue-100 text-blue-700 px-4 py-2 rounded-full font-bold">
+            <span className="bg-liga-suave text-liga px-4 py-2 rounded-full font-bold">
               <CalendarDays size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />{partido.fecha}
             </span>
           </div>
@@ -2251,17 +2251,17 @@ const resultadosFinales = resumenesPartidosFinales
 
 <GaleriaDisenos />
 
-<footer className="mt-12 border-t border-slate-300 pt-6 pb-8 text-center">
+<footer className="mt-12 border-t border-linea-fuerte pt-6 pb-8 text-center">
   <div className="mx-auto flex max-w-3xl flex-col items-center px-4">
 
-    <p className="flex items-center justify-center gap-2 text-lg font-black tracking-wide text-slate-700 sm:text-xl">
+    <p className="flex items-center justify-center gap-2 text-lg font-black tracking-wide text-tinta sm:text-xl">
       <CircleDot size={24} aria-hidden="true" />
       <span>{nombreLiga}</span>
     </p>
 
     <p className="mt-3 max-w-2xl text-center text-sm font-medium leading-relaxed text-tenue sm:text-base">
       © {temporada} {nombreLiga} · Diseñado y desarrollado por{" "}
-      <span className="font-black text-blue-900">
+      <span className="font-black text-liga">
         {autorLiga(liga.slug)}
       </span>
     </p>

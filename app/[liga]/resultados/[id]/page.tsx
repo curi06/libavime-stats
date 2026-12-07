@@ -215,7 +215,7 @@ export default async function PartidoPage({
 
             <Link
               href={ruta("/resultados")}
-              className="mt-7 inline-block rounded-xl bg-blue-950 px-6 py-3 font-black text-white"
+              className="mt-7 inline-block rounded-xl bg-liga px-6 py-3 font-black text-liga-texto"
             >
               ← Volver a resultados
             </Link>
@@ -371,7 +371,7 @@ export default async function PartidoPage({
               <tr key={jugador.id} className={`border-b border-linea last:border-0 ${jugador.jugo ? "hover:bg-fondo" : "text-tenue"}`}>
                 <td className="sticky left-0 z-10 bg-superficie px-3 py-2">
                   <Link href={ruta(`/jugadores/${jugador.slug}`)} className="flex items-center gap-2.5 font-black text-tinta hover:text-liga">
-                    <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-blue-600 bg-white">
+                    <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border-2 border-liga bg-superficie">
                       <Image
                         src={obtenerFoto(jugador.foto)}
                         unoptimized
@@ -406,7 +406,7 @@ export default async function PartidoPage({
                         {jugador.encestados}/{jugador.intentos}
                       </td>
                     )}
-                    {conTiros && <td className={`${celda} font-bold text-slate-600`}>{porcentaje(jugador.encestados, jugador.intentos)}</td>}
+                    {conTiros && <td className={`${celda} font-bold text-tenue`}>{porcentaje(jugador.encestados, jugador.intentos)}</td>}
                     <td className={`${celda} font-bold`}>{jugador.rebotes}</td>
                     <td className={`${celda} font-bold`}>{jugador.asistencias}</td>
                     {conFaltas && (
@@ -424,8 +424,8 @@ export default async function PartidoPage({
             ))}
           </tbody>
           <tfoot>
-            <tr className="bg-blue-950 font-black text-white">
-              <td className="sticky left-0 z-10 bg-blue-950 px-3 py-3 text-right">TOTAL</td>
+            <tr className="bg-liga font-black text-liga-texto">
+              <td className="sticky left-0 z-10 bg-liga px-3 py-3 text-right">TOTAL</td>
               <td className={`${celda} text-lg`}>{marcador}</td>
               {conTiros && (
                 <td className={celda}>
@@ -531,7 +531,7 @@ export default async function PartidoPage({
                   return (
                     <div key={fila.texto}>
                       <div className="flex items-baseline justify-between text-sm">
-                        <span className={`font-black tabular-nums ${mejorLocal ? "text-blue-900" : "text-tenue"}`}>
+                        <span className={`font-black tabular-nums ${mejorLocal ? "text-liga" : "text-tenue"}`}>
                           {fila.detalleLocal ?? fila.local}
                         </span>
                         <span className="text-xs font-bold text-tenue">{fila.texto}</span>
@@ -539,8 +539,8 @@ export default async function PartidoPage({
                           {fila.detalleVisita ?? fila.visita}
                         </span>
                       </div>
-                      <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-slate-100">
-                        <div className="bg-blue-900" style={{ width: `${(fila.local / suma) * 100}%` }} />
+                      <div className="mt-1 flex h-2 overflow-hidden rounded-full bg-fondo">
+                        <div className="bg-liga" style={{ width: `${(fila.local / suma) * 100}%` }} />
                         <div className="ml-auto bg-red-600" style={{ width: `${(fila.visita / suma) * 100}%` }} />
                       </div>
                     </div>
@@ -567,8 +567,8 @@ export default async function PartidoPage({
                 <ul className="mt-3 space-y-3">
                   {figuras.map((f) => (
                     <li key={f.titulo}>
-                      <Link href={ruta(`/jugadores/${f.jugador!.slug}`)} className="flex items-center gap-3 hover:text-blue-700">
-                        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-blue-600 bg-white">
+                      <Link href={ruta(`/jugadores/${f.jugador!.slug}`)} className="flex items-center gap-3 hover:text-liga">
+                        <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-liga bg-superficie">
                           <Image
                             src={obtenerFoto(f.jugador!.foto)}
                             unoptimized
@@ -581,7 +581,7 @@ export default async function PartidoPage({
                         </div>
                         <div className="min-w-0 flex-1">
                           <p className="text-xs font-bold uppercase text-tenue">{f.titulo}</p>
-                          <p className="truncate font-black text-slate-900">{f.jugador!.nombre}</p>
+                          <p className="truncate font-black text-tinta">{f.jugador!.nombre}</p>
                           <p className="truncate text-xs text-tenue">{f.jugador!.equipo}</p>
                         </div>
                         <p className="shrink-0 text-2xl font-black tabular-nums text-red-700">
@@ -601,7 +601,7 @@ export default async function PartidoPage({
           </div>
 
           <div className="mt-8 text-center">
-            <Link href={ruta("/resultados")} className="inline-flex rounded-xl bg-blue-950 px-6 py-3 font-black text-white shadow hover:bg-blue-800">
+            <Link href={ruta("/resultados")} className="inline-flex rounded-xl bg-liga px-6 py-3 font-black text-liga-texto shadow hover:brightness-110">
               ← Volver a resultados
             </Link>
           </div>
