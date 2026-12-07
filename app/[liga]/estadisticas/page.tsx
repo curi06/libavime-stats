@@ -64,6 +64,24 @@ export default function Estadisticas() {
   // Prefijo para nombres de archivos exportados (PDF / imágenes).
   const prefijoArchivo = `${nombreLiga}_${temporada}`.replace(/[^a-zA-Z0-9]+/g, "_");
   const [jugadores, setJugadores] = useState<ResumenJugador[]>([]);
+  // Funciones del plan de la liga: solo afectan a los PDF (las pantallas no cambian).
+  const funcionesRef = useRef<string[] | null>(null);
+  useEffect(() => {
+    funcionesRef.current = null;
+    supabase.rpc("funciones_liga", { p_liga: liga.id }).then(({ data, error }) => {
+      if (!error && Array.isArray(data)) funcionesRef.current = data as string[];
+    });
+  }, [liga.id]);
+
+  /** ¿El plan incluye tiros, porcentajes y faltas en los PDF? Consulta al momento si aún no se sabe. */
+  async function incluyeEstadisticasAvanzadas(): Promise<boolean> {
+    if (!funcionesRef.current) {
+      const { data, error } = await supabase.rpc("funciones_liga", { p_liga: liga.id });
+      if (error || !Array.isArray(data)) return true; // sin respuesta: el PDF queda como siempre
+      funcionesRef.current = data as string[];
+    }
+    return funcionesRef.current.includes("estadisticas_avanzadas");
+  }
   const [faseSeleccionada, setFaseSeleccionada] = useState<"serie_regular" | "finales">("finales");
 
   // Abre en "Finales" solo si la liga ya jugó partidos de finales;
@@ -554,6 +572,8 @@ export default function Estadisticas() {
         alert("No hay jugadores disponibles para exportar los lideratos.");
         return;
       }
+      // El PDF de lideratos conserva puntos, rebotes y asistencias en todos los planes.
+      const avanzadas = await incluyeEstadisticasAvanzadas();
 
       const jspdfModule = await import("jspdf");
       const autoTableModule = await import("jspdf-autotable");
@@ -849,7 +869,7 @@ export default function Estadisticas() {
         subtitulo: string;
       }[] = [
         ...rankings,
-        ...(rankingTiros.length > 0
+        ...(avanzadas && rankingTiros.length > 0
           ? [{
               lista: rankingTiros,
               campo: "tiros" as const,
@@ -907,6 +927,11 @@ export default function Estadisticas() {
         );
         return;
       }
+
+      // Sin "estadísticas avanzadas" en el plan, el PDF no lleva TC, TC% ni FPG.
+      const avanzadas = await incluyeEstadisticasAvanzadas();
+      const tirosEnPDF = hayTiros && avanzadas;
+      const faltasEnPDF = hayFaltas && avanzadas;
 
       const jspdfModule = await import("jspdf");
       const autoTableModule = await import("jspdf-autotable");
@@ -1405,8 +1430,8 @@ export default function Estadisticas() {
           "RPG",
           "AST",
           "APG",
-          ...(hayTiros ? ["TC", "TC%"] : []),
-          ...(hayFaltas ? ["FPG"] : []),
+          ...(tirosEnPDF ? ["TC", "TC%"] : []),
+          ...(faltasEnPDF ? ["FPG"] : []),
         ],
       ];
 
@@ -1438,13 +1463,13 @@ export default function Estadisticas() {
           Number(
             jugador.apg ?? 0
           ).toFixed(1),
-          ...(hayTiros
+          ...(tirosEnPDF
             ? [
                 Number(jugador.intentos) > 0 ? `${jugador.encestados}/${jugador.intentos}` : "—",
                 jugador.tcPct == null ? "—" : `${jugador.tcPct}%`,
               ]
             : []),
-          ...(hayFaltas ? [Number(jugador.fpg ?? 0).toFixed(1)] : []),
+          ...(faltasEnPDF ? [Number(jugador.fpg ?? 0).toFixed(1)] : []),
         ]);
 
       const estiloTabla = (
@@ -1509,7 +1534,7 @@ export default function Estadisticas() {
         // Sin columnas nuevas: los mismos anchos de siempre. Con tiros/faltas
         // se reparten los 273 mm entre todas las columnas.
         columnStyles: (() => {
-          const extras = (hayTiros ? 2 : 0) + (hayFaltas ? 1 : 0);
+          const extras = (tirosEnPDF ? 2 : 0) + (faltasEnPDF ? 1 : 0);
           const fijas = extras ? [12, 56, 40] : [14, 68, 50];
           const numericas = 7 + extras;
           const ancho = extras ? (273 - fijas.reduce((s, v) => s + v, 0)) / numericas : 20;

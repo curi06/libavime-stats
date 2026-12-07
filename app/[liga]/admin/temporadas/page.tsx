@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
+import { traducirErrorPlan } from "@/lib/planes";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
@@ -39,7 +40,7 @@ export default function TemporadasPage() {
           .order("id").range(desde, hasta)
       ),
     ]);
-    if (e1) return setError(e1.message);
+    if (e1) return setError(traducirErrorPlan(e1));
     setTemporadas(data ?? []);
     const conteo: Record<number, number> = {};
     (partidos ?? []).forEach((p) => {
@@ -70,7 +71,7 @@ export default function TemporadasPage() {
       activa: false,
     });
     setOcupado(false);
-    if (errorCrear) return setError(errorCrear.message);
+    if (errorCrear) return setError(traducirErrorPlan(errorCrear));
     setMensaje(`✅ ${nueva.nombre.trim()} creada. Actívala cuando empiece.`);
     void cargar();
   }
@@ -88,13 +89,15 @@ export default function TemporadasPage() {
       return setError(
         /administrador/i.test(errorActivar.message)
           ? "Solo los administradores de la liga pueden activar temporadas."
-          : `No se pudo activar la temporada: ${errorActivar.message}`
+          : /LIMITE_PLAN|SOLO_LECTURA|FUNCION_NO_INCLUIDA/.test(errorActivar.message)
+            ? traducirErrorPlan(errorActivar)
+            : `No se pudo activar la temporada: ${errorActivar.message}`
       );
     }
 
     // La página pública muestra el nombre e inicio de la temporada activa.
     const etiqueta = t.nombre.replace(/^temporada\s+/i, "").trim() || t.nombre;
-    await supabase
+    const { error: errorConfiguracion } = await supabase
       .from("ligas")
       .update({
         // La fecha de inicio se reemplaza siempre: si quedara la de otra
@@ -110,6 +113,12 @@ export default function TemporadasPage() {
       .eq("id", liga.id);
 
     setOcupado(false);
+    if (errorConfiguracion) {
+      void cargar();
+      return setError(
+        `La temporada se activó, pero no se pudo actualizar la portada de la liga: ${traducirErrorPlan(errorConfiguracion)}`
+      );
+    }
     setMensaje(`✅ ${t.nombre} es ahora la temporada activa de ${nombreLiga}.`);
     void cargar();
     router.refresh();

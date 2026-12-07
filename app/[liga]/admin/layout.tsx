@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Lock } from "lucide-react";
 import { notFound } from "next/navigation";
-import AdminSidebar from "@/app/components/AdminSidebar";
+import AdminSidebar, { ContenidoPanel } from "@/app/components/AdminSidebar";
 import AvisoPlan from "@/app/components/AvisoPlan";
 import { RolProvider } from "@/app/components/admin/RolContext";
 import { obtenerLiga } from "@/lib/liga-servidor";
@@ -24,6 +24,10 @@ export default async function AdminLayout({
   // El proxy ya exige sesión; aquí se exige además ser miembro de ESTA liga.
   const supabase = await crearSupabaseServidor();
   const { data: rol } = await supabase.rpc("mi_rol_en_liga", { p_liga: liga.id });
+
+  // Funciones del plan (null si no se pudieron leer: entonces no se oculta nada).
+  const { data: funcionesPlan } = await supabase.rpc("funciones_liga", { p_liga: liga.id });
+  const funciones = Array.isArray(funcionesPlan) ? (funcionesPlan as string[]) : null;
 
   if (!rol) {
     return (
@@ -48,12 +52,12 @@ export default async function AdminLayout({
 
   return (
     <div className="flex min-h-screen flex-col bg-fondo md:flex-row">
-      <AdminSidebar esAdministrador={rol === "Administrador"} />
+      <AdminSidebar esAdministrador={rol === "Administrador"} funciones={funciones} />
 
       <main className="min-w-0 flex-1 p-4 pt-20 md:p-10">
         <RolProvider rol={String(rol)}>
           {rol === "Administrador" && <AvisoPlan />}
-          {children}
+          <ContenidoPanel funciones={funciones}>{children}</ContenidoPanel>
         </RolProvider>
       </main>
     </div>

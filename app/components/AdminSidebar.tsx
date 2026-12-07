@@ -24,8 +24,9 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { Aviso } from "@/app/components/ui";
 
-type Enlace = { ruta: string; texto: string; icono: LucideIcon; destacado?: boolean; soloAdmin?: boolean; externo?: boolean };
+type Enlace = { ruta: string; texto: string; icono: LucideIcon; destacado?: boolean; soloAdmin?: boolean; externo?: boolean; funcion?: string };
 
 const ENLACES: Enlace[] = [
   { ruta: "/admin", texto: "Inicio del panel", icono: LayoutDashboard },
@@ -34,7 +35,7 @@ const ENLACES: Enlace[] = [
   { ruta: "/admin/partidos", texto: "Partidos", icono: CalendarDays },
   { ruta: "/admin/estadisticas", texto: "Estadísticas", icono: BarChart3, destacado: true },
   { ruta: "/planilla", texto: "Planilla en vivo", icono: ClipboardList },
-  { ruta: "/admin/instagram", texto: "Editor de Instagram", icono: Palette },
+  { ruta: "/admin/instagram", texto: "Editor de Instagram", icono: Palette, funcion: "instagram" },
   { ruta: "/admin/miembros", texto: "Miembros", icono: UsersRound, soloAdmin: true },
   { ruta: "/admin/temporadas", texto: "Temporadas", icono: CalendarRange, soloAdmin: true },
   { ruta: "/admin/configuracion", texto: "Configuración de la liga", icono: Settings, soloAdmin: true },
@@ -48,8 +49,11 @@ const ENLACES: Enlace[] = [
  */
 export default function AdminSidebar({
   esAdministrador = false,
+  funciones = null,
 }: {
   esAdministrador?: boolean;
+  /** Funciones del plan de la liga (las trae el layout en el servidor); null = no se pudo saber. */
+  funciones?: string[] | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -83,7 +87,10 @@ export default function AdminSidebar({
     router.refresh();
   }
 
-  const visibles = ENLACES.filter((e) => !e.soloAdmin || esAdministrador);
+  // Si no se pudieron obtener las funciones del plan, no se oculta nada (las APIs igual exigen el plan).
+  const visibles = ENLACES.filter(
+    (e) => (!e.soloAdmin || esAdministrador) && (!e.funcion || funciones === null || funciones.includes(e.funcion))
+  );
   const activo = (e: Enlace) => {
     if (e.externo) return false; // la página pública no es una sección del panel
     const destino = ruta(e.ruta).split("?")[0];
@@ -169,4 +176,35 @@ export default function AdminSidebar({
       </div>
     </>
   );
+}
+
+const RUTAS_INSTAGRAM = ["/admin/instagram", "/admin/encuadres"];
+
+/**
+ * Contenido del panel: si la liga no tiene el editor de Instagram en su plan,
+ * en lugar de esas páginas se muestra un aviso con el enlace a Mi plan.
+ */
+export function ContenidoPanel({
+  funciones = null,
+  children,
+}: {
+  funciones?: string[] | null;
+  children: React.ReactNode;
+}) {
+  const pathname = usePathname();
+  const { ruta } = useLiga();
+  const sinInstagram = funciones !== null && !funciones.includes("instagram");
+  const enInstagram = RUTAS_INSTAGRAM.some((r) => pathname.startsWith(ruta(r).split("?")[0]));
+
+  if (sinInstagram && enInstagram) {
+    return (
+      <Aviso tipo="info">
+        Tu plan no incluye el editor de Instagram. Está disponible en Quinteto Liga y Liga Pro.{" "}
+        <Link href={ruta("/admin/plan")} className="font-bold underline">
+          Ver mi plan
+        </Link>
+      </Aviso>
+    );
+  }
+  return <>{children}</>;
 }

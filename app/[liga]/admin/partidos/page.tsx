@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { esErrorDePlan, traducirErrorPlan } from "@/lib/planes";
 import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
@@ -160,7 +161,7 @@ export default function AdminPartidos() {
 
         if (error) {
           console.error("Error al actualizar partido:", error);
-          mostrarAviso("error", `No se pudo actualizar el partido: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+          mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo actualizar el partido: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
           return;
         }
 
@@ -214,7 +215,7 @@ export default function AdminPartidos() {
 
       if (error) {
         console.error("Error al guardar partido:", error);
-        mostrarAviso("error", `No se pudo guardar el partido: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+        mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo guardar el partido: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
         return;
       }
 
@@ -258,7 +259,7 @@ export default function AdminPartidos() {
 
       if (error) {
         console.error("Error al eliminar partido:", error);
-        mostrarAviso("error", `No se pudo eliminar el partido: ${error.message}.`);
+        mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo eliminar el partido: ${error.message}.`);
         return;
       }
 
@@ -313,7 +314,7 @@ export default function AdminPartidos() {
 
       if (error) {
         console.error("Error al guardar resultado:", error);
-        mostrarAviso("error", `No se pudo guardar el resultado: ${error.message}. Inténtalo de nuevo.`);
+        mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo guardar el resultado: ${error.message}. Inténtalo de nuevo.`);
         return;
       }
 

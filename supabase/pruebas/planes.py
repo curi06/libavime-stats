@@ -5,8 +5,9 @@
 # Cubre: catálogo y suscripción inicial (Decisiones 1 y 6), estados calculados
 # (prueba, activa, gracia, solo lectura, cortesía; Decisión 5 y P11/P12/P13/
 # P24/P28 en su parte de cálculo), consumo solo de activos y sin Consulta
-# (P23, P27; Decisiones 2 y 9), permisos de las funciones (P19) y que nada se
-# bloquea todavía.
+# (P23, P27; Decisiones 2 y 9) y permisos de las funciones (P19). Desde la 013
+# comprueba además que solo lectura bloquea; el resto del motor está en
+# limites.py.
 #
 # Mueve temporalmente la suscripción de liga-demo y la restaura al final;
 # crea y borra un miembro de Consulta, un equipo y un jugador en liga-demo,
@@ -85,13 +86,14 @@ sus_demo = sus_demo[0]
 def lit(v): return 'null' if v is None else f"'{v}'"
 
 def limpiar(momento):
-    sql(f"""delete from public.miembros_liga where liga_id = '{DEMO}' and usuario_id = '{ids['consulta']}';
+    # Primero la suscripción: en solo lectura (013) los borrados se rechazarían.
+    sql(f"""update public.suscripciones set plan_codigo = '{sus_demo['plan_codigo']}', ciclo = '{sus_demo['ciclo']}',
+              inicio_el = {lit(sus_demo['inicio_el'])}, vence_el = {lit(sus_demo['vence_el'])},
+              cancelada_en = {lit(sus_demo['cancelada_en'])} where liga_id = '{DEMO}';
+            delete from public.miembros_liga where liga_id = '{DEMO}' and usuario_id = '{ids['consulta']}';
             delete from public.jugadores where liga_id = '{DEMO}' and nombre = '{JUGADOR}';
             delete from public.equipos where liga_id = '{DEMO}' and nombre = '{EQUIPO}';
-            delete from public.ligas where id = '{TEMPORAL}' and slug = 'liga-temporal-planes';
-            update public.suscripciones set plan_codigo = '{sus_demo['plan_codigo']}', ciclo = '{sus_demo['ciclo']}',
-              inicio_el = {lit(sus_demo['inicio_el'])}, vence_el = {lit(sus_demo['vence_el'])},
-              cancelada_en = {lit(sus_demo['cancelada_en'])} where liga_id = '{DEMO}';""")
+            delete from public.ligas where id = '{TEMPORAL}' and slug = 'liga-temporal-planes';""")
     print(f'— Limpieza ({momento}) hecha')
 
 def _final():
@@ -182,10 +184,10 @@ check('Vencida hace 8 días → "solo_lectura" (P13, cálculo)', estado('mensual
 check('Prueba vencida hace 3 días → "gracia" (Decisión 5)', estado('prueba', -3) == 'gracia')
 check('Cancelada, día siguiente al vencimiento → solo lectura sin gracia (P28, cálculo)', estado('mensual', -1, True) == 'solo_lectura')
 check('Cortesía → "cortesia"', estado('cortesia', None) == 'cortesia')
-# Modo observación: aunque el estado sea "solo_lectura", todavía se escribe.
+# Desde la 013 (Fase C) el estado "solo_lectura" bloquea la escritura.
 estado('mensual', -30)
 s, r = req('PATCH', f"/rest/v1/equipos?liga_id=eq.{DEMO}&nombre=eq.{urllib.parse.quote(EQUIPO)}", {'color': '#0f766e'}, tok['admin_demo'])
-check('Fase B no bloquea: con el plan vencido aún se puede escribir', s == 200 and len(r) == 1)
+check('Con el plan vencido (solo lectura) ya no se puede escribir (013)', s >= 400 and 'SOLO_LECTURA' in str(r))
 
 print(f'\nResultado: {sum(res)}/{len(res)} pruebas superadas')
 sys.exit(0 if res and all(res) else 1)

@@ -4,6 +4,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { traducirErrorPlan } from "@/lib/planes";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, Tarjeta, TituloPagina } from "@/app/components/ui";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
@@ -72,7 +73,7 @@ export default function ConfiguracionLigaPage() {
     const { error: errorSubida } = await supabase.storage
       .from("Ligas")
       .upload(ruta, archivo, { contentType: archivo.type, upsert: false });
-    if (errorSubida) throw new Error(`No se pudo subir el ${tipo}: ${errorSubida.message}`);
+    if (errorSubida) throw new Error(`No se pudo subir el ${tipo}: ${errorSubida.message}. Si el problema continúa, revisa el almacenamiento de tu plan en Mi plan.`);
     return supabase.storage.from("Ligas").getPublicUrl(ruta).data.publicUrl;
   }
 
@@ -144,7 +145,7 @@ export default function ConfiguracionLigaPage() {
       setMensaje("✅ Configuración guardada. Los cambios ya se ven en la página de la liga.");
       router.refresh();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar la configuración.");
+      setError(err instanceof Error ? traducirErrorPlan(err) : "No se pudo guardar la configuración.");
     } finally {
       setGuardando(false);
     }

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { esErrorDePlan, traducirErrorPlan } from "@/lib/planes";
 import { traerTodo } from "@/lib/paginar";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
@@ -152,7 +153,7 @@ export default function AdminJugadores() {
 
     if (uploadError) {
       console.error("Error al subir imagen:", uploadError);
-      mostrarAviso("error", `No se pudo subir la foto: ${uploadError.message}. Prueba con otra imagen.`);
+      mostrarAviso("error", `No se pudo subir la foto: ${uploadError.message}. Prueba con otra imagen. Si el problema continúa, revisa el almacenamiento de tu plan en Mi plan.`);
       setSubiendo(false);
       return;
     }
@@ -220,7 +221,7 @@ export default function AdminJugadores() {
 
         if (error) {
           console.error("Error al actualizar:", error);
-          mostrarAviso("error", `No se pudo actualizar el jugador: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+          mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo actualizar el jugador: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
           return;
         }
 
@@ -238,7 +239,7 @@ export default function AdminJugadores() {
 
       if (error) {
         console.error("Error al guardar:", error);
-        mostrarAviso("error", `No se pudo guardar el jugador: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+        mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo guardar el jugador: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
         return;
       }
 
@@ -262,7 +263,7 @@ export default function AdminJugadores() {
         .eq("id", jugador.id);
 
       if (error) {
-        mostrarAviso("error", `No se pudo ${nuevo ? "activar" : "desactivar"} a ${jugador.nombre}: ${error.message}.`);
+        mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo ${nuevo ? "activar" : "desactivar"} a ${jugador.nombre}: ${error.message}.`);
         return;
       }
 
@@ -290,7 +291,7 @@ export default function AdminJugadores() {
 
       if (error) {
         console.error("Error al eliminar jugador:", error);
-        mostrarAviso("error", `No se pudo eliminar a ${jugador.nombre}: ${error.message}.`);
+        mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo eliminar a ${jugador.nombre}: ${error.message}.`);
         return;
       }
 

@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { verificarAdministrador } from "@/lib/admin-auth";
 import { ligaDeDiseno, resolverLiga } from "@/lib/liga-api";
 import { traerTodo } from "@/lib/paginar";
+import { exigirCupo, exigirEscritura, exigirFuncion, respuestaErrorPlan } from "@/lib/plan";
 
 export const runtime = "nodejs";
 
@@ -27,6 +28,8 @@ export async function GET(request: Request) {
   try {
     const ligaRes = await resolverLiga(new URL(request.url).searchParams.get("liga"));
     if (ligaRes.respuesta) return ligaRes.respuesta;
+    const sinFuncion = await exigirFuncion(ligaRes.liga.id, "instagram");
+    if (sinFuncion) return sinFuncion;
     const supabase = obtenerSupabaseAdmin();
 
     const { data, error } = await traerTodo((desde, hasta) =>
@@ -80,6 +83,13 @@ const medir = (paso: string) => {
     const acceso = await verificarAdministrador("publicar diseños", liga, true);
     if (acceso.respuesta) return acceso.respuesta;
     medir("Sesión verificada");
+
+    const sinFuncion = await exigirFuncion(liga.id, "instagram");
+    if (sinFuncion) return sinFuncion;
+    const soloLectura = await exigirEscritura(liga.id);
+    if (soloLectura) return soloLectura;
+    const sinCupo = await exigirCupo(liga.id, "almacenamiento");
+    if (sinCupo) return sinCupo;
 
 
 const titulo =
@@ -168,7 +178,7 @@ const { error: uploadError } = await supabase.storage
     if (uploadError) {
       console.error("Error subiendo diseño:", uploadError);
       return NextResponse.json(
-        { error: "No se pudo subir la imagen al almacenamiento." },
+        { error: "No se pudo subir la imagen al almacenamiento. Revisa el almacenamiento de tu plan en Mi plan." },
         { status: 500 }
       );
     }
@@ -204,6 +214,8 @@ medir("Registro en la base de datos terminado");
       await supabase.storage.from(BUCKET).remove([archivoSubido]);
       archivoSubido = null;
 
+      const errorPlan = respuestaErrorPlan(insertError);
+      if (errorPlan) return errorPlan;
       return NextResponse.json(
         { error: "La imagen se subió, pero no pudo registrarse en la galería." },
         { status: 500 }
@@ -262,6 +274,10 @@ export async function DELETE(request: Request) {
     }
     const acceso = await verificarAdministrador("eliminar publicaciones", ligaDelDiseno, true);
     if (acceso.respuesta) return acceso.respuesta;
+    const sinFuncion = await exigirFuncion(ligaDelDiseno.id, "instagram");
+    if (sinFuncion) return sinFuncion;
+    const soloLectura = await exigirEscritura(ligaDelDiseno.id);
+    if (soloLectura) return soloLectura;
 
 
 
@@ -272,6 +288,8 @@ export async function DELETE(request: Request) {
 
     if (eliminarRegistroError) {
       console.error("Error eliminando registro:", eliminarRegistroError);
+      const errorPlan = respuestaErrorPlan(eliminarRegistroError);
+      if (errorPlan) return errorPlan;
 
       return NextResponse.json(
         { error: "No se pudo eliminar el registro de la publicación." },
@@ -330,6 +348,10 @@ export async function PATCH(request: Request) {
     }
     const acceso = await verificarAdministrador("publicar borradores", ligaDelDiseno, true);
     if (acceso.respuesta) return acceso.respuesta;
+    const sinFuncion = await exigirFuncion(ligaDelDiseno.id, "instagram");
+    if (sinFuncion) return sinFuncion;
+    const soloLectura = await exigirEscritura(ligaDelDiseno.id);
+    if (soloLectura) return soloLectura;
 
     const supabase = obtenerSupabaseAdmin();
 
@@ -345,6 +367,8 @@ export async function PATCH(request: Request) {
 
     if (error) {
       console.error("Error publicando borrador:", error);
+      const errorPlan = respuestaErrorPlan(error);
+      if (errorPlan) return errorPlan;
 
       return NextResponse.json(
         { error: "No se pudo publicar el borrador." },

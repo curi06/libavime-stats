@@ -23,6 +23,7 @@ import { useLiga } from "@/app/components/LigaContext";
 import CompartirResultado from "@/app/components/CompartirResultado";
 import { lideresPorEquipo, textoResultado } from "@/lib/compartir";
 import { traerTodo } from "@/lib/paginar";
+import { esErrorDePlan, traducirErrorPlan } from "@/lib/planes";
 import type { EstadisticaPartidoBD, JugadorBD } from "@/lib/tipos-db";
 
 type Jugador = {
@@ -138,6 +139,10 @@ export default function PlanillaPage() {
   const partidoIdRef = useRef("");
   const sincronizandoRef = useRef<Promise<void> | null>(null);
   const otraVueltaRef = useRef(false);
+  // Error del plan (solo lectura, límite…): reintentar solo no lo arregla, así
+  // que se detienen los reintentos automáticos hasta que se pulse "Reintentar".
+  const [bloqueadoPorPlan, setBloqueadoPorPlan] = useState(false);
+  const bloqueadoPorPlanRef = useRef(false);
 
   const [autorizado, setAutorizado] = useState<boolean | null>(null);
   const [correo, setCorreo] = useState("");
@@ -316,12 +321,13 @@ export default function PlanillaPage() {
   useEffect(() => {
     const alVolver = () => {
       setSinConexion(false);
-      void sincronizar();
+      if (!bloqueadoPorPlanRef.current) void sincronizar();
     };
     const alPerder = () => setSinConexion(true);
     window.addEventListener("online", alVolver);
     window.addEventListener("offline", alPerder);
-    const intervalo = cantidadEnCola > 0 ? window.setInterval(() => void sincronizar(), 5000) : undefined;
+    const intervalo =
+      cantidadEnCola > 0 && !bloqueadoPorPlan ? window.setInterval(() => void sincronizar(), 5000) : undefined;
     // Aviso si se intenta cerrar o recargar con jugadas sin subir.
     const antesDeSalir = (e: BeforeUnloadEvent) => {
       if (Object.keys(pendientesRef.current).length > 0) e.preventDefault();
@@ -334,7 +340,7 @@ export default function PlanillaPage() {
       if (intervalo) window.clearInterval(intervalo);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- sincronizar lee todo de refs
-  }, [cantidadEnCola]);
+  }, [cantidadEnCola, bloqueadoPorPlan]);
 
   const partido = useMemo(
     () => partidos.find((item) => item.id === Number(partidoId)) ?? null,
@@ -675,8 +681,12 @@ export default function PlanillaPage() {
       setMensaje(`Partido finalizado y sincronizado con las estadísticas de ${nombreLiga}.`);
     } catch (err: unknown) {
       console.error("Error finalizando partido:", err);
-      setError((err as { message?: string } | null)?.message ?? "No se pudo finalizar el partido.");
-      setMensaje("No se pudo finalizar el partido.");
+      if (esErrorDePlan(err)) {
+        bloquearPorPlan(err);
+      } else {
+        setError((err as { message?: string } | null)?.message ?? "No se pudo finalizar el partido.");
+        setMensaje("No se pudo finalizar el partido.");
+      }
     } finally {
       setFinalizando(false);
     }
@@ -713,6 +723,21 @@ export default function PlanillaPage() {
     );
   };
 
+  /** Detiene los reintentos automáticos y avisa; las jugadas siguen en la cola del dispositivo. */
+  function bloquearPorPlan(e: unknown) {
+    bloqueadoPorPlanRef.current = true;
+    setBloqueadoPorPlan(true);
+    setError(traducirErrorPlan(e));
+    setMensaje("No se pudo guardar por el plan de la liga.");
+  }
+
+  function reintentarTrasBloqueo() {
+    bloqueadoPorPlanRef.current = false;
+    setBloqueadoPorPlan(false);
+    setError("");
+    void sincronizar();
+  }
+
   /** Sube la cola (una sola subida a la vez; si llegan jugadas nuevas, repite). */
   function sincronizar(): Promise<void> {
     if (sincronizandoRef.current) {
@@ -747,6 +772,8 @@ export default function PlanillaPage() {
         if (saveError) {
           if (esErrorDeRed(saveError)) {
             setSinConexion(true);
+          } else if (esErrorDePlan(saveError)) {
+            bloquearPorPlan(saveError);
           } else {
             setError(saveError.message);
             setMensaje("No se pudo guardar. Las jugadas siguen en la tablet y se reintentarán.");
@@ -763,11 +790,14 @@ export default function PlanillaPage() {
         actualizarPendientes();
         setSinConexion(false);
         setError("");
+        bloqueadoPorPlanRef.current = false;
+        setBloqueadoPorPlan(false);
 
         try {
           await sincronizarMarcadorPartido(Number(id));
         } catch (syncError: unknown) {
           if (esErrorDeRed(syncError)) setSinConexion(true);
+          else if (esErrorDePlan(syncError)) bloquearPorPlan(syncError);
           else console.error("Error sincronizando marcador:", syncError);
         }
 
@@ -789,6 +819,8 @@ export default function PlanillaPage() {
     // Primero a la tablet (no se pierde aunque se corte la señal), luego a la base.
     pendientesRef.current[jugadorId] = { ...nueva, jugador_id: jugadorId };
     actualizarPendientes();
+    // Con el plan bloqueando, la jugada queda en el dispositivo hasta pulsar "Reintentar".
+    if (bloqueadoPorPlanRef.current) return Promise.resolve();
     return sincronizar();
   }
 
@@ -1161,6 +1193,18 @@ export default function PlanillaPage() {
           <div className="mt-2 rounded-lg border border-red-900 bg-red-950 px-3 py-1.5 text-center text-sm font-bold text-red-300">
             <TriangleAlert size={16} aria-hidden="true" className="mr-1.5 inline align-[-2px]" />
             {error}
+            {bloqueadoPorPlan && (
+              <>
+                {" "}Las jugadas quedan guardadas en este dispositivo.
+                <button
+                  type="button"
+                  onClick={reintentarTrasBloqueo}
+                  className="ml-2 rounded-md border border-red-300 px-2 py-0.5 text-xs font-black text-red-200"
+                >
+                  Reintentar
+                </button>
+              </>
+            )}
           </div>
         )}
       </header>

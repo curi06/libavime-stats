@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { ClipboardList } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { traducirErrorPlan } from "@/lib/planes";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo } from "@/app/components/ui";
 import { leerCalendario, leerHora, MAX_PARTIDOS } from "@/lib/carga-partidos";
@@ -86,7 +87,7 @@ export default function CargaMasivaPartidos({
       .select("id");
     setGuardando(false);
     if (errorGuardar) {
-      setError(`No se pudieron guardar: ${errorGuardar.message}`);
+      setError(`No se pudieron guardar: ${traducirErrorPlan(errorGuardar)}`);
       return;
     }
     setTexto(filas.filter((f) => f.problema).map((f) => f.original).join("\n"));

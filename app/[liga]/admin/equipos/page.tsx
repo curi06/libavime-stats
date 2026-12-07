@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
+import { esErrorDePlan, traducirErrorPlan } from "@/lib/planes";
 import { useLiga } from "@/app/components/LigaContext";
 import { colorDeEquipo } from "@/lib/liga";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
@@ -116,7 +117,7 @@ async function subirLogo(
     .upload(nombreArchivo, archivo);
 
   if (error) {
-    mostrarAviso("error", `No se pudo subir el logo: ${error.message}. Prueba con otra imagen.`);
+    mostrarAviso("error", `No se pudo subir el logo: ${error.message}. Prueba con otra imagen. Si el problema continúa, revisa el almacenamiento de tu plan en Mi plan.`);
     setSubiendo(false);
     return;
   }
@@ -152,7 +153,7 @@ async function subirLogo(
           .eq("id", editandoId);
 
         if (error) {
-          mostrarAviso("error", `No se pudo actualizar el equipo: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+          mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo actualizar el equipo: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
           return;
         }
 
@@ -183,7 +184,7 @@ async function subirLogo(
         ]);
 
       if (error) {
-        mostrarAviso("error", `No se pudo guardar el equipo: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
+        mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo guardar el equipo: ${error.message}. Revisa los datos e inténtalo de nuevo.`);
         return;
       }
 
@@ -216,7 +217,7 @@ async function cambiarActivo(equipo: EquipoFila) {
       .eq("id", equipo.id);
 
     if (error) {
-      mostrarAviso("error", `No se pudo ${nuevo ? "activar" : "desactivar"} el equipo ${equipo.nombre}: ${error.message}.`);
+      mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo ${nuevo ? "activar" : "desactivar"} el equipo ${equipo.nombre}: ${error.message}.`);
       return;
     }
 
@@ -244,7 +245,7 @@ async function eliminarEquipo(equipo: EquipoFila) {
       .eq("id", equipo.id);
 
     if (error) {
-      mostrarAviso("error", `No se pudo eliminar el equipo ${equipo.nombre}: ${error.message}.`);
+      mostrarAviso("error", esErrorDePlan(error) ? traducirErrorPlan(error) : `No se pudo eliminar el equipo ${equipo.nombre}: ${error.message}.`);
       return;
     }
 

@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { verificarAdministrador } from "@/lib/admin-auth";
 import { resolverLiga } from "@/lib/liga-api";
 import { traerTodo } from "@/lib/paginar";
+import { exigirFuncion } from "@/lib/plan";
 
 export const runtime = "nodejs";
 
@@ -13,6 +14,8 @@ export async function GET(request: Request) {
     if (ligaRes.respuesta) return ligaRes.respuesta;
     const acceso = await verificarAdministrador("ver los borradores", ligaRes.liga);
     if (acceso.respuesta) return acceso.respuesta;
+    const sinFuncion = await exigirFuncion(ligaRes.liga.id, "instagram");
+    if (sinFuncion) return sinFuncion;
 
     const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
     const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;

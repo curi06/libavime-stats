@@ -64,3 +64,49 @@ export const textoLimite = (max: number | null | undefined) => (max == null ? "I
 export function formatoMB(mb: number): string {
   return mb >= 1024 && mb % 1024 === 0 ? `${mb / 1024} GB` : `${mb} MB`;
 }
+
+const TEXTO_SOLO_LECTURA =
+  "La suscripción de la liga venció y está en solo lectura. Renueva el plan en Mi plan para volver a editar.";
+const TEXTO_FUNCION_NO_INCLUIDA = "Tu plan no incluye esta función.";
+
+export const TEXTO_ERROR_SUBIDA =
+  "No se pudo subir el archivo. Revisa el almacenamiento de tu plan en Mi plan.";
+
+function mensajeDe(error: unknown): string {
+  if (typeof error === "string") return error;
+  if (error && typeof error === "object" && "message" in error) {
+    return String((error as { message?: unknown }).message ?? "");
+  }
+  return "";
+}
+
+/** ¿El error viene del motor de límites del plan? */
+export function esErrorDePlan(error: unknown): boolean {
+  const m = mensajeDe(error);
+  return m.includes("LIMITE_PLAN") || m.includes("SOLO_LECTURA") || m.includes("FUNCION_NO_INCLUIDA");
+}
+
+/** Traduce los errores del plan (LIMITE_PLAN, SOLO_LECTURA…) a un texto claro; el resto queda igual. */
+export function traducirErrorPlan(error: unknown): string {
+  const m = mensajeDe(error);
+  const limite = m.match(/LIMITE_PLAN:([a-z_]+):(\d+)/);
+  if (limite) {
+    const n = limite[2];
+    const uno = n === "1";
+    switch (limite[1]) {
+      case "equipos":
+        return `Tu plan permite ${n} ${uno ? "equipo activo" : "equipos activos"}. Desactiva alguno o cambia de plan en Mi plan.`;
+      case "jugadores":
+        return `Tu plan permite ${n} ${uno ? "jugador activo" : "jugadores activos"}. Desactiva alguno o cambia de plan en Mi plan.`;
+      case "administradores":
+        return `Tu plan permite ${n} ${uno ? "administrador" : "administradores"}. Quita alguno o cambia de plan en Mi plan.`;
+      case "anotadores":
+        return `Tu plan permite ${n} ${uno ? "anotador" : "anotadores"}. Quita alguno o cambia de plan en Mi plan.`;
+      default:
+        return `Alcanzaste el límite de tu plan (${n}). Cambia de plan en Mi plan.`;
+    }
+  }
+  if (m.includes("SOLO_LECTURA")) return TEXTO_SOLO_LECTURA;
+  if (m.includes("FUNCION_NO_INCLUIDA")) return TEXTO_FUNCION_NO_INCLUIDA;
+  return m;
+}

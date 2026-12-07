@@ -3,6 +3,7 @@ import { verificarAdministrador } from "@/lib/admin-auth";
 import { resolverLiga, supabaseServicio, type LigaApi } from "@/lib/liga-api";
 import { invitarUsuario } from "@/lib/invitaciones";
 import { LIGA_HISTORICA } from "@/lib/liga";
+import { exigirCupo, exigirEscritura, respuestaErrorPlan } from "@/lib/plan";
 
 export const runtime = "nodejs";
 
@@ -110,6 +111,11 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Escribe el nombre de la persona." }, { status: 400 });
     }
 
+    const soloLectura = await exigirEscritura(p.liga.id);
+    if (soloLectura) return soloLectura;
+    // Recurso del plan que ocuparía el nuevo miembro (Consulta sin planilla no cuenta).
+    const recurso = rol === "Administrador" ? "administradores" : puedePlanilla ? "anotadores" : null;
+
     const servicio = supabaseServicio();
     const { data: existente } = await servicio.rpc("usuario_por_correo", { p_correo: correo });
     let usuarioId = (existente as string | null) ?? null;
@@ -133,7 +139,12 @@ export async function POST(request: Request) {
           { status: 409 }
         );
       }
+      const sinCupo = recurso ? await exigirCupo(p.liga.id, recurso) : null;
+      if (sinCupo) return sinCupo;
     } else {
+      // Antes de invitar: no se manda la invitación si el miembro no cabe en el plan.
+      const sinCupo = recurso ? await exigirCupo(p.liga.id, recurso) : null;
+      if (sinCupo) return sinCupo;
       const origen = new URL(request.url).origin;
       const resultado = await invitarUsuario(
         servicio,
@@ -164,6 +175,8 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: true, invitado, enlace }, { status: 201 });
   } catch (error) {
     console.error("Error agregando miembro:", error);
+    const errorPlan = respuestaErrorPlan(error);
+    if (errorPlan) return errorPlan;
     return NextResponse.json({ error: "No se pudo agregar el miembro." }, { status: 500 });
   }
 }
@@ -217,6 +230,8 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Error actualizando miembro:", error);
+    const errorPlan = respuestaErrorPlan(error);
+    if (errorPlan) return errorPlan;
     return NextResponse.json({ error: "No se pudo actualizar el miembro." }, { status: 500 });
   }
 }
@@ -253,6 +268,8 @@ export async function DELETE(request: Request) {
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Error quitando miembro:", error);
+    const errorPlan = respuestaErrorPlan(error);
+    if (errorPlan) return errorPlan;
     return NextResponse.json({ error: "No se pudo quitar el miembro." }, { status: 500 });
   }
 }

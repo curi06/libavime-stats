@@ -7,6 +7,7 @@ import { crearSupabaseServidor } from "@/lib/supabase-server";
 import { verificarAdministrador } from "@/lib/admin-auth";
 import { resolverLiga, type LigaApi } from "@/lib/liga-api";
 import { LIGA_HISTORICA } from "@/lib/liga";
+import { exigirEscritura, exigirFuncion, respuestaErrorPlan } from "@/lib/plan";
 
 export const runtime = "nodejs";
 
@@ -76,6 +77,8 @@ export async function GET(request: Request) {
     if (esMiembro !== true) {
       return NextResponse.json({ error: "No tienes acceso a esta liga." }, { status: 403 });
     }
+    const sinFuncion = await exigirFuncion(ligaRes.liga.id, "instagram");
+    if (sinFuncion) return sinFuncion;
 
     const supabase = obtenerSupabaseServidor();
 
@@ -125,6 +128,10 @@ export async function PUT(request: Request) {
 
     const acceso = await verificarAdministrador("guardar encuadres", ligaRes.liga, true);
     if (acceso.respuesta) return acceso.respuesta;
+    const sinFuncion = await exigirFuncion(ligaRes.liga.id, "instagram");
+    if (sinFuncion) return sinFuncion;
+    const soloLectura = await exigirEscritura(ligaRes.liga.id);
+    if (soloLectura) return soloLectura;
 
     if (
       !datos ||
@@ -160,6 +167,8 @@ export async function PUT(request: Request) {
 
     if (error) {
       console.error("Error guardando encuadres:", error);
+      const errorPlan = respuestaErrorPlan(error);
+      if (errorPlan) return errorPlan;
       return NextResponse.json(
         { error: "No se pudieron guardar los encuadres." },
         { status: 500 }

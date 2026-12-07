@@ -3,6 +3,8 @@
 import { useMemo, useState } from "react";
 import { ClipboardList } from "lucide-react";
 import { supabase } from "@/lib/supabase";
+import { traducirErrorPlan } from "@/lib/planes";
+import type { ResumenPlan } from "@/lib/tipos-db";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo } from "@/app/components/ui";
 import { leerLista, MAX_FILAS } from "@/lib/carga-jugadores";
@@ -42,6 +44,23 @@ export default function CargaMasivaJugadores({
     setGuardando(true);
     setError("");
     setMensaje("");
+
+    // Aviso previo: la base rechazaría el lote completo si no cabe en el plan.
+    const { data: resumen } = await supabase.rpc("resumen_plan", { p_liga: liga.id });
+    const plan = resumen as ResumenPlan | null;
+    const maximo = plan?.plan?.max_jugadores ?? null;
+    if (maximo != null) {
+      const ahora = Number(plan?.consumo?.jugadores ?? 0);
+      const caben = Math.max(0, maximo - ahora);
+      if (ahora + validas.length > maximo) {
+        setGuardando(false);
+        setError(
+          `Tu plan permite ${maximo} jugadores activos; ahora tienes ${ahora}, caben ${caben}. Carga como máximo ${caben} o cambia de plan en Mi plan.`
+        );
+        return;
+      }
+    }
+
     const { data, error: errorGuardar } = await supabase
       .from("jugadores")
       .insert(
@@ -57,7 +76,7 @@ export default function CargaMasivaJugadores({
       .select("id");
     setGuardando(false);
     if (errorGuardar) {
-      setError(`No se pudieron guardar: ${errorGuardar.message}`);
+      setError(`No se pudieron guardar: ${traducirErrorPlan(errorGuardar)}`);
       return;
     }
     // Deja en el cuadro solo las líneas que no se guardaron, para corregirlas.

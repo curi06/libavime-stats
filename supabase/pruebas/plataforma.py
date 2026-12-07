@@ -244,8 +244,12 @@ s, d = N['admin_demo'].pedir('PATCH', '/api/ligas/miembros?liga=liga-demo', {'us
 check('No se puede degradar al último administrador', s == 409, s)
 s, d = N['admin_demo'].pedir('DELETE', f"/api/ligas/miembros?liga=liga-demo&usuario={U['admin_demo']}")
 check('No se puede quitar al último administrador', s == 409, s)
+# Desde la 013 (Fase C): liga-demo está en Free Trial (1 anotador) y ya tiene
+# más, así que pasar a Planilla se rechaza con un mensaje claro.
 s, d = N['admin_demo'].pedir('PATCH', '/api/ligas/miembros?liga=liga-demo', {'usuario_id': U['admin_lib'], 'rol': 'Planilla'})
-check('Cambiar el rol de un miembro', s == 200, s)
+check('Cambiar a un rol sin cupo en el plan → 402 con mensaje del límite', s == 402 and 'anotador' in str(d.get('error', '')), (s, d))
+s, d = N['admin_demo'].pedir('PATCH', '/api/ligas/miembros?liga=liga-demo', {'usuario_id': U['admin_lib'], 'rol': 'Consulta'})
+check('Cambiar el rol de un miembro (a uno que no ocupa cupo)', s == 200, s)
 s, t = N['admin_lib'].pedir('GET', '/liga-demo/admin')
 check('…y con ese rol ya entra al panel de la liga demo', s == 200 and 'Sin acceso' not in str(t), s)
 s, d = N['admin_demo'].pedir('DELETE', f"/api/ligas/miembros?liga=liga-demo&usuario={U['admin_lib']}")

@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
+import { traducirErrorPlan } from "@/lib/planes";
 import { useLiga } from "@/app/components/LigaContext";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 
@@ -297,7 +298,7 @@ export default function AdminEstadisticasPage() {
 
       if (error) {
         console.error("ERROR SUPABASE:", error);
-        setMensaje(`Error al guardar: ${error.message}`);
+        setMensaje(`Error al guardar: ${traducirErrorPlan(error)}`);
         return;
       }
 
@@ -356,7 +357,7 @@ export default function AdminEstadisticasPage() {
       setMensaje(
         `Error inesperado: ${
           error instanceof Error
-            ? error.message
+            ? traducirErrorPlan(error)
             : "No se pudo guardar."
         }`
       );
