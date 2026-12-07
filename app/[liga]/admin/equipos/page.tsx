@@ -17,6 +17,7 @@ type EquipoFila = {
   color?: string | null;
   color_principal?: string | null;
   color_secundario?: string | null;
+  activo?: boolean;
 };
 
 export default function AdminEquipos() {
@@ -29,6 +30,9 @@ export default function AdminEquipos() {
   const [subiendo, setSubiendo] = useState(false);
   const [colorPrincipal, setColorPrincipal] = useState("");
   const [colorSecundario, setColorSecundario] = useState("");
+  const [activo, setActivo] = useState(true);
+  const [filtroActivo, setFiltroActivo] = useState<"activos" | "inactivos" | "todos">("activos");
+  const [cambiandoId, setCambiandoId] = useState<number | null>(null);
 
   const [equipos, setEquipos] = useState<EquipoFila[]>([]);
   const [editandoId, setEditandoId] = useState<number | null>(null);
@@ -142,6 +146,7 @@ async function subirLogo(
             color: colorPrincipal || colorDeEquipo({ nombre }),
             color_principal: colorPrincipal || colorDeEquipo({ nombre }),
             color_secundario: colorSecundario,
+            activo,
           })
           .eq("liga_id", liga.id)
           .eq("id", editandoId);
@@ -173,6 +178,7 @@ async function subirLogo(
             color: colorPrincipal || colorDeEquipo({ nombre }),
             color_principal: colorPrincipal || colorDeEquipo({ nombre }),
             color_secundario: colorSecundario,
+            activo,
           },
         ]);
 
@@ -197,7 +203,31 @@ async function subirLogo(
     setLogo("");
     setColorPrincipal("");
     setColorSecundario("");
+    setActivo(true);
   }
+async function cambiarActivo(equipo: EquipoFila) {
+  const nuevo = equipo.activo === false;
+  setCambiandoId(equipo.id);
+  try {
+    const { error } = await supabase
+      .from("equipos")
+      .update({ activo: nuevo })
+      .eq("liga_id", liga.id)
+      .eq("id", equipo.id);
+
+    if (error) {
+      mostrarAviso("error", `No se pudo ${nuevo ? "activar" : "desactivar"} el equipo ${equipo.nombre}: ${error.message}.`);
+      return;
+    }
+
+    mostrarAviso("exito", `El equipo ${equipo.nombre} quedó ${nuevo ? "activo" : "inactivo"}.`);
+    cargarEquipos();
+    router.refresh(); // actualiza la lista de equipos de la liga
+  } finally {
+    setCambiandoId(null);
+  }
+}
+
 async function eliminarEquipo(equipo: EquipoFila) {
   const confirmar = confirm(
     `¿Eliminar el equipo ${equipo.nombre}? Esta acción no se puede deshacer.`
@@ -242,7 +272,16 @@ async function eliminarEquipo(equipo: EquipoFila) {
     setColorSecundario(
       /^#[0-9a-f]{6}$/i.test(equipo.color_secundario ?? "") ? (equipo.color_secundario as string) : "#ffffff"
     );
+    setActivo(equipo.activo !== false);
   }
+
+  const equiposVisibles = equipos.filter((e) =>
+    filtroActivo === "todos"
+      ? true
+      : filtroActivo === "activos"
+      ? e.activo !== false
+      : e.activo === false
+  );
 
   return (
     <div className="max-w-4xl">
@@ -337,6 +376,16 @@ async function eliminarEquipo(equipo: EquipoFila) {
             </label>
           </div>
 
+          <label className="flex items-center gap-3 text-sm font-bold text-tinta">
+            <input
+              type="checkbox"
+              checked={activo}
+              onChange={(e) => setActivo(e.target.checked)}
+              className="h-5 w-5"
+            />
+            Activo
+          </label>
+
           <Boton
             type="submit"
             tamano="lg"
@@ -351,17 +400,41 @@ async function eliminarEquipo(equipo: EquipoFila) {
         <hr className="my-8 border-linea" />
         </>)}
 
-        <h2 className="mb-4 text-xl font-bold text-tinta">
-          Equipos registrados
+        <h2 className="mb-2 text-xl font-bold text-tinta">
+          Equipos registrados ({equiposVisibles.length})
         </h2>
 
+        <p className="mb-3 text-sm text-tenue">
+          Los equipos inactivos conservan su historial y no ocupan cupo del plan.
+        </p>
+
+        <div className="mb-4 w-full sm:w-56">
+          <Campo
+            como="select"
+            etiqueta="Mostrar"
+            value={filtroActivo}
+            onChange={(e) => setFiltroActivo(e.target.value as "activos" | "inactivos" | "todos")}
+          >
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+            <option value="todos">Todos</option>
+          </Campo>
+        </div>
+
         <div className="space-y-3">
-          {equipos.map((equipo) => (
+          {equiposVisibles.map((equipo) => (
             <div
               key={equipo.id}
               className="rounded-xl border border-linea bg-superficie p-4 text-tinta"
             >
-              <p className="text-lg font-bold">{equipo.nombre}</p>
+              <p className="text-lg font-bold">
+                {equipo.nombre}
+                {equipo.activo === false && (
+                  <span className="ml-2 rounded-full border border-linea px-2 py-0.5 align-middle text-xs font-bold text-tenue">
+                    Inactivo
+                  </span>
+                )}
+              </p>
 
               <p>Slug: {equipo.slug}</p>
 
@@ -372,6 +445,14 @@ async function eliminarEquipo(equipo: EquipoFila) {
                   onClick={() => editarEquipo(equipo)}
                 >
                   Editar
+                </Boton>
+
+                <Boton
+                  variante="secundario"
+                  disabled={cambiandoId === equipo.id}
+                  onClick={() => cambiarActivo(equipo)}
+                >
+                  {equipo.activo === false ? "Activar" : "Desactivar"}
                 </Boton>
 
                 <Boton

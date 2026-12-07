@@ -40,9 +40,15 @@ function fechaCorta(fecha: string | null) {
   return d.toLocaleDateString("es-DO", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
 }
 
+/** "activos" y, si hay inactivos, "de M". */
+function textoActivos(activos: number | undefined, total: number | undefined) {
+  if (activos === undefined || total === undefined) return undefined;
+  return total > activos ? `activos, de ${total}` : "activos";
+}
+
 export default function AdminPage() {
   const { liga, ruta, nombre: nombreLiga, temporada, temporadaId, equipo } = useLiga();
-  const [totales, setTotales] = useState<{ jugadores: number; equipos: number; partidos: number } | null>(null);
+  const [totales, setTotales] = useState<{ jugadores: number; equipos: number; jugadoresTotal: number; equiposTotal: number; partidos: number } | null>(null);
   const [proximos, setProximos] = useState<Partido[]>([]);
   const [resultados, setResultados] = useState<Partido[]>([]);
 
@@ -54,14 +60,18 @@ export default function AdminPage() {
         const q = supabase.from("partidos").select(CAMPOS).eq("liga_id", liga.id);
         return temporadaId ? q.eq("temporada_id", temporadaId) : q;
       };
-      const contar = (tabla: "jugadores" | "equipos") =>
-        supabase.from(tabla).select("id", { count: "exact", head: true }).eq("liga_id", liga.id);
+      const contar = (tabla: "jugadores" | "equipos", soloActivos = false) => {
+        const q = supabase.from(tabla).select("id", { count: "exact", head: true }).eq("liga_id", liga.id);
+        return soloActivos ? q.eq("activo", true) : q;
+      };
       const contarPartidos = () => {
         const q = supabase.from("partidos").select("id", { count: "exact", head: true }).eq("liga_id", liga.id);
         return temporadaId ? q.eq("temporada_id", temporadaId) : q;
       };
 
-      const [j, e, p, prox, res] = await Promise.all([
+      const [j, e, jt, et, p, prox, res] = await Promise.all([
+        contar("jugadores", true),
+        contar("equipos", true),
         contar("jugadores"),
         contar("equipos"),
         contarPartidos(),
@@ -69,7 +79,13 @@ export default function AdminPage() {
         partidos().eq("estado", "Finalizado").order("fecha", { ascending: false }).limit(5),
       ]);
       if (!vigente) return;
-      setTotales({ jugadores: j.count ?? 0, equipos: e.count ?? 0, partidos: p.count ?? 0 });
+      setTotales({
+        jugadores: j.count ?? 0,
+        equipos: e.count ?? 0,
+        jugadoresTotal: jt.count ?? 0,
+        equiposTotal: et.count ?? 0,
+        partidos: p.count ?? 0,
+      });
       setProximos((prox.data ?? []) as Partido[]);
       setResultados((res.data ?? []) as Partido[]);
     }
@@ -83,9 +99,9 @@ export default function AdminPage() {
   // Sin terminar pero con puntos: la planilla lo está anotando.
   const enCurso = !!siguiente && (siguiente.puntos_local ?? 0) + (siguiente.puntos_visitante ?? 0) > 0;
 
-  const numeros: { texto: string; valor: number | undefined; href: string; icono: LucideIcon }[] = [
-    { texto: "Jugadores", valor: totales?.jugadores, href: "/admin/jugadores", icono: Users },
-    { texto: "Equipos", valor: totales?.equipos, href: "/admin/equipos", icono: Shield },
+  const numeros: { texto: string; valor: number | undefined; href: string; icono: LucideIcon; detalle?: string }[] = [
+    { texto: "Jugadores", valor: totales?.jugadores, href: "/admin/jugadores", icono: Users, detalle: textoActivos(totales?.jugadores, totales?.jugadoresTotal) },
+    { texto: "Equipos", valor: totales?.equipos, href: "/admin/equipos", icono: Shield, detalle: textoActivos(totales?.equipos, totales?.equiposTotal) },
     { texto: "Partidos", valor: totales?.partidos, href: "/admin/partidos", icono: CalendarDays },
   ];
 
@@ -125,6 +141,7 @@ export default function AdminPage() {
             <p className="mt-1 flex items-center justify-center gap-1.5 text-sm font-bold text-tenue">
               <n.icono aria-hidden="true" className="h-4 w-4 shrink-0" /> {n.texto}
             </p>
+            {n.detalle && <p className="text-xs text-tenue">{n.detalle}</p>}
           </Link>
         ))}
       </section>

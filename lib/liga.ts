@@ -127,6 +127,8 @@ export type EquipoLiga = {
   color: string | null;
   color_principal: string | null;
   color_secundario: string | null;
+  /** false = equipo inactivo (conserva su historial; no ocupa cupo del plan). */
+  activo?: boolean;
 };
 
 export const LOGO_POR_DEFECTO = "/logos/quinteto-pro.svg";
@@ -188,7 +190,7 @@ export const columnasLiga =
   "id, slug, nombre, nombre_corto, descripcion, ciudad, logo_url, banner_url, color_primario, color_secundario, estado, configuracion";
 
 export const columnasEquipo =
-  "id, nombre, slug, logo, color, color_principal, color_secundario";
+  "id, nombre, slug, logo, color, color_principal, color_secundario, activo";
 
 export function normalizarEquipos(filas: Partial<EquipoLiga>[] | null, liga: Liga): EquipoLiga[] {
   return (filas ?? [])
@@ -201,6 +203,7 @@ export function normalizarEquipos(filas: Partial<EquipoLiga>[] | null, liga: Lig
       color: e.color ?? null,
       color_principal: e.color_principal ?? null,
       color_secundario: e.color_secundario ?? null,
+      activo: e.activo !== false,
     }))
     .sort((a, b) => a.nombre.localeCompare(b.nombre));
 }

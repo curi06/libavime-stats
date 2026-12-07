@@ -14,6 +14,7 @@ import type { EstadisticaJugadorVistaBD, EstadisticaPartidoBD, JugadorBD, Partid
 type JugadorFila = Pick<JugadorBD, "id" | "numero" | "posicion" | "equipo" | "foto"> & {
   nombre: string;
   slug: string;
+  activo?: boolean;
 };
 
 type EstadisticaVistaFila = Pick<EstadisticaJugadorVistaBD, "jugador_id" | "ppg" | "rpg" | "apg" | "partidos_jugados">;
@@ -43,6 +44,7 @@ type Jugador = {
   posicion: string | null;
   equipo: string | null;
   foto: string | null;
+  activo: boolean;
   ppg: number;
   rpg: number;
   apg: number;
@@ -244,7 +246,7 @@ export default async function EquipoPage({
   } = await supabase
     .from("jugadores")
     .select(
-      "id, nombre, slug, numero, posicion, equipo, foto"
+      "id, nombre, slug, numero, posicion, equipo, foto, activo"
     )
       .eq("liga_id", liga.id)
     .ilike("equipo", nombreEquipo);
@@ -392,6 +394,7 @@ export default async function EquipoPage({
         equipo:
           jugador.equipo ?? nombreEquipo,
         foto: jugador.foto ?? null,
+        activo: jugador.activo !== false,
         ppg: Number(estadistica?.ppg) || 0,
         rpg: Number(estadistica?.rpg) || 0,
         apg: Number(estadistica?.apg) || 0,
@@ -432,6 +435,9 @@ export default async function EquipoPage({
 
       return a.nombre.localeCompare(b.nombre);
     });
+
+  // Plantilla pública: solo activos. Estadísticas y box score usan a todos.
+  const plantilla = jugadores.filter((j) => j.activo);
 
   /* =========================================
      PARTIDOS DEL EQUIPO + BOXSCORE POR PARTIDO
@@ -1197,7 +1203,7 @@ export default async function EquipoPage({
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-7">
             <div>
               <h2 className="text-xl md:text-2xl font-extrabold text-tinta">
-                Jugadores ({jugadores.length})
+                Jugadores ({plantilla.length})
               </h2>
 
               <p className="text-tenue mt-1">
@@ -1216,9 +1222,9 @@ export default async function EquipoPage({
               4 + 4 + 3
           ====================================== */}
 
-          {jugadores.length > 0 ? (
+          {plantilla.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5 md:gap-6">
-              {jugadores.map((jugador) => {
+              {plantilla.map((jugador) => {
                 const foto = obtenerFoto(
                   jugador.foto
                 );

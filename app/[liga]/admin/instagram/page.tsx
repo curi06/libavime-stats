@@ -33,6 +33,7 @@ type Jugador = {
   nombre: string;
   equipo?: string | null;
   foto?: string | null;
+  activo?: boolean;
   puntos: number;
   rebotes: number;
   asistencias: number;
@@ -459,8 +460,10 @@ setEstadisticasJornada(estadisticas);
 
       setJugadores(lista);
 
-      if (lista.length) {
-        setJugadorId(String(lista[0].id));
+      // Para piezas nuevas se ofrecen solo jugadores activos.
+      const primeroActivo = lista.find((j) => j.activo !== false) ?? lista[0];
+      if (primeroActivo) {
+        setJugadorId(String(primeroActivo.id));
       }
 
       const clasificacion: Equipo[] = NOMBRES_EQUIPOS.map((nombre) => {
@@ -1457,7 +1460,7 @@ if (!respuesta.ok) {
       }
     >
       <option value="">Selecciona un jugador</option>
-      {jugadores.map((j) => (
+      {jugadores.filter((j) => j.activo !== false).map((j) => (
         <option key={j.id} value={String(j.id)}>
           {j.nombre} — {j.equipo || nombreLiga}
         </option>
@@ -2033,7 +2036,7 @@ if (!respuesta.ok) {
                   value={jugadorId}
                   onChange={(e) => setJugadorId(e.target.value)}
                 >
-                  {jugadores.map((j) => (
+                  {jugadores.filter((j) => j.activo !== false).map((j) => (
                     <option key={j.id} value={String(j.id)}>
                       {j.nombre}
                       {j.equipo ? ` — ${j.equipo}` : ""}

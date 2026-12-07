@@ -30,6 +30,7 @@ type Jugador = {
   nombre: string;
   numero: number | null;
   equipo: string | null;
+  activo?: boolean;
 };
 
 type Partido = {
@@ -280,7 +281,7 @@ export default function PlanillaPage() {
 
         traerTodo((desde, hasta) => supabase
           .from("jugadores")
-          .select("id, nombre, numero, equipo")
+          .select("id, nombre, numero, equipo, activo")
       .eq("liga_id", liga.id)
           .order("equipo", { ascending: true })
           .order("numero", { ascending: true })
@@ -372,7 +373,9 @@ export default function PlanillaPage() {
     return jugadores
       .filter((jugador) => {
         const equipo = normalizar(jugador.equipo);
-        return equipo === local || equipo === visitante;
+        if (equipo !== local && equipo !== visitante) return false;
+        // Inactivos fuera, salvo los que ya tienen fila en este partido.
+        return jugador.activo !== false || estadisticas[jugador.id] !== undefined;
       })
       .sort((a, b) => {
         const equipoA =
@@ -390,7 +393,7 @@ export default function PlanillaPage() {
           Number(b.numero ?? 999)
         );
       });
-  }, [jugadores, partido]);
+  }, [jugadores, partido, estadisticas]);
 
   async function cargarEstadisticas(id: string) {
     const sinSubir = Object.keys(pendientesRef.current).length;

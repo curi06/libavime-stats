@@ -38,7 +38,8 @@ export default function CargaMasivaPartidos({
     () =>
       leerCalendario(
         texto,
-        equipos.map((e) => e.nombre),
+        // Solo equipos activos para programar partidos nuevos.
+        equipos.filter((e) => e.activo !== false).map((e) => e.nombre),
         { hora: horaNormalizada ?? "", cancha: canchaDefecto.trim() },
         existentes
       ),

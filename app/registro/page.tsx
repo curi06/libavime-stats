@@ -1,8 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Aviso, Balon, Boton, Campo } from "@/app/components/ui";
+import { supabase } from "@/lib/supabase";
+import { formatoPrecio } from "@/lib/planes";
+import type { PlanBD } from "@/lib/tipos-db";
 
 export default function RegistroPage() {
   const [f, setF] = useState({
@@ -15,9 +18,19 @@ export default function RegistroPage() {
     mensaje: "",
     sitio_web: "",
   });
+  const [planes, setPlanes] = useState<PlanBD[]>([]);
+  const [plan, setPlan] = useState("free_trial");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
   const [enviado, setEnviado] = useState(false);
+
+  useEffect(() => {
+    supabase
+      .from("planes")
+      .select("*")
+      .order("orden", { ascending: true })
+      .then(({ data }) => setPlanes((data ?? []) as PlanBD[]));
+  }, []);
 
   const cambiar = (campo: keyof typeof f) =>
     (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -30,7 +43,7 @@ export default function RegistroPage() {
     const respuesta = await fetch("/api/solicitudes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(f),
+      body: JSON.stringify({ ...f, plan_deseado: plan }),
     });
     const datos = await respuesta.json().catch(() => ({}));
     setEnviando(false);
@@ -89,6 +102,37 @@ export default function RegistroPage() {
                 onChange={cambiar("mensaje")}
                 maxLength={1000}
               />
+
+              {planes.length > 0 && (
+                <fieldset>
+                  <legend className="mb-2 text-sm font-bold text-tinta">Plan</legend>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    {planes.map((p) => (
+                      <label
+                        key={p.codigo}
+                        className={`flex min-h-11 cursor-pointer flex-col rounded-xl border p-3 ${
+                          plan === p.codigo ? "border-orange-700 bg-orange-50 ring-2 ring-orange-700" : "border-linea"
+                        }`}
+                      >
+                        <input
+                          type="radio"
+                          name="plan_deseado"
+                          value={p.codigo}
+                          checked={plan === p.codigo}
+                          onChange={() => setPlan(p.codigo)}
+                          className="sr-only"
+                        />
+                        <span className="font-extrabold text-tinta">{p.nombre}</span>
+                        <span className="text-sm text-tenue">
+                          {p.precio_mensual_dop > 0
+                            ? `${formatoPrecio(p.precio_mensual_dop)} / mes`
+                            : `${p.dias_prueba ?? 30} días gratis`}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+              )}
 
               {/* Campo trampa para robots: oculto para las personas. */}
               <input

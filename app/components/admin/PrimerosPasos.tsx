@@ -13,6 +13,7 @@ type Paso = { listo: boolean; titulo: string; detalle: string; ruta: string };
  */
 export default function PrimerosPasos() {
   const { liga, equipos, ruta, temporadas } = useLiga();
+  const equiposActivos = equipos.filter((e) => e.activo !== false).length;
   const [verTodo, setVerTodo] = useState(false);
   const [conteo, setConteo] = useState<{ jugadores: number; partidos: number; miembros: number; esAdmin: boolean } | null>(null);
 
@@ -21,7 +22,7 @@ export default function PrimerosPasos() {
     const contar = (tabla: string) =>
       supabase.from(tabla).select("*", { count: "exact", head: true }).eq("liga_id", liga.id);
     void Promise.all([
-      contar("jugadores"),
+      contar("jugadores").eq("activo", true),
       contar("partidos"),
       contar("miembros_liga"),
       supabase.rpc("mi_rol_en_liga", { p_liga: liga.id }),
@@ -51,9 +52,9 @@ export default function PrimerosPasos() {
       ruta: "/admin/configuracion",
     },
     {
-      listo: equipos.length >= 2,
+      listo: equiposActivos >= 2,
       titulo: "Registra los equipos",
-      detalle: `${equipos.length} registrados (mínimo 2).`,
+      detalle: `${equiposActivos} registrados (mínimo 2).`,
       ruta: "/admin/equipos",
     },
     {

@@ -9,6 +9,7 @@ import {
   CalendarRange,
   CircleUserRound,
   ClipboardList,
+  CreditCard,
   Globe,
   LayoutDashboard,
   LogOut,
@@ -37,6 +38,7 @@ const ENLACES: Enlace[] = [
   { ruta: "/admin/miembros", texto: "Miembros", icono: UsersRound, soloAdmin: true },
   { ruta: "/admin/temporadas", texto: "Temporadas", icono: CalendarRange, soloAdmin: true },
   { ruta: "/admin/configuracion", texto: "Configuración de la liga", icono: Settings, soloAdmin: true },
+  { ruta: "/admin/plan", texto: "Mi plan", icono: CreditCard, soloAdmin: true },
   { ruta: "/", texto: "Ver página pública", icono: Globe, externo: true },
 ];
 

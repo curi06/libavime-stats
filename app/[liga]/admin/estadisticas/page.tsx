@@ -10,6 +10,7 @@ type Jugador = {
   id: number;
   nombre: string;
   equipo: string | null;
+  activo?: boolean;
 };
 
 type Partido = {
@@ -61,7 +62,7 @@ export default function AdminEstadisticasPage() {
     const { data: jugadoresData, error: jugadoresError } =
       await traerTodo((desde, hasta) => supabase
         .from("jugadores")
-        .select("id, nombre, equipo")
+        .select("id, nombre, equipo, activo")
       .eq("liga_id", liga.id)
         .order("nombre")
         .order("id").range(desde, hasta));
@@ -180,6 +181,11 @@ export default function AdminEstadisticasPage() {
         const equipoVisitante = normalizarTexto(
           partidoActual.equipo_visitante
         );
+
+        // Inactivos fuera, salvo los que ya tienen estadística en este partido.
+        if (jugador.activo === false && !estadisticas[jugador.id]) {
+          return false;
+        }
 
         return (
           equipoJugador === equipoLocal ||

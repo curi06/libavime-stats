@@ -111,3 +111,67 @@ export type EstadisticaJugadorVistaBD = {
   liga_id: string;
   temporada_id: number;
 };
+
+/** Tabla `planes` (catálogo). `max_*` en null = ilimitado. */
+export type PlanBD = {
+  codigo: string;
+  nombre: string;
+  precio_mensual_dop: number;
+  precio_anual_dop: number | null;
+  dias_prueba: number | null;
+  max_equipos: number | null;
+  max_jugadores: number | null;
+  max_administradores: number | null;
+  max_anotadores: number | null;
+  max_entrenadores: number | null;
+  max_almacenamiento_mb: number | null;
+  funciones: string[];
+  activo: boolean;
+  orden: number;
+};
+
+export type CicloSuscripcion = "prueba" | "mensual" | "anual" | "cortesia";
+export type EstadoSuscripcion = "prueba" | "activa" | "gracia" | "solo_lectura" | "cortesia";
+
+export type ConsumoLiga = {
+  equipos: number;
+  jugadores: number;
+  administradores: number;
+  anotadores: number;
+  entrenadores: number;
+  consulta: number;
+  almacenamiento_mb: number;
+};
+
+/** Respuesta de la función `resumen_plan(p_liga)`. */
+export type ResumenPlan = {
+  plan: PlanBD;
+  ciclo: CicloSuscripcion | null;
+  inicio_el: string | null;
+  vence_el: string | null;
+  cancelada_en: string | null;
+  estado: EstadoSuscripcion;
+  hoy: string;
+  dias_gracia: number;
+  consumo: ConsumoLiga;
+};
+
+/** Fila de `resumen_plataforma()`. */
+export type ResumenLigaPlataforma = {
+  liga_id: string;
+  slug: string;
+  nombre: string;
+  estado_liga: string;
+  plan_codigo: string | null;
+  plan_nombre: string | null;
+  ciclo: CicloSuscripcion | null;
+  vence_el: string | null;
+  estado_suscripcion: EstadoSuscripcion;
+  consumo: ConsumoLiga;
+  limites: Partial<Record<keyof ConsumoLiga, number | null>>;
+};
+
+export type CuentaPago = { banco: string; tipo: string; numero: string; titular: string };
+
+/** Valor de `plataforma_configuracion` clave 'datos_pago'. */
+export type DatosPago = { cuentas: CuentaPago[]; instrucciones: string; whatsapp: string };

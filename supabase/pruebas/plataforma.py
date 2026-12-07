@@ -165,7 +165,8 @@ begin
 end $$;
 """
 bloque = (bloque
-  .replace('LISTA_CONOCIDA', ', '.join(f"'{x}'" for x in DEPENDIENTES + ['solicitudes_liga']))
+  # suscripciones y notificaciones (012) nacen con la liga y se borran en cascada con ella.
+  .replace('LISTA_CONOCIDA', ', '.join(f"'{x}'" for x in DEPENDIENTES + ['solicitudes_liga', 'suscripciones', 'notificaciones']))
   .replace('CONTEOS', ', '.join(f"(select count(*) from public.{x} where liga_id = v_liga)" for x in DEPENDIENTES))
   .replace('ESPERADO', esperado))
 try:

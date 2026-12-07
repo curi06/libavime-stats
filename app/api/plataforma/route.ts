@@ -3,6 +3,8 @@ import { verificarAdminPlataforma } from "@/lib/plataforma-auth";
 import { supabaseServicio } from "@/lib/liga-api";
 import { LIGA_HISTORICA } from "@/lib/liga";
 import { invitarUsuario } from "@/lib/invitaciones";
+import { crearSupabaseServidor } from "@/lib/supabase-server";
+import type { ResumenLigaPlataforma } from "@/lib/tipos-db";
 
 export const runtime = "nodejs";
 
@@ -33,10 +35,28 @@ export async function GET() {
     console.error(solicitudes.error ?? ligas.error);
     return NextResponse.json({ error: "No se pudo cargar el panel." }, { status: 500 });
   }
-  const metricas = Object.fromEntries(
-    await Promise.all((ligas.data ?? []).map(async (l) => [l.id, await metricasDeLiga(servicio, l.id)]))
+  // resumen_plataforma() comprueba es_admin_plataforma(): va con la sesión de la persona, no con la llave de servicio.
+  const { data: resumenes, error: errorResumen } = await (await crearSupabaseServidor()).rpc("resumen_plataforma");
+  if (errorResumen) console.error("Error leyendo resumen_plataforma:", errorResumen);
+  const planes = Object.fromEntries(
+    ((resumenes ?? []) as ResumenLigaPlataforma[]).map((r) => [r.liga_id, r])
   );
-  return NextResponse.json({ solicitudes: solicitudes.data, ligas: ligas.data, metricas });
+
+  const metricas = Object.fromEntries(
+    await Promise.all(
+      (ligas.data ?? []).map(async (l) => {
+        const m = await metricasDeLiga(servicio, l.id);
+        // Equipos y jugadores cuentan solo los activos (los toma del consumo de la suscripción).
+        const consumo = planes[l.id]?.consumo;
+        if (consumo) {
+          m.equipos = Number(consumo.equipos);
+          m.jugadores = Number(consumo.jugadores);
+        }
+        return [l.id, m];
+      })
+    )
+  );
+  return NextResponse.json({ solicitudes: solicitudes.data, ligas: ligas.data, metricas, planes });
 }
 
 type Servicio = ReturnType<typeof supabaseServicio>;

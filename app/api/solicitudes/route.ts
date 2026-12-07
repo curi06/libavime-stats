@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { supabaseServicio } from "@/lib/liga-api";
+import { CODIGOS_PLAN } from "@/lib/planes";
 
 export const runtime = "nodejs";
 
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
       contacto_correo: texto(cuerpo.contacto_correo, 200).toLowerCase(),
       contacto_telefono: texto(cuerpo.contacto_telefono, 30) || null,
       mensaje: texto(cuerpo.mensaje, 1000) || null,
+      plan_deseado: (CODIGOS_PLAN as readonly string[]).includes(cuerpo.plan_deseado) ? String(cuerpo.plan_deseado) : null,
     };
 
     if (solicitud.nombre_liga.length < 3) {

@@ -8,18 +8,24 @@ export const runtime = "nodejs";
 
 export async function GET(request: Request) {
   try {
-    const ligaRes = await resolverLiga(new URL(request.url).searchParams.get("liga"));
+    const parametros = new URL(request.url).searchParams;
+    const ligaRes = await resolverLiga(parametros.get("liga"));
     if (ligaRes.respuesta) return ligaRes.respuesta;
 
-    const { data, error } = await traerTodo((desde, hasta) =>
-      supabase
+    // ?activos=1 devuelve solo jugadores activos.
+    const soloActivos = parametros.get("activos") === "1";
+
+    const { data, error } = await traerTodo((desde, hasta) => {
+      let consulta = supabase
         .from("jugadores")
         .select("id, nombre, foto")
-        .eq("liga_id", ligaRes.liga.id)
+        .eq("liga_id", ligaRes.liga.id);
+      if (soloActivos) consulta = consulta.eq("activo", true);
+      return consulta
         .order("nombre")
         .order("id")
-        .range(desde, hasta)
-    );
+        .range(desde, hasta);
+    });
 
     if (error) {
       console.error("Error al cargar jugadores:", error);

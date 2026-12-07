@@ -67,7 +67,8 @@ export default function Jugadores() {
         };
       });
 
-      setJugadores(jugadoresCompletos);
+      // Lista pública: solo jugadores activos.
+      setJugadores(jugadoresCompletos.filter((j) => j.activo !== false));
     }
 
     setCargando(false);

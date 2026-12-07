@@ -2,6 +2,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { Aviso } from "@/app/components/ui";
+import { nombreRol } from "@/lib/planes";
 
 type ValorRol = { rol: string; esAdministrador: boolean };
 
@@ -26,7 +27,7 @@ export function SoloLectura() {
   return (
     <div className="mb-4">
       <Aviso tipo="info">
-        Tu rol en esta liga es {rol}: puedes ver esta página, pero solo los administradores pueden hacer cambios.
+        Tu rol en esta liga es {nombreRol(rol)}: puedes ver esta página, pero solo los administradores pueden hacer cambios.
       </Aviso>
     </div>
   );

@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Aviso, Boton, Campo } from "@/app/components/ui";
 import EnlaceInvitacion from "@/app/components/EnlaceInvitacion";
+import { supabase } from "@/lib/supabase";
+import { COLOR_ESTADO, ETIQUETA_ESTADO, formatoFecha, textoLimite } from "@/lib/planes";
+import type { CuentaPago, DatosPago, ResumenLigaPlataforma } from "@/lib/tipos-db";
 
 type Solicitud = {
   id: string;
@@ -37,6 +40,9 @@ type Metricas = {
   ultima_actividad: string | null;
 };
 
+const PAGO_VACIO: DatosPago = { cuentas: [], instrucciones: "", whatsapp: "" };
+const CUENTA_VACIA: CuentaPago = { banco: "", tipo: "", numero: "", titular: "" };
+
 /** "hoy", "hace 3 días", "sin actividad". */
 function haceCuanto(fecha: string | null) {
   if (!fecha) return "sin actividad";
@@ -61,6 +67,9 @@ export default function PlataformaPage() {
   const [solicitudes, setSolicitudes] = useState<Solicitud[]>([]);
   const [ligas, setLigas] = useState<LigaPanel[]>([]);
   const [metricas, setMetricas] = useState<Record<string, Metricas>>({});
+  const [planes, setPlanes] = useState<Record<string, ResumenLigaPlataforma>>({});
+  const [pago, setPago] = useState<DatosPago>(PAGO_VACIO);
+  const [guardandoPago, setGuardandoPago] = useState(false);
   const [slugs, setSlugs] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -74,7 +83,26 @@ export default function PlataformaPage() {
     setSolicitudes(datos.solicitudes);
     setLigas(datos.ligas);
     setMetricas(datos.metricas ?? {});
+    setPlanes(datos.planes ?? {});
+    const { data } = await supabase.from("plataforma_configuracion").select("datos").eq("clave", "datos_pago").maybeSingle();
+    const d = (data?.datos ?? {}) as Partial<DatosPago>;
+    setPago({ cuentas: d.cuentas ?? [], instrucciones: d.instrucciones ?? "", whatsapp: d.whatsapp ?? "" });
   }, []);
+
+  async function guardarPago() {
+    setGuardandoPago(true);
+    setError("");
+    setMensaje("");
+    const { error: fallo } = await supabase
+      .from("plataforma_configuracion")
+      .upsert({ clave: "datos_pago", datos: pago, actualizado_en: new Date().toISOString() });
+    setGuardandoPago(false);
+    if (fallo) return setError("No se pudieron guardar los datos de pago.");
+    setMensaje("Datos de pago guardados.");
+  }
+
+  const cambiarCuenta = (i: number, campo: keyof CuentaPago, valor: string) =>
+    setPago((p) => ({ ...p, cuentas: p.cuentas.map((c, j) => (j === i ? { ...c, [campo]: valor } : c)) }));
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
@@ -201,6 +229,23 @@ export default function PlataformaPage() {
                       {l.nombre_corto ?? l.nombre}
                     </Link>
                     <p className="text-sm text-tenue">/{l.slug} · {l.ciudad ?? "—"}</p>
+                    {planes[l.id] && (
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-tenue">
+                        <span className="font-bold text-tinta">{planes[l.id].plan_nombre ?? "Sin plan"}</span>
+                        <span className={`rounded-full px-2 py-0.5 text-xs font-extrabold ${COLOR_ESTADO[planes[l.id].estado_suscripcion]}`}>
+                          {ETIQUETA_ESTADO[planes[l.id].estado_suscripcion]}
+                        </span>
+                        <span>
+                          {planes[l.id].estado_suscripcion === "cortesia"
+                            ? "sin vencimiento"
+                            : `vence el ${formatoFecha(planes[l.id].vence_el)}`}
+                        </span>
+                        <span>
+                          · equipos {planes[l.id].consumo.equipos}/{textoLimite(planes[l.id].limites.equipos)} · jugadores{" "}
+                          {planes[l.id].consumo.jugadores}/{textoLimite(planes[l.id].limites.jugadores)}
+                        </span>
+                      </p>
+                    )}
                     {metricas[l.id] && (
                       <p className="mt-1 text-sm text-tenue">
                         {metricas[l.id].equipos} equipos · {metricas[l.id].jugadores} jugadores ·{" "}
@@ -241,6 +286,50 @@ export default function PlataformaPage() {
                 </li>
               ))}
             </ul>
+          </div>
+        </section>
+
+        <section className="mt-10">
+          <h2 className="text-xl font-extrabold text-tinta">Datos de pago</h2>
+          <p className="mt-1 text-sm text-tenue">Los ven los administradores de las ligas en «Mi plan».</p>
+          <div className="mt-3 space-y-4 rounded-2xl border border-linea bg-superficie p-6">
+            {pago.cuentas.map((c, i) => (
+              <div key={i} className="grid gap-3 rounded-xl border border-linea p-4 md:grid-cols-2">
+                <Campo etiqueta="Banco" value={c.banco} onChange={(e) => cambiarCuenta(i, "banco", e.target.value)} maxLength={80} />
+                <Campo etiqueta="Tipo de cuenta" value={c.tipo} onChange={(e) => cambiarCuenta(i, "tipo", e.target.value)} maxLength={40} />
+                <Campo etiqueta="Número" value={c.numero} onChange={(e) => cambiarCuenta(i, "numero", e.target.value)} maxLength={40} />
+                <Campo etiqueta="Titular" value={c.titular} onChange={(e) => cambiarCuenta(i, "titular", e.target.value)} maxLength={120} />
+                <div className="md:col-span-2">
+                  <Boton
+                    variante="secundario"
+                    onClick={() => setPago((p) => ({ ...p, cuentas: p.cuentas.filter((_, j) => j !== i) }))}
+                  >
+                    Quitar cuenta
+                  </Boton>
+                </div>
+              </div>
+            ))}
+            <Boton variante="secundario" onClick={() => setPago((p) => ({ ...p, cuentas: [...p.cuentas, { ...CUENTA_VACIA }] }))}>
+              Añadir cuenta
+            </Boton>
+            <Campo
+              como="textarea"
+              etiqueta="Instrucciones"
+              rows={3}
+              value={pago.instrucciones}
+              onChange={(e) => setPago((p) => ({ ...p, instrucciones: e.target.value }))}
+              maxLength={1000}
+            />
+            <Campo
+              etiqueta="WhatsApp"
+              ayuda="Con código de país, solo números."
+              value={pago.whatsapp}
+              onChange={(e) => setPago((p) => ({ ...p, whatsapp: e.target.value }))}
+              maxLength={30}
+            />
+            <Boton cargando={guardandoPago} textoCargando="Guardando…" onClick={() => void guardarPago()}>
+              Guardar datos de pago
+            </Boton>
           </div>
         </section>
 

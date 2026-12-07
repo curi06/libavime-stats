@@ -5,6 +5,7 @@ import { useLiga } from "@/app/components/LigaContext";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 import EnlaceInvitacion from "@/app/components/EnlaceInvitacion";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
+import { nombreRol } from "@/lib/planes";
 
 type Miembro = {
   usuario_id: string;
@@ -101,7 +102,7 @@ export default function MiembrosPage() {
 
   async function cambiarRol(m: Miembro, rol: Miembro["rol"]) {
     if (await llamar("PATCH", { usuario_id: m.usuario_id, rol, puede_planilla: rol !== "Consulta" })) {
-      setMensaje(`Rol de ${m.nombre ?? m.correo} actualizado a ${rol}.`);
+      setMensaje(`Rol de ${m.nombre ?? m.correo} actualizado a ${nombreRol(rol)}.`);
       void cargar();
     }
   }
@@ -147,7 +148,7 @@ export default function MiembrosPage() {
           <Campo etiqueta="Nombre" value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} required maxLength={120} />
           <Campo etiqueta="Correo" type="email" value={nuevo.correo} onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} required />
           <Campo etiqueta="Rol" como="select" value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value as Miembro["rol"] })}>
-            {Object.keys(DESCRIPCION_ROL).map((r) => <option key={r}>{r}</option>)}
+            {Object.keys(DESCRIPCION_ROL).map((r) => <option key={r} value={r}>{nombreRol(r)}</option>)}
           </Campo>
         </div>
         <p className="mt-2 text-sm text-tenue">{DESCRIPCION_ROL[nuevo.rol]}</p>
@@ -182,7 +183,7 @@ export default function MiembrosPage() {
                     </span>
                   )}
                 </div>
-                {!esAdministrador && <span className="text-sm font-bold text-tenue">{m.rol}</span>}
+                {!esAdministrador && <span className="text-sm font-bold text-tenue">{nombreRol(m.rol)}</span>}
                 {esAdministrador && (
                 <div className="flex flex-wrap items-center gap-2">
                   <select
@@ -191,7 +192,7 @@ export default function MiembrosPage() {
                     value={m.rol}
                     onChange={(e) => void cambiarRol(m, e.target.value as Miembro["rol"])}
                   >
-                    {Object.keys(DESCRIPCION_ROL).map((r) => <option key={r}>{r}</option>)}
+                    {Object.keys(DESCRIPCION_ROL).map((r) => <option key={r} value={r}>{nombreRol(r)}</option>)}
                   </select>
                   <Boton variante="secundario" onClick={() => void cambiarActivo(m)}>
                     {m.activo ? "Desactivar" : "Reactivar"}
@@ -213,7 +214,7 @@ export default function MiembrosPage() {
           <ul className="mt-3 space-y-1 text-sm text-amber-900">
             {soloAnterior.map((a, i) => (
               <li key={`${a.correo}-${i}`}>
-                <span className="font-bold">{a.nombre ?? "Sin nombre"}</span> · {a.correo} · {a.rol}
+                <span className="font-bold">{a.nombre ?? "Sin nombre"}</span> · {a.correo} · {a.rol ? nombreRol(a.rol) : a.rol}
               </li>
             ))}
           </ul>

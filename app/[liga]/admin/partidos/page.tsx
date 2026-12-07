@@ -10,7 +10,7 @@ import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import CargaMasivaPartidos from "@/app/components/admin/CargaMasivaPartidos";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 
-type EquipoFila = { id: number; nombre: string };
+type EquipoFila = { id: number; nombre: string; activo?: boolean };
 
 type PartidoFila = {
   id: number;
@@ -361,7 +361,8 @@ export default function AdminPartidos() {
           >
             <option value="">Equipo Local</option>
 
-            {equipos.map((equipo) => (
+            {/* Solo equipos activos (se conserva el elegido al editar un partido existente). */}
+            {equipos.filter((e) => e.activo !== false || e.nombre === equipoLocal).map((equipo) => (
               <option key={equipo.id} value={equipo.nombre}>
                 {equipo.nombre}
               </option>
@@ -377,7 +378,7 @@ export default function AdminPartidos() {
           >
             <option value="">Equipo Visitante</option>
 
-            {equipos.map((equipo) => (
+            {equipos.filter((e) => e.activo !== false || e.nombre === equipoVisitante).map((equipo) => (
               <option key={equipo.id} value={equipo.nombre}>
                 {equipo.nombre}
               </option>

@@ -18,6 +18,7 @@ type Jugador = {
   posicion: string | null;
   equipo: string | null;
   foto: string | null;
+  activo?: boolean;
 };
 
 export default function AdminJugadores() {
@@ -31,6 +32,9 @@ export default function AdminJugadores() {
   const [posicion, setPosicion] = useState("");
   const [equipo, setEquipo] = useState("");
   const [foto, setFoto] = useState("");
+  const [activo, setActivo] = useState(true);
+  const [filtroActivo, setFiltroActivo] = useState<"activos" | "inactivos" | "todos">("activos");
+  const [cambiandoId, setCambiandoId] = useState<string | null>(null);
 
   const [subiendo, setSubiendo] = useState(false);
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
@@ -91,7 +95,8 @@ export default function AdminJugadores() {
         numero,
         posicion,
         equipo,
-        foto
+        foto,
+        activo
       `)
       .eq("liga_id", liga.id)
       .order("nombre", { ascending: true })
@@ -115,6 +120,7 @@ export default function AdminJugadores() {
     setPosicion("");
     setEquipo("");
     setFoto("");
+    setActivo(true);
     setEditandoId(null);
   }
 
@@ -173,6 +179,7 @@ export default function AdminJugadores() {
     setPosicion(jugador.posicion ?? "");
     setEquipo(jugador.equipo ?? "");
     setFoto(jugador.foto ?? "");
+    setActivo(jugador.activo !== false);
 
     window.scrollTo({
       top: 0,
@@ -201,6 +208,7 @@ export default function AdminJugadores() {
         posicion,
         equipo,
         foto,
+        activo,
       };
 
       if (editandoId) {
@@ -243,6 +251,28 @@ export default function AdminJugadores() {
     }
   }
 
+  async function cambiarActivo(jugador: Jugador) {
+    const nuevo = jugador.activo === false;
+    setCambiandoId(jugador.id);
+    try {
+      const { error } = await supabase
+        .from("jugadores")
+        .update({ activo: nuevo })
+        .eq("liga_id", liga.id)
+        .eq("id", jugador.id);
+
+      if (error) {
+        mostrarAviso("error", `No se pudo ${nuevo ? "activar" : "desactivar"} a ${jugador.nombre}: ${error.message}.`);
+        return;
+      }
+
+      mostrarAviso("exito", `${jugador.nombre} quedó ${nuevo ? "activo" : "inactivo"}.`);
+      await cargarJugadores(true);
+    } finally {
+      setCambiandoId(null);
+    }
+  }
+
   async function eliminarJugador(jugador: Jugador) {
     const confirmar = confirm(
       `¿Eliminar a ${jugador.nombre}? Esta acción no se puede deshacer.`
@@ -272,6 +302,14 @@ export default function AdminJugadores() {
       setEliminandoId(null);
     }
   }
+
+  const jugadoresVisibles = jugadores.filter((j) =>
+    filtroActivo === "todos"
+      ? true
+      : filtroActivo === "activos"
+      ? j.activo !== false
+      : j.activo === false
+  );
 
   if (cargando) {
     return (
@@ -367,6 +405,16 @@ export default function AdminJugadores() {
             )}
           </Campo>
 
+          <label className="flex items-center gap-3 text-sm font-bold text-tinta">
+            <input
+              type="checkbox"
+              checked={activo}
+              onChange={(e) => setActivo(e.target.checked)}
+              className="h-5 w-5"
+            />
+            Activo
+          </label>
+
           <div className="rounded-lg border border-linea-fuerte p-4">
             <label htmlFor="foto-jugador" className="mb-2 block text-sm font-bold text-tinta">
               Foto del jugador
@@ -428,17 +476,34 @@ export default function AdminJugadores() {
         <hr className="my-8 border-linea" />
         </>)}
 
-        <h2 className="mb-4 text-xl font-bold text-tinta">
-          Jugadores registrados ({jugadores.length})
+        <h2 className="mb-2 text-xl font-bold text-tinta">
+          Jugadores registrados ({jugadoresVisibles.length})
         </h2>
 
-        {jugadores.length === 0 ? (
+        <p className="mb-3 text-sm text-tenue">
+          Los jugadores inactivos conservan sus estadísticas y no ocupan cupo del plan.
+        </p>
+
+        <div className="mb-4 w-full sm:w-56">
+          <Campo
+            como="select"
+            etiqueta="Mostrar"
+            value={filtroActivo}
+            onChange={(e) => setFiltroActivo(e.target.value as "activos" | "inactivos" | "todos")}
+          >
+            <option value="activos">Activos</option>
+            <option value="inactivos">Inactivos</option>
+            <option value="todos">Todos</option>
+          </Campo>
+        </div>
+
+        {jugadoresVisibles.length === 0 ? (
           <p className="py-8 text-center text-tenue">
             No hay jugadores registrados.
           </p>
         ) : (
           <div className="space-y-3">
-            {jugadores.map((jugador) => (
+            {jugadoresVisibles.map((jugador) => (
               <div
                 key={jugador.id}
                 className="rounded-xl border border-linea bg-superficie p-4"
@@ -453,7 +518,14 @@ export default function AdminJugadores() {
                   )}
 
                   <div className="flex-1 text-tinta">
-                    <p className="text-lg font-black">{jugador.nombre}</p>
+                    <p className="text-lg font-black">
+                      {jugador.nombre}
+                      {jugador.activo === false && (
+                        <span className="ml-2 rounded-full border border-linea px-2 py-0.5 align-middle text-xs font-bold text-tenue">
+                          Inactivo
+                        </span>
+                      )}
+                    </p>
                     <p>Equipo: {jugador.equipo}</p>
                     <p>Posición: {jugador.posicion || "No registrada"}</p>
                     <p>Número: {jugador.numero ?? "No registrado"}</p>
@@ -467,6 +539,14 @@ export default function AdminJugadores() {
                     onClick={() => editarJugador(jugador)}
                   >
                     Editar
+                  </Boton>
+
+                  <Boton
+                    variante="secundario"
+                    disabled={cambiandoId === jugador.id}
+                    onClick={() => cambiarActivo(jugador)}
+                  >
+                    {jugador.activo === false ? "Activar" : "Desactivar"}
                   </Boton>
 
                   <Boton

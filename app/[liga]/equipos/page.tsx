@@ -25,6 +25,7 @@ type EquipoPosicion = {
   nombre: string;
   slug: string;
   logo: string;
+  activo?: boolean;
   ganados: number;
   perdidos: number;
   jj: number;
@@ -257,7 +258,9 @@ export default function Equipos() {
     const i = ORDEN_EQUIPOS.indexOf(nombre);
     return i === -1 ? ORDEN_EQUIPOS.length : i;
   };
-  const equiposOrdenados = [...posiciones].sort(
+  const equiposOrdenados = posiciones
+    .filter((e) => e.activo !== false) // lista pública: solo equipos activos
+    .sort(
     (a, b) =>
       posicionOrden(a.nombre) - posicionOrden(b.nombre) ||
       a.nombre.localeCompare(b.nombre)

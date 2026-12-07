@@ -143,7 +143,7 @@ const encuadre = {
     async function cargar() {
       try {
         const [respuestaJugadores, respuestaEncuadres] = await Promise.all([
-          fetch(`/api/jugadores?liga=${liga.slug}`, { cache: "no-store" }),
+          fetch(`/api/jugadores?liga=${liga.slug}&activos=1`, { cache: "no-store" }),
           fetch(`/api/encuadres?liga=${liga.slug}`, { cache: "no-store" }),
         ]);
 
