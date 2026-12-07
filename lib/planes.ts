@@ -110,3 +110,63 @@ export function traducirErrorPlan(error: unknown): string {
   if (m.includes("FUNCION_NO_INCLUIDA")) return TEXTO_FUNCION_NO_INCLUIDA;
   return m;
 }
+
+export const NOMBRE_METODO: Record<string, string> = {
+  transferencia: "Transferencia",
+  deposito: "Depósito",
+  efectivo: "Efectivo",
+  paypal: "PayPal",
+  otro: "Otro",
+};
+
+export const ETIQUETA_ESTADO_PAGO: Record<string, string> = {
+  pendiente: "Pendiente",
+  confirmado: "Confirmado",
+  rechazado: "Rechazado",
+  anulado: "Anulado",
+};
+
+export const COLOR_ESTADO_PAGO: Record<string, string> = {
+  pendiente: "bg-amber-100 text-amber-800",
+  confirmado: "bg-green-100 text-green-800",
+  rechazado: "bg-red-100 text-red-800",
+  anulado: "bg-gray-200 text-gray-700",
+};
+
+const TEXTOS_PAGO: [string, string][] = [
+  ["PAGO_MAXIMO_PENDIENTES", "Ya tienes 3 pagos pendientes de revisión. Espera a que se confirmen o escríbenos por WhatsApp."],
+  ["PAGO_FECHA_FUTURA", "La fecha del pago no puede ser futura."],
+  ["PAGO_NO_PENDIENTE", "Este pago ya fue revisado."],
+  ["PAGO_NO_VALIDO", "Ese plan no se puede pagar. Elige Básico, Liga o Liga Pro."],
+  ["PAGO_NO_EXISTE", "No se encontró el pago."],
+  ["PAGO_MONTO_NO_VALIDO", "El monto no es válido."],
+  ["PAGO_FALTA_MOTIVO", "Escribe el motivo."],
+  ["PAGO_NO_CONFIRMADO", "Solo se puede anular un pago confirmado."],
+  ["SUSCRIPCION_FALTA_MOTIVO", "Escribe el motivo."],
+  ["SUSCRIPCION_CICLO_NO_VALIDO", "El ciclo no es válido para ese plan."],
+  ["SUSCRIPCION_VENCIMIENTO_NO_VALIDO", "La fecha de vencimiento no es válida: debe ser posterior al inicio y solo la cortesía no vence."],
+  ["SUSCRIPCION_NO_EXISTE", "Esa liga no tiene suscripción."],
+  ["SUSCRIPCION_", "No se pudo ajustar la suscripción. Revisa el plan, el ciclo y las fechas."],
+  ["SOLO_PLATAFORMA", "Esta acción es solo para la administración de Quinteto Pro."],
+];
+
+/** Traduce los errores de pagos y suscripciones; si no se reconoce, devuelve el mensaje original. */
+export function traducirErrorPago(error: unknown): string {
+  const m = mensajeDe(error);
+  for (const [codigo, texto] of TEXTOS_PAGO) if (m.includes(codigo)) return texto;
+  return m;
+}
+
+/** Fecha de hoy en Santo Domingo, "aaaa-mm-dd". */
+export function hoyRD(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Santo_Domingo" });
+}
+
+/** Precio del catálogo para un plan y ciclo (null si no aplica). */
+export function precioDePlan(
+  plan: { precio_mensual_dop: number; precio_anual_dop: number | null } | undefined,
+  ciclo: string
+): number | null {
+  if (!plan) return null;
+  return ciclo === "anual" ? plan.precio_anual_dop : plan.precio_mensual_dop;
+}

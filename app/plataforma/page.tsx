@@ -6,7 +6,11 @@ import { Aviso, Boton, Campo } from "@/app/components/ui";
 import EnlaceInvitacion from "@/app/components/EnlaceInvitacion";
 import { supabase } from "@/lib/supabase";
 import { COLOR_ESTADO, ETIQUETA_ESTADO, formatoFecha, textoLimite } from "@/lib/planes";
-import type { CuentaPago, DatosPago, ResumenLigaPlataforma } from "@/lib/tipos-db";
+import PagosPlataforma from "@/app/components/plataforma/PagosPlataforma";
+import AccionesSuscripcion from "@/app/components/plataforma/AccionesSuscripcion";
+import type {
+  CuentaPago, DatosPago, PagoPlataforma, PlanBD, ResumenLigaPlataforma, SuscripcionPlataforma,
+} from "@/lib/tipos-db";
 
 type Solicitud = {
   id: string;
@@ -69,6 +73,10 @@ export default function PlataformaPage() {
   const [metricas, setMetricas] = useState<Record<string, Metricas>>({});
   const [planes, setPlanes] = useState<Record<string, ResumenLigaPlataforma>>({});
   const [pago, setPago] = useState<DatosPago>(PAGO_VACIO);
+  const [catalogo, setCatalogo] = useState<PlanBD[]>([]);
+  const [pagosPendientes, setPagosPendientes] = useState<PagoPlataforma[]>([]);
+  const [pagosHistorial, setPagosHistorial] = useState<PagoPlataforma[]>([]);
+  const [suscripciones, setSuscripciones] = useState<Record<string, SuscripcionPlataforma>>({});
   const [guardandoPago, setGuardandoPago] = useState(false);
   const [slugs, setSlugs] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
@@ -84,6 +92,19 @@ export default function PlataformaPage() {
     setLigas(datos.ligas);
     setMetricas(datos.metricas ?? {});
     setPlanes(datos.planes ?? {});
+    const [respuestaPagos, catalogoPlanes] = await Promise.all([
+      fetch("/api/plataforma/pagos", { cache: "no-store" }),
+      supabase.from("planes").select("*").order("orden", { ascending: true }),
+    ]);
+    const datosPagos = await respuestaPagos.json().catch(() => ({}));
+    if (respuestaPagos.ok) {
+      setPagosPendientes(datosPagos.pendientes ?? []);
+      setPagosHistorial(datosPagos.historial ?? []);
+      setSuscripciones(datosPagos.suscripciones ?? {});
+    } else {
+      setError(datosPagos.error ?? "No se pudieron cargar los pagos.");
+    }
+    setCatalogo((catalogoPlanes.data ?? []) as PlanBD[]);
     const { data } = await supabase.from("plataforma_configuracion").select("datos").eq("clave", "datos_pago").maybeSingle();
     const d = (data?.datos ?? {}) as Partial<DatosPago>;
     setPago({ cuentas: d.cuentas ?? [], instrucciones: d.instrucciones ?? "", whatsapp: d.whatsapp ?? "" });
@@ -132,6 +153,40 @@ export default function PlataformaPage() {
       });
     }
     void cargar();
+  }
+
+  /** Acciones de pagos y suscripciones; devuelve true si salió bien. */
+  async function accionPagos(cuerpo: Record<string, unknown>, exito: string) {
+    setOcupado(true);
+    setError("");
+    setMensaje("");
+    const respuesta = await fetch("/api/plataforma/pagos", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpo),
+    });
+    const datos = await respuesta.json().catch(() => ({}));
+    setOcupado(false);
+    if (!respuesta.ok) {
+      setError(datos.error ?? "La operación no se pudo completar.");
+      return false;
+    }
+    setMensaje(exito);
+    void cargar();
+    return true;
+  }
+
+  async function verComprobante(pagoId: string) {
+    setError("");
+    const ventana = window.open("", "_blank");
+    const respuesta = await fetch(`/api/plataforma/pagos?comprobante=${pagoId}`, { cache: "no-store" });
+    const datos = await respuesta.json().catch(() => ({}));
+    if (!respuesta.ok || !datos.url) {
+      ventana?.close();
+      return setError(datos.error ?? "No se pudo abrir el comprobante.");
+    }
+    if (ventana) ventana.location.href = datos.url;
+    else window.location.assign(datos.url);
   }
 
   const pendientes = solicitudes.filter((s) => s.estado === "pendiente");
@@ -223,7 +278,7 @@ export default function PlataformaPage() {
           <div className="mt-3 overflow-hidden rounded-2xl border border-linea bg-superficie">
             <ul className="divide-y divide-linea">
               {ligas.map((l) => (
-                <li key={l.id} className="flex flex-col gap-3 p-5 md:flex-row md:items-center md:justify-between">
+                <li key={l.id} className="flex flex-col gap-3 p-5 md:flex-row md:flex-wrap md:items-center md:justify-between">
                   <div>
                     <Link href={`/${l.slug}`} className="inline-flex min-h-11 items-center font-extrabold text-tinta hover:underline">
                       {l.nombre_corto ?? l.nombre}
@@ -283,11 +338,29 @@ export default function PlataformaPage() {
                       </Boton>
                     )}
                   </div>
+                  <AccionesSuscripcion
+                    ligaId={l.id}
+                    nombre={l.nombre_corto ?? l.nombre}
+                    suscripcion={suscripciones[l.id]}
+                    planes={catalogo}
+                    ocupado={ocupado}
+                    enviar={accionPagos}
+                  />
                 </li>
               ))}
             </ul>
           </div>
         </section>
+
+        <PagosPlataforma
+          pendientes={pagosPendientes}
+          historial={pagosHistorial}
+          planes={catalogo}
+          ligas={ligas.map((l) => ({ id: l.id, nombre: l.nombre_corto ?? l.nombre }))}
+          ocupado={ocupado}
+          enviar={accionPagos}
+          verComprobante={(id) => void verComprobante(id)}
+        />
 
         <section className="mt-10">
           <h2 className="text-xl font-extrabold text-tinta">Datos de pago</h2>

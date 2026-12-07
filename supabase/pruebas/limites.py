@@ -89,8 +89,8 @@ def limpiar(momento):
     borrar_archivos()
     sql(f"delete from public.jugadores where liga_id = '{TL}';"
         f"delete from public.equipos where liga_id = '{TL}';"
-        f"delete from public.ligas where id = '{TL}' and slug = '{SLUG}';"
-        f"delete from public.auditoria where liga_id = '{TL}';")
+        f"delete from public.ligas where id = '{TL}' and slug = '{SLUG}';")
+    # La auditoría es inmutable (014): sus filas se quedan.
     print(f'— Limpieza ({momento}) hecha')
 
 def _final():
@@ -172,8 +172,9 @@ e = sql_error(f"update public.miembros_liga set rol = 'Administrador' where liga
 check('Pasar ese miembro a Administrador se rechaza (sin cupo)', 'LIMITE_PLAN:administradores:1' in e, e)
 
 # --- 5. Plataforma (P20) ----------------------------------------------
+t0 = sql("select now()::text as t")[0]['t']
 s, r = req('POST', '/rest/v1/equipos', equipo(20), tok['plataforma'])
-aud = sql(f"select count(*) as n from public.auditoria where liga_id = '{TL}' and accion = 'limite_excedido_por_plataforma'")[0]['n']
+aud = sql(f"select count(*) as n from public.auditoria where liga_id = '{TL}' and accion = 'limite_excedido_por_plataforma' and ocurrido_en >= '{t0}'")[0]['n']
 check('EMMI crea por encima del límite y queda auditado (P20)', s == 201 and aud >= 1, r)
 
 # --- 6. Almacenamiento (P10) ------------------------------------------

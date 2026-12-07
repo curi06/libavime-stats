@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLiga } from "@/app/components/LigaContext";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 import { Aviso, Tarjeta, TituloPagina } from "@/app/components/ui";
+import RegistroPago from "@/app/components/admin/RegistroPago";
+import HistorialPagos from "@/app/components/admin/HistorialPagos";
 import { supabase } from "@/lib/supabase";
 import {
   COLOR_ESTADO,
@@ -14,7 +16,7 @@ import {
   textoLimite,
   formatoMB,
 } from "@/lib/planes";
-import type { ConsumoLiga, DatosPago, PlanBD, ResumenPlan } from "@/lib/tipos-db";
+import type { ConsumoLiga, DatosPago, PagoBD, PlanBD, ResumenPlan } from "@/lib/tipos-db";
 
 const CONSUMOS: { clave: keyof ConsumoLiga; texto: string; max: keyof PlanBD; unidad?: string }[] = [
   { clave: "equipos", texto: "Equipos activos", max: "max_equipos" },
@@ -24,11 +26,11 @@ const CONSUMOS: { clave: keyof ConsumoLiga; texto: string; max: keyof PlanBD; un
   { clave: "almacenamiento_mb", texto: "Almacenamiento", max: "max_almacenamiento_mb", unidad: " MB" },
 ];
 
-const LIMITES_PLAN: { max: keyof PlanBD; texto: string }[] = [
-  { max: "max_equipos", texto: "equipos" },
-  { max: "max_jugadores", texto: "jugadores" },
-  { max: "max_administradores", texto: "administradores" },
-  { max: "max_anotadores", texto: "anotadores" },
+const LIMITES_PLAN: { max: keyof PlanBD; texto: string; singular?: string }[] = [
+  { max: "max_equipos", texto: "equipos", singular: "equipo" },
+  { max: "max_jugadores", texto: "jugadores", singular: "jugador" },
+  { max: "max_administradores", texto: "administradores", singular: "administrador" },
+  { max: "max_anotadores", texto: "anotadores", singular: "anotador" },
   { max: "max_almacenamiento_mb", texto: "de almacenamiento" },
 ];
 
@@ -66,6 +68,7 @@ export default function MiPlanPage() {
   const [resumen, setResumen] = useState<ResumenPlan | null>(null);
   const [planes, setPlanes] = useState<PlanBD[]>([]);
   const [pago, setPago] = useState<DatosPago | null>(null);
+  const [pagos, setPagos] = useState<PagoBD[]>([]);
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
 
@@ -89,6 +92,18 @@ export default function MiPlanPage() {
       vivo = false;
     };
   }, [esAdministrador, liga.id]);
+
+  const cargarPagos = useCallback(async () => {
+    const respuesta = await fetch(`/api/pagos?liga=${encodeURIComponent(liga.slug)}`, { cache: "no-store" });
+    const datos = await respuesta.json().catch(() => ({}));
+    if (respuesta.ok) setPagos((datos.pagos ?? []) as PagoBD[]);
+  }, [liga.slug]);
+
+  useEffect(() => {
+    if (!esAdministrador) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
+    void cargarPagos();
+  }, [esAdministrador, cargarPagos]);
 
   if (!esAdministrador) return <SoloLectura />;
 
@@ -175,7 +190,7 @@ export default function MiPlanPage() {
                   <ul className="mt-3 space-y-1 text-sm text-tinta">
                     {LIMITES_PLAN.map((l) => (
                       <li key={l.max}>
-                        <strong>{l.max === "max_almacenamiento_mb" && p[l.max] != null ? formatoMB(p[l.max] as number) : textoLimite(p[l.max] as number | null)}</strong> {l.texto}
+                        <strong>{l.max === "max_almacenamiento_mb" && p[l.max] != null ? formatoMB(p[l.max] as number) : textoLimite(p[l.max] as number | null)}</strong> {p[l.max] === 1 && l.singular ? l.singular : l.texto}
                       </li>
                     ))}
                   </ul>
@@ -209,7 +224,7 @@ export default function MiPlanPage() {
           )}
           {pago?.instrucciones && <p className="mt-3 whitespace-pre-line text-tinta">{pago.instrucciones}</p>}
           <p className="mt-3 text-sm text-tenue">
-            Pronto podrás subir tu comprobante desde aquí. Mientras tanto, envíalo por WhatsApp.
+            Después de pagar, registra tu comprobante más abajo. Si tienes dudas, escríbenos por WhatsApp.
             {whatsapp && (
               <>
                 {" "}
@@ -225,6 +240,14 @@ export default function MiPlanPage() {
             )}
           </p>
         </Tarjeta>
+      )}
+
+      {resumen && !cortesia && planes.length > 0 && (
+        <RegistroPago ligaSlug={liga.slug} planes={planes} onRegistrado={() => void cargarPagos()} />
+      )}
+
+      {(pagos.length > 0 || (resumen && !cortesia)) && (
+        <HistorialPagos ligaSlug={liga.slug} pagos={pagos} planes={planes} />
       )}
     </div>
   );

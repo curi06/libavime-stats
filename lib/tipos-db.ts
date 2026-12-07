@@ -175,3 +175,50 @@ export type CuentaPago = { banco: string; tipo: string; numero: string; titular:
 
 /** Valor de `plataforma_configuracion` clave 'datos_pago'. */
 export type DatosPago = { cuentas: CuentaPago[]; instrucciones: string; whatsapp: string };
+
+export type EstadoPago = "pendiente" | "confirmado" | "rechazado" | "anulado";
+export type MetodoPago = "transferencia" | "deposito" | "efectivo" | "paypal" | "otro";
+
+/** Tabla `pagos`. */
+export type PagoBD = {
+  id: string;
+  liga_id: string;
+  plan_codigo: string;
+  ciclo: "mensual" | "anual";
+  monto_dop: number;
+  monto_esperado_dop: number;
+  monto_final_dop: number | null;
+  metodo: MetodoPago;
+  referencia: string | null;
+  fecha_comprobante: string;
+  fecha_pago_validada: string | null;
+  comprobante_ruta: string | null;
+  estado: EstadoPago;
+  periodo_desde: string | null;
+  periodo_hasta: string | null;
+  registrado_por: string | null;
+  registrado_en: string;
+  confirmado_por: string | null;
+  confirmado_en: string | null;
+  motivo_rechazo: string | null;
+  notas: string | null;
+};
+
+/** Pago con los datos de su liga y de la suscripción actual (panel de plataforma). */
+export type PagoPlataforma = PagoBD & {
+  liga_nombre: string;
+  liga_slug: string;
+  suscripcion_plan: string | null;
+  suscripcion_ciclo: CicloSuscripcion | null;
+  suscripcion_vence_el: string | null;
+};
+
+/** Fila de `suscripciones` (panel de plataforma). */
+export type SuscripcionPlataforma = {
+  liga_id: string;
+  plan_codigo: string;
+  ciclo: CicloSuscripcion;
+  inicio_el: string;
+  vence_el: string | null;
+  cancelada_en: string | null;
+};
