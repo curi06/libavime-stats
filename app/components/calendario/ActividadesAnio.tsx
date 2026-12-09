@@ -15,6 +15,13 @@ import {
 } from "@/lib/actividades";
 import type { ActividadLigaBD } from "@/lib/tipos-db";
 
+/** Fecha de la actividad con su año (sin repetirlo si el rango ya lo incluye). */
+function fechaConAnio(a: ActividadLigaBD) {
+  const texto = rangoFechas(a.fecha_inicio, a.fecha_fin);
+  const anio = String(anioDe(a.fecha_inicio));
+  return texto.includes(anio) ? texto : `${texto} de ${anio}`;
+}
+
 function TarjetaActividad({ a, destacada = false }: { a: ActividadLigaBD; destacada?: boolean }) {
   const Icono = TIPOS_ACTIVIDAD[a.tipo]?.icono ?? CalendarDays;
   return (
@@ -26,6 +33,11 @@ function TarjetaActividad({ a, destacada = false }: { a: ActividadLigaBD; destac
         <p className="text-sm font-bold text-liga">{rangoFechas(a.fecha_inicio, a.fecha_fin)}</p>
         <h3 className="text-lg font-extrabold text-tinta">
           {a.titulo}
+          {destacada && (
+            <span className="ml-2 inline-flex items-center rounded-full bg-liga px-2 py-0.5 align-middle text-xs font-bold text-liga-texto">
+              Próxima
+            </span>
+          )}
           {!a.publica && (
             <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-liga-suave px-2 py-0.5 align-middle text-xs font-semibold text-tinta">
               <Lock size={12} aria-hidden="true" />Solo miembros
@@ -78,7 +90,11 @@ export default function ActividadesAnio() {
         console.error("Error al cargar actividades:", error);
         setError(true);
       } else {
-        setActividades((data ?? []) as ActividadLigaBD[]);
+        const lista = (data ?? []) as ActividadLigaBD[];
+        setActividades(lista);
+        // Abrir en el año de la próxima actividad (si la hay); si no, el actual.
+        const siguiente = lista.find((a) => (a.fecha_fin ?? a.fecha_inicio) >= hoyISO());
+        if (siguiente) setAnio(anioDe(siguiente.fecha_inicio));
       }
       setCargando(false);
     }
@@ -133,13 +149,19 @@ export default function ActividadesAnio() {
         </select>
       </div>
 
-      {proxima && (
-        <section aria-labelledby="proxima-actividad">
-          <h2 id="proxima-actividad" className="mb-2 text-sm font-extrabold uppercase tracking-wide text-tenue">
-            Próxima actividad
-          </h2>
-          <TarjetaActividad a={proxima} destacada />
-        </section>
+      {proxima && anioDe(proxima.fecha_inicio) !== anio && (
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl border border-liga bg-superficie px-4 py-3 text-sm text-tinta">
+          <span>
+            <strong>Próxima actividad:</strong> {proxima.titulo}, {fechaConAnio(proxima)}
+          </span>
+          <button
+            type="button"
+            onClick={() => setAnio(anioDe(proxima.fecha_inicio))}
+            className="font-bold text-liga underline underline-offset-4"
+          >
+            Ver {anioDe(proxima.fecha_inicio)}
+          </button>
+        </p>
       )}
 
       {meses.length === 0 ? (
@@ -152,7 +174,7 @@ export default function ActividadesAnio() {
           <section key={m.mes} aria-labelledby={`mes-${m.mes}`}>
             <h2 id={`mes-${m.mes}`} className="mb-2 text-xl font-extrabold capitalize text-tinta">{m.nombre}</h2>
             <div className="space-y-3">
-              {m.items.map((a) => <TarjetaActividad key={a.id} a={a} />)}
+              {m.items.map((a) => <TarjetaActividad key={a.id} a={a} destacada={a.id === proxima?.id} />)}
             </div>
           </section>
         ))
