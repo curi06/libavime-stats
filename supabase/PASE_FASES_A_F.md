@@ -1,5 +1,13 @@
 # Quinteto Pro · Pase a producción de las Fases A–F (planes y cobros)
 
+> **Pase hecho el 2026-12-09.** Respaldo parcial en
+> `~/Respaldos/quinteto-pro/2026-12-09/` (solo en el Mac de EMMI). Migraciones
+> 011 → 017 y 4b aplicadas en producción, cada una con su autorización y su
+> comprobación correcta. `main` = `3840aff`; EMMI promovió el despliegue
+> `dpl_5653byQpt1HBNz2FLSUd3JgSo9eD`. Para volver atrás solo el código:
+> promover `dpl_9cVLVhHeoEBy39zMMfQSJL7yErky` (`5997fbd`), probado como
+> compatible con la base nueva. Verificación pública en vivo sin errores.
+
 > **Esta guía no autoriza nada.** Cada operación en producción (incluidas
 > las lecturas) necesita la autorización expresa de EMMI, una por una. El
 > pase empieza solo con su «adelante con el pase».
