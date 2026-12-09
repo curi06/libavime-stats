@@ -12,6 +12,7 @@ import {
   ClipboardList,
   CreditCard,
   Globe,
+  Landmark,
   LayoutDashboard,
   LogOut,
   Palette,
@@ -27,8 +28,9 @@ import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso } from "@/app/components/ui";
 import { useRol } from "@/app/components/admin/RolContext";
+import type { RolTesoreria } from "@/lib/tesoreria";
 
-type Enlace = { ruta: string; texto: string; icono: LucideIcon; destacado?: boolean; soloAdmin?: boolean; externo?: boolean; funcion?: string };
+type Enlace = { ruta: string; texto: string; icono: LucideIcon; destacado?: boolean; soloAdmin?: boolean; externo?: boolean; funcion?: string; tesoreria?: boolean };
 
 const ENLACES: Enlace[] = [
   { ruta: "/admin", texto: "Inicio del panel", icono: LayoutDashboard },
@@ -39,6 +41,7 @@ const ENLACES: Enlace[] = [
   { ruta: "/admin/actividades", texto: "Actividades", icono: CalendarHeart },
   { ruta: "/planilla", texto: "Planilla en vivo", icono: ClipboardList },
   { ruta: "/admin/instagram", texto: "Editor de Instagram", icono: Palette, funcion: "instagram" },
+  { ruta: "/admin/tesoreria", texto: "Tesorería", icono: Landmark, tesoreria: true },
   { ruta: "/admin/miembros", texto: "Miembros", icono: UsersRound, soloAdmin: true },
   { ruta: "/admin/temporadas", texto: "Temporadas", icono: CalendarRange, soloAdmin: true },
   { ruta: "/admin/configuracion", texto: "Configuración de la liga", icono: Settings, soloAdmin: true },
@@ -57,11 +60,14 @@ export default function AdminSidebar({
   esAdministrador = false,
   rol = "",
   funciones = null,
+  rolTesoreria = null,
 }: {
   esAdministrador?: boolean;
   rol?: string;
   /** Funciones del plan de la liga (las trae el layout en el servidor); null = no se pudo saber. */
   funciones?: string[] | null;
+  /** Rol en la tesorería; null = sin acceso (la entrada no aparece). */
+  rolTesoreria?: RolTesoreria | null;
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -102,7 +108,7 @@ export default function AdminSidebar({
         e.ruta === "/admin/jugadores" ? { ...e, texto: "Mi equipo" } : e
       )
     : ENLACES.filter(
-        (e) => (!e.soloAdmin || esAdministrador) && (!e.funcion || funciones === null || funciones.includes(e.funcion))
+        (e) => (!e.soloAdmin || esAdministrador) && (!e.tesoreria || rolTesoreria !== null) && (!e.funcion || funciones === null || funciones.includes(e.funcion))
       ));
   const activo = (e: Enlace) => {
     if (e.externo) return false; // la página pública no es una sección del panel

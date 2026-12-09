@@ -3,6 +3,7 @@
 import { createContext, useContext, type ReactNode } from "react";
 import { Aviso } from "@/app/components/ui";
 import { nombreRol } from "@/lib/planes";
+import type { RolTesoreria } from "@/lib/tesoreria";
 
 type EquipoEntrenador = { id: number; nombre: string };
 type ValorRol = {
@@ -10,6 +11,8 @@ type ValorRol = {
   esAdministrador: boolean;
   esEntrenador: boolean;
   equipoEntrenador: EquipoEntrenador | null;
+  /** Rol en la tesorería de la liga (null: sin acceso o el plan no la incluye). */
+  rolTesoreria: RolTesoreria | null;
 };
 
 const RolContext = createContext<ValorRol>({
@@ -17,20 +20,23 @@ const RolContext = createContext<ValorRol>({
   esAdministrador: false,
   esEntrenador: false,
   equipoEntrenador: null,
+  rolTesoreria: null,
 });
 
 export function RolProvider({
   rol,
   equipoEntrenador = null,
+  rolTesoreria = null,
   children,
 }: {
   rol: string;
   equipoEntrenador?: EquipoEntrenador | null;
+  rolTesoreria?: RolTesoreria | null;
   children: ReactNode;
 }) {
   return (
     <RolContext.Provider
-      value={{ rol, esAdministrador: rol === "Administrador", esEntrenador: rol === "Entrenador", equipoEntrenador }}
+      value={{ rol, esAdministrador: rol === "Administrador", esEntrenador: rol === "Entrenador", equipoEntrenador, rolTesoreria }}
     >
       {children}
     </RolContext.Provider>

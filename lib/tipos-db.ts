@@ -281,3 +281,108 @@ export type ActividadLigaBD = {
   creado_en: string;
   actualizado_en: string;
 };
+
+/* ---- Tesorería (migración 021): todas las tablas llevan liga_id ---- */
+
+export type AdminCuentaBD = {
+  id: number;
+  nombre: string;
+  tipo: string;
+  saldo_inicial: number;
+  activa: boolean;
+  liga_id: string;
+};
+
+export type AdminCategoriaBD = {
+  id: number;
+  nombre: string;
+  tipo: "Ingreso" | "Egreso";
+  activa: boolean;
+  liga_id: string;
+};
+
+export type AdminIntegranteBD = {
+  id: number;
+  nombre: string;
+  apellido: string | null;
+  telefono: string | null;
+  correo: string | null;
+  tipo: string;
+  estado: string;
+  jugador_id: number | null;
+  fecha_ingreso: string | null;
+  liga_id: string;
+};
+
+export type AdminCuotaBD = {
+  id: number;
+  temporada_id: number | null;
+  integrante_id: number | null;
+  nombre: string;
+  monto: number;
+  fecha_vencimiento: string | null;
+  estado: "Pendiente" | "Parcial" | "Pagada" | "Cancelada";
+  observacion: string | null;
+  liga_id: string;
+};
+
+export type AdminPagoBD = {
+  id: number;
+  cuota_id: number;
+  cuenta_id: number | null;
+  fecha: string;
+  monto: number;
+  metodo_pago: string | null;
+  referencia: string | null;
+  observacion: string | null;
+  liga_id: string;
+};
+
+export type AdminIngresoBD = {
+  id: number;
+  temporada_id: number | null;
+  categoria_id: number | null;
+  integrante_id: number | null;
+  cuenta_id: number | null;
+  fecha: string;
+  concepto: string;
+  monto: number;
+  metodo_pago: string | null;
+  observacion: string | null;
+  liga_id: string;
+};
+
+export type AdminEgresoBD = {
+  id: number;
+  temporada_id: number | null;
+  categoria_id: number | null;
+  cuenta_id: number | null;
+  fecha: string;
+  concepto: string;
+  monto: number;
+  metodo_pago: string | null;
+  beneficiario: string | null;
+  observacion: string | null;
+  liga_id: string;
+};
+
+export type AdminActividadBD = {
+  id: number;
+  temporada_id: number | null;
+  nombre: string;
+  tipo: string;
+  fecha: string | null;
+  hora: string | null;
+  lugar: string | null;
+  observacion: string | null;
+  liga_id: string;
+};
+
+export type AdminAsistenciaBD = {
+  id: number;
+  actividad_id: number;
+  integrante_id: number;
+  estado: "Presente" | "Ausente" | "Excusado" | "Tarde";
+  observacion: string | null;
+  liga_id: string;
+};

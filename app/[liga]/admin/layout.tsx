@@ -7,6 +7,7 @@ import { RolProvider } from "@/app/components/admin/RolContext";
 import { obtenerLiga } from "@/lib/liga-servidor";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
 import { nombreCortoLiga, rutaLiga } from "@/lib/liga";
+import { rolTesoreriaValido } from "@/lib/tesoreria";
 
 export const metadata = { title: "Administración", robots: { index: false } };
 
@@ -58,12 +59,16 @@ export default async function AdminLayout({
     if (equipoId != null && equipo) equipoEntrenador = { id: equipo.id, nombre: equipo.nombre };
   }
 
+  // Rol en la tesorería (null si el plan no la incluye o la persona no tiene rol).
+  const { data: rolTes } = await supabase.rpc("rol_tesoreria", { p_liga: liga.id });
+  const rolTesoreria = rolTesoreriaValido(rolTes);
+
   return (
     <div className="flex min-h-screen flex-col bg-fondo md:flex-row">
-      <AdminSidebar esAdministrador={rol === "Administrador"} rol={String(rol)} funciones={funciones} />
+      <AdminSidebar esAdministrador={rol === "Administrador"} rol={String(rol)} funciones={funciones} rolTesoreria={rolTesoreria} />
 
       <main className="min-w-0 flex-1 p-4 pt-20 md:p-10">
-        <RolProvider rol={String(rol)} equipoEntrenador={equipoEntrenador}>
+        <RolProvider rol={String(rol)} equipoEntrenador={equipoEntrenador} rolTesoreria={rolTesoreria}>
           {rol === "Administrador" && <AvisoPlan />}
           <ContenidoPanel funciones={funciones}>{children}</ContenidoPanel>
         </RolProvider>

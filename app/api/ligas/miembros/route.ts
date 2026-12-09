@@ -3,11 +3,14 @@ import { verificarAdministrador } from "@/lib/admin-auth";
 import { resolverLiga, supabaseServicio, type LigaApi } from "@/lib/liga-api";
 import { invitarUsuario } from "@/lib/invitaciones";
 import { LIGA_HISTORICA } from "@/lib/liga";
-import { exigirCupo, exigirEscritura, respuestaErrorPlan } from "@/lib/plan";
+import { exigirCupo, exigirEscritura, exigirFuncion, respuestaErrorPlan } from "@/lib/plan";
 
 export const runtime = "nodejs";
 
-const ROLES = ["Administrador", "Planilla", "Consulta", "Entrenador"] as const;
+/** Roles de tesorería: sin planilla, sin equipo, no cuentan para los límites del plan; exigen la función "tesoreria". */
+const esRolTesoreria = (rol: unknown) => rol === "Tesorero" || rol === "Asistencia";
+
+const ROLES = ["Administrador", "Planilla", "Consulta", "Entrenador", "Tesorero", "Asistencia"] as const;
 type Rol = (typeof ROLES)[number];
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -124,7 +127,7 @@ export async function POST(request: Request) {
     const nombre = String(cuerpo.nombre ?? "").trim().slice(0, 120);
     const rol: Rol = ROLES.includes(cuerpo.rol) ? cuerpo.rol : "Consulta";
     // Entrenador nunca anota; Administrador y Planilla sí; Consulta solo con la casilla marcada.
-    const puedePlanilla = rol === "Entrenador" ? false : rol !== "Consulta" || cuerpo.puede_planilla === true;
+    const puedePlanilla = rol === "Entrenador" || esRolTesoreria(rol) ? false : rol !== "Consulta" || cuerpo.puede_planilla === true;
     const equipoId = rol === "Entrenador" ? idEquipo(cuerpo.equipo_id) : null;
 
     if (!CORREO.test(correo) || correo.length > 200) {
@@ -143,6 +146,10 @@ export async function POST(request: Request) {
 
     const soloLectura = await exigirEscritura(p.liga.id);
     if (soloLectura) return soloLectura;
+    if (esRolTesoreria(rol)) {
+      const sinFuncion = await exigirFuncion(p.liga.id, "tesoreria");
+      if (sinFuncion) return sinFuncion;
+    }
     // Recurso del plan que ocuparía el nuevo miembro (Consulta sin planilla no cuenta).
     const recurso =
       rol === "Administrador"
@@ -249,6 +256,11 @@ export async function PATCH(request: Request) {
       cambios.puede_planilla = false;
     } else if (cambios.rol !== undefined) {
       cambios.equipo_id = null;
+      if (esRolTesoreria(cambios.rol)) {
+        const sinFuncion = await exigirFuncion(p.liga.id, "tesoreria");
+        if (sinFuncion) return sinFuncion;
+        cambios.puede_planilla = false;
+      }
     } else if (cuerpo.equipo_id !== undefined) {
       // Solo cambia el equipo: el miembro debe ser ya un entrenador.
       const equipoId = idEquipo(cuerpo.equipo_id);

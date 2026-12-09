@@ -12,7 +12,7 @@ type Miembro = {
   usuario_id: string;
   nombre: string | null;
   correo: string | null;
-  rol: "Administrador" | "Planilla" | "Consulta" | "Entrenador";
+  rol: "Administrador" | "Planilla" | "Consulta" | "Entrenador" | "Tesorero" | "Asistencia";
   puede_planilla: boolean;
   equipo_id?: number | null;
   activo: boolean;
@@ -31,6 +31,8 @@ const DESCRIPCION_ROL = {
   Planilla: "Registra estadísticas y marcadores en la planilla.",
   Consulta: "Solo puede ver el panel.",
   Entrenador: "Ve su equipo, los partidos y las estadísticas; solo edita la foto, el número y la posición de sus jugadores.",
+  Tesorero: "Maneja cuentas, cuotas, pagos, ingresos y egresos.",
+  Asistencia: "Maneja integrantes, actividades y asistencias.",
 } as const;
 
 export default function MiembrosPage() {
@@ -45,6 +47,7 @@ export default function MiembrosPage() {
   const [nuevo, setNuevo] = useState({ nombre: "", correo: "", rol: "Planilla" as Miembro["rol"], equipo_id: "" });
   const [aEntrenador, setAEntrenador] = useState<{ id: string; equipo: string } | null>(null);
   const [incluyeEntrenadores, setIncluyeEntrenadores] = useState(true);
+  const [incluyeTesoreria, setIncluyeTesoreria] = useState(true);
   const equiposActivos = equipos.filter((e) => e.activo !== false);
   const [enviando, setEnviando] = useState(false);
   const [enlace, setEnlace] = useState<{ url: string; nombre: string } | null>(null);
@@ -55,7 +58,9 @@ export default function MiembrosPage() {
   useEffect(() => {
     let vigente = true;
     void supabase.rpc("funciones_liga", { p_liga: liga.id }).then(({ data }) => {
-      if (vigente && Array.isArray(data)) setIncluyeEntrenadores((data as string[]).includes("entrenadores"));
+      if (!vigente || !Array.isArray(data)) return;
+      setIncluyeEntrenadores((data as string[]).includes("entrenadores"));
+      setIncluyeTesoreria((data as string[]).includes("tesoreria"));
     });
     return () => {
       vigente = false;
@@ -133,7 +138,7 @@ export default function MiembrosPage() {
     const cuerpo =
       rol === "Entrenador"
         ? { usuario_id: m.usuario_id, rol, equipo_id: equipoId }
-        : { usuario_id: m.usuario_id, rol, puede_planilla: rol !== "Consulta" };
+        : { usuario_id: m.usuario_id, rol, puede_planilla: rol !== "Consulta" && rol !== "Tesorero" && rol !== "Asistencia" };
     if (await llamar("PATCH", cuerpo)) {
       setMensaje(`Rol de ${m.nombre ?? m.correo} actualizado a ${nombreRol(rol)}.`);
       void cargar();
@@ -149,10 +154,13 @@ export default function MiembrosPage() {
 
   const nombreEquipo = (id: number | null | undefined) => equipos.find((e) => e.id === id)?.nombre ?? "Sin equipo";
 
+  const rolNoDisponible = (r: string) =>
+    (r === "Entrenador" && !incluyeEntrenadores) || ((r === "Tesorero" || r === "Asistencia") && !incluyeTesoreria);
+
   const opcionesRol = (r: string) => (
-    <option key={r} value={r} disabled={r === "Entrenador" && !incluyeEntrenadores}>
+    <option key={r} value={r} disabled={rolNoDisponible(r)}>
       {nombreRol(r)}
-      {r === "Entrenador" && !incluyeEntrenadores ? " (Disponible en Quinteto Liga Pro)" : ""}
+      {rolNoDisponible(r) ? " (Disponible en Quinteto Liga Pro)" : ""}
     </option>
   );
 
@@ -208,6 +216,7 @@ export default function MiembrosPage() {
         </div>
         <p className="mt-2 text-sm text-tenue">{DESCRIPCION_ROL[nuevo.rol]}</p>
         {!incluyeEntrenadores && <p className="mt-1 text-sm text-tenue">Entrenador: disponible en Quinteto Liga Pro.</p>}
+        {!incluyeTesoreria && <p className="mt-1 text-sm text-tenue">Tesorero y Asistencia: disponibles en Quinteto Liga Pro.</p>}
         <Boton type="submit" cargando={enviando} textoCargando="Enviando…" className="mt-4">
           Invitar
         </Boton>

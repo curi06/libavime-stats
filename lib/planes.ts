@@ -31,6 +31,7 @@ export const COLOR_ESTADO: Record<EstadoSuscripcion, string> = {
 
 /** El valor guardado del rol sigue siendo "Planilla"; en pantalla se llama "Anotador". */
 export const nombreRol = (rol: string) => (rol === "Planilla" ? "Anotador" : rol);
+// Tesorero y Asistencia (tesorería) se muestran con su propio nombre.
 
 /** "RD$ 1,500" (separador de miles). */
 export function formatoPrecio(valor: number | null | undefined) {
