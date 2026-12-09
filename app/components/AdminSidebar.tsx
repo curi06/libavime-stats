@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   BarChart3,
   CalendarDays,
+  CalendarHeart,
   CalendarRange,
   CircleUserRound,
   ClipboardList,
@@ -35,6 +36,7 @@ const ENLACES: Enlace[] = [
   { ruta: "/admin/equipos", texto: "Equipos", icono: Shield },
   { ruta: "/admin/partidos", texto: "Partidos", icono: CalendarDays },
   { ruta: "/admin/estadisticas", texto: "Estadísticas", icono: BarChart3, destacado: true },
+  { ruta: "/admin/actividades", texto: "Actividades", icono: CalendarHeart },
   { ruta: "/planilla", texto: "Planilla en vivo", icono: ClipboardList },
   { ruta: "/admin/instagram", texto: "Editor de Instagram", icono: Palette, funcion: "instagram" },
   { ruta: "/admin/miembros", texto: "Miembros", icono: UsersRound, soloAdmin: true },

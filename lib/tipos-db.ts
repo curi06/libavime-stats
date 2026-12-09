@@ -255,3 +255,29 @@ export type SuscripcionPlataforma = {
   vence_el: string | null;
   cancelada_en: string | null;
 };
+
+/** Fila de `actividades_liga` (migración 018): calendario de actividades del año de cada liga. */
+export type ActividadLigaBD = {
+  id: number;
+  liga_id: string;
+  tipo:
+    | "aniversario"
+    | "inauguracion"
+    | "inicio_torneo"
+    | "fin_torneo"
+    | "viaje_nacional"
+    | "viaje_internacional"
+    | "amistoso"
+    | "otro";
+  titulo: string;
+  descripcion: string | null;
+  fecha_inicio: string;
+  fecha_fin: string | null;
+  hora: string | null;
+  lugar: string | null;
+  rival: string | null;
+  resultado: string | null;
+  publica: boolean;
+  creado_en: string;
+  actualizado_en: string;
+};
