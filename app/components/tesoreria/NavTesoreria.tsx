@@ -8,13 +8,17 @@ import { rutaLiga } from "@/lib/liga";
 import { puedeVer } from "@/lib/tesoreria";
 
 const SECCIONES = [
-  { href: "/admin/tesoreria", texto: "Resumen", finanzas: false },
-  { href: "/admin/tesoreria/cuentas", texto: "Cuentas", finanzas: true },
-  { href: "/admin/tesoreria/categorias", texto: "Categorías", finanzas: true },
-  { href: "/admin/tesoreria/cuotas", texto: "Cuotas", finanzas: true },
-  { href: "/admin/tesoreria/pagos", texto: "Pagos", finanzas: true },
-  { href: "/admin/tesoreria/ingresos", texto: "Ingresos", finanzas: true },
-  { href: "/admin/tesoreria/egresos", texto: "Egresos", finanzas: true },
+  { href: "/admin/tesoreria", texto: "Resumen", area: null },
+  { href: "/admin/tesoreria/cuentas", texto: "Cuentas", area: "finanzas" as const },
+  { href: "/admin/tesoreria/categorias", texto: "Categorías", area: "finanzas" as const },
+  { href: "/admin/tesoreria/cuotas", texto: "Cuotas", area: "finanzas" as const },
+  { href: "/admin/tesoreria/pagos", texto: "Pagos", area: "finanzas" as const },
+  { href: "/admin/tesoreria/ingresos", texto: "Ingresos", area: "finanzas" as const },
+  { href: "/admin/tesoreria/egresos", texto: "Egresos", area: "finanzas" as const },
+  { href: "/admin/tesoreria/integrantes", texto: "Integrantes", area: "operacion" as const },
+  { href: "/admin/tesoreria/actividades", texto: "Actividades", area: "operacion" as const },
+  { href: "/admin/tesoreria/asistencias", texto: "Asistencias", area: "operacion" as const },
+  { href: "/admin/tesoreria/reportes", texto: "Reportes", area: "finanzas" as const },
 ];
 
 /** Pestañas de la tesorería: solo las secciones que el rol puede ver. */
@@ -22,9 +26,8 @@ export default function NavTesoreria() {
   const { liga, ruta } = useLiga();
   const { rolTesoreria } = useRol();
   const pathname = (usePathname() ?? "").replace(/\/$/, "");
-  const verFinanzas = puedeVer(rolTesoreria, "finanzas");
 
-  const visibles = SECCIONES.filter((s) => !s.finanzas || verFinanzas);
+  const visibles = SECCIONES.filter((s) => !s.area || puedeVer(rolTesoreria, s.area));
   if (visibles.length < 2) return null;
 
   return (

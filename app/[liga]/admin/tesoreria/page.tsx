@@ -28,7 +28,7 @@ type Datos = {
   cuotas: Pick<AdminCuotaBD, "id" | "temporada_id" | "monto" | "estado" | "fecha_vencimiento">[];
   pagos: Pick<AdminPagoBD, "cuota_id" | "cuenta_id" | "monto">[];
   integrantesActivos: number;
-  actividades: Pick<AdminActividadBD, "id" | "temporada_id">[];
+  actividades: Pick<AdminActividadBD, "id" | "temporada_id" | "fecha">[];
   asistencias: Pick<AdminAsistenciaBD, "actividad_id">[];
 };
 
@@ -101,7 +101,7 @@ export default function TesoreriaPage() {
             .eq("liga_id", idLiga)
             .eq("estado", "Activo"),
           traerTodo<Datos["actividades"][number]>((d, h) =>
-            supabase.from("admin_actividades").select("id, temporada_id").eq("liga_id", idLiga).order("id").range(d, h)
+            supabase.from("admin_actividades").select("id, temporada_id, fecha").eq("liga_id", idLiga).order("id").range(d, h)
           ),
           traerTodo<Datos["asistencias"][number]>((d, h) =>
             supabase.from("admin_asistencias").select("id, actividad_id").eq("liga_id", idLiga).order("id").range(d, h)
@@ -135,6 +135,7 @@ export default function TesoreriaPage() {
     const ids = new Set(deLaTemporada.map((a) => a.id));
     return {
       actividades: deLaTemporada.length,
+      proximas: deLaTemporada.filter((a) => (a.fecha ?? "") >= fechaHoyLiga()).length,
       asistencias: datos.asistencias.filter((a) => ids.has(a.actividad_id)).length,
     };
   }, [datos.actividades, datos.asistencias, temporadaId]);
@@ -226,20 +227,14 @@ export default function TesoreriaPage() {
 
           {verOperacion && (
             <Tarjeta titulo="Operación">
-              <div className="grid gap-3 sm:grid-cols-3">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <TarjetaCifra titulo="Integrantes activos" valor={datos.integrantesActivos} />
                 <TarjetaCifra titulo="Actividades de la temporada" valor={operacion.actividades} />
+                <TarjetaCifra titulo="Próximas actividades" valor={operacion.proximas} />
                 <TarjetaCifra titulo="Asistencias registradas" valor={operacion.asistencias} />
               </div>
             </Tarjeta>
           )}
-
-          <Tarjeta titulo="Próximamente">
-            <ul className="list-inside list-disc space-y-1 text-tenue">
-              <li>Integrantes, actividades y asistencias</li>
-              <li>Reportes</li>
-            </ul>
-          </Tarjeta>
         </div>
       )}
     </div>

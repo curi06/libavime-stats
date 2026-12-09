@@ -175,3 +175,13 @@ export function cuotaVencida(cuota: Pick<AdminCuotaBD, "fecha_vencimiento" | "es
     (cuota.estado === "Pendiente" || cuota.estado === "Parcial")
   );
 }
+
+/** Operación: tipos de integrante y de actividad, y estados de asistencia. */
+export const TIPOS_INTEGRANTE = ["Jugador", "Entrenador", "Directivo", "Árbitro", "Mesa técnica", "Organizador", "Otro"] as const;
+export const TIPOS_ACTIVIDAD = ["Liga", "Partido", "Reunión", "Actividad especial", "Otro"] as const;
+export const ESTADOS_ASISTENCIA = ["Presente", "Ausente", "Excusado", "Tarde"] as const;
+
+/** "40%" (0% si no hay total). */
+export function porcentajeDe(valor: number, total: number) {
+  return total ? `${Math.round((valor / total) * 100)}%` : "0%";
+}
