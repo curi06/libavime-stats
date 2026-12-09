@@ -176,6 +176,39 @@ export type CuentaPago = { banco: string; tipo: string; numero: string; titular:
 /** Valor de `plataforma_configuracion` clave 'datos_pago'. */
 export type DatosPago = { cuentas: CuentaPago[]; instrucciones: string; whatsapp: string };
 
+export type TipoAviso = "prueba_7" | "prueba_1" | "vence_7" | "vence_1" | "pago_confirmado" | "pago_rechazado";
+
+/** Fila de `avisos_liga(p_liga)`; `datos` varía según el tipo. */
+export type AvisoLiga = {
+  tipo: TipoAviso;
+  clave: string;
+  datos: {
+    vence_el?: string;
+    faltan?: number;
+    plan?: string;
+    cancelada?: boolean;
+    ciclo?: string;
+    estado?: string;
+    periodo_desde?: string | null;
+    periodo_hasta?: string | null;
+    motivo?: string | null;
+  };
+};
+
+/** Fila de `vencimientos_semana()`. */
+export type VencimientoSemana = {
+  liga_id: string;
+  slug: string;
+  nombre: string;
+  plan_codigo: string | null;
+  ciclo: CicloSuscripcion | null;
+  vence_el: string;
+  estado: "prueba" | "activa" | "gracia" | "solo_lectura";
+  contacto_nombre: string | null;
+  contacto_telefono: string | null;
+  whatsapp_enviado: boolean;
+};
+
 export type EstadoPago = "pendiente" | "confirmado" | "rechazado" | "anulado";
 export type MetodoPago = "transferencia" | "deposito" | "efectivo" | "paypal" | "otro";
 

@@ -7,6 +7,7 @@ import EnlaceInvitacion from "@/app/components/EnlaceInvitacion";
 import { supabase } from "@/lib/supabase";
 import { COLOR_ESTADO, ETIQUETA_ESTADO, formatoFecha, textoLimite } from "@/lib/planes";
 import PagosPlataforma from "@/app/components/plataforma/PagosPlataforma";
+import VencimientosSemana from "@/app/components/plataforma/VencimientosSemana";
 import AccionesSuscripcion from "@/app/components/plataforma/AccionesSuscripcion";
 import type {
   CuentaPago, DatosPago, PagoPlataforma, PlanBD, ResumenLigaPlataforma, SuscripcionPlataforma,
@@ -206,6 +207,8 @@ export default function PlataformaPage() {
       <div className="mx-auto max-w-5xl">
         <h1 className="text-2xl md:text-3xl font-extrabold text-tinta">Quinteto Pro · Plataforma</h1>
         <p className="mt-1 text-tenue">Solicitudes de ligas nuevas y estado de las ligas.</p>
+
+        <VencimientosSemana pagosPendientes={pagosPendientes.length} />
 
         <section className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-5">
           {resumen.map((r) => (

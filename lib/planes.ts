@@ -184,3 +184,15 @@ export function precioDePlan(
   if (!plan) return null;
   return ciclo === "anual" ? plan.precio_anual_dop : plan.precio_mensual_dop;
 }
+
+/** Solo dígitos; un celular dominicano de 10 dígitos (809, 829, 849) lleva el 1 de país delante. */
+export function normalizarTelefonoRD(telefono: string | null | undefined): string {
+  const digitos = (telefono ?? "").replace(/\D/g, "");
+  return digitos.length === 10 && /^(809|829|849)/.test(digitos) ? `1${digitos}` : digitos;
+}
+
+/** Enlace de WhatsApp con texto prellenado; sin número, WhatsApp deja elegir el contacto. */
+export function enlaceWhatsApp(numero: string | null | undefined, texto: string): string {
+  const digitos = (numero ?? "").replace(/\D/g, "");
+  return `https://wa.me/${digitos}?text=${encodeURIComponent(texto)}`;
+}

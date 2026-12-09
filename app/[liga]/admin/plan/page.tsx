@@ -58,6 +58,13 @@ function Barra({ texto, usado, max, unidad = "" }: { texto: string; usado: numbe
           style={{ width: max == null ? "0%" : `${pct}%` }}
         />
       </div>
+      {alerta && (
+        <p className="mt-1 text-xs font-bold text-error">
+          {pct >= 100
+            ? "Llegaste al límite: no podrás añadir más hasta liberar cupo o cambiar de plan."
+            : "Estás cerca del límite de tu plan."}
+        </p>
+      )}
     </div>
   );
 }
