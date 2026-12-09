@@ -17,7 +17,9 @@ import type { ActividadLigaBD } from "@/lib/tipos-db";
 
 /** Fecha de la actividad con su año (sin repetirlo si el rango ya lo incluye). */
 function fechaConAnio(a: ActividadLigaBD) {
-  const texto = rangoFechas(a.fecha_inicio, a.fecha_fin);
+  // En mitad de la frase el día va en minúscula: "…, jueves 13 de mayo de 2027".
+  const rango = rangoFechas(a.fecha_inicio, a.fecha_fin);
+  const texto = rango.charAt(0).toLowerCase() + rango.slice(1);
   const anio = String(anioDe(a.fecha_inicio));
   return texto.includes(anio) ? texto : `${texto} de ${anio}`;
 }

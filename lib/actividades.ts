@@ -36,17 +36,30 @@ function partes(fecha: string) {
   return { a, m, d };
 }
 
-/** "12 de marzo" o, si abarca varios días, "12–15 de marzo" (con ambos meses si cambian; con año solo si cambia de año). */
+export const DIAS_SEMANA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+
+/** Día de la semana de una fecha "AAAA-MM-DD" (sin desfase de zona horaria). */
+function diaSemana(a: number, m: number, d: number) {
+  return DIAS_SEMANA[new Date(Date.UTC(a, m - 1, d)).getUTCDay()];
+}
+
+/**
+ * Fecha con el día de la semana: "Sábado 13 de mayo" o, si abarca varios días,
+ * "Viernes 5 al miércoles 10 de agosto" (con ambos meses si cambian y con el
+ * año solo si cambia de año; la página ya muestra el año elegido).
+ */
 export function rangoFechas(inicio: string, fin?: string | null) {
   const i = partes(inicio);
   if (!i.a || !i.m || !i.d) return "";
-  if (!fin || fin.slice(0, 10) === inicio.slice(0, 10)) return `${i.d} de ${MESES[i.m - 1]}`;
+  const mayuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const di = diaSemana(i.a, i.m, i.d);
+  if (!fin || fin.slice(0, 10) === inicio.slice(0, 10)) return mayuscula(`${di} ${i.d} de ${MESES[i.m - 1]}`);
   const f = partes(fin);
-  if (!f.a || !f.m || !f.d) return `${i.d} de ${MESES[i.m - 1]}`;
-  // Dentro del mismo año no se repite el año (la página ya muestra el año elegido).
-  if (f.a === i.a && f.m === i.m) return `${i.d}–${f.d} de ${MESES[i.m - 1]}`;
-  if (f.a === i.a) return `${i.d} de ${MESES[i.m - 1]} – ${f.d} de ${MESES[f.m - 1]}`;
-  return `${i.d} de ${MESES[i.m - 1]} de ${i.a} – ${f.d} de ${MESES[f.m - 1]} de ${f.a}`;
+  if (!f.a || !f.m || !f.d) return mayuscula(`${di} ${i.d} de ${MESES[i.m - 1]}`);
+  const df = diaSemana(f.a, f.m, f.d);
+  if (f.a === i.a && f.m === i.m) return mayuscula(`${di} ${i.d} al ${df} ${f.d} de ${MESES[i.m - 1]}`);
+  if (f.a === i.a) return mayuscula(`${di} ${i.d} de ${MESES[i.m - 1]} al ${df} ${f.d} de ${MESES[f.m - 1]}`);
+  return mayuscula(`${di} ${i.d} de ${MESES[i.m - 1]} de ${i.a} al ${df} ${f.d} de ${MESES[f.m - 1]} de ${f.a}`);
 }
 
 /** "HH:MM:SS" -> "HH:MM". */
