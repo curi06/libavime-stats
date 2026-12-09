@@ -107,10 +107,12 @@ atexit.register(_final)
 s, r = req('GET', '/rest/v1/planes?select=codigo,precio_mensual_dop,precio_anual_dop,max_equipos,max_jugadores,funciones&order=orden')
 cat = {p['codigo']: p for p in r} if s == 200 else {}
 check('Visitante ve el catálogo de 4 planes', list(cat) == ['free_trial', 'basico', 'liga', 'liga_pro'])
-check('Precios del catálogo: 0 / 1,000 / 1,500 / 2,000 al mes',
-      [float(cat[c]['precio_mensual_dop']) for c in cat] == [0, 1000, 1500, 2000])
-check('Precios anuales con 20 % de descuento: 9,600 / 14,400 / 19,200',
-      [float(cat[c]['precio_anual_dop']) for c in ['basico', 'liga', 'liga_pro']] == [9600, 14400, 19200])
+check('Precios del catálogo: 0 / 1,000 / 1,700 / 2,500 al mes (020)',
+      [float(cat[c]['precio_mensual_dop']) for c in cat] == [0, 1000, 1700, 2500])
+check('Precios anuales con 20 % de descuento: 9,600 / 16,320 / 24,000 (020)',
+      [float(cat[c]['precio_anual_dop']) for c in ['basico', 'liga', 'liga_pro']] == [9600, 16320, 24000])
+check('Límites de equipos y jugadores: 4/40 · 6/72 · 10/120 · ilimitados (020)',
+      [(cat[c]['max_equipos'], cat[c]['max_jugadores']) for c in cat] == [(4, 40), (6, 72), (10, 120), (None, None)])
 check('Free Trial: PDF básico sí, Instagram no (Decisión 1)',
       'pdf_basico' in cat['free_trial']['funciones'] and 'instagram' not in cat['free_trial']['funciones'])
 check('Liga Pro: equipos y jugadores ilimitados', cat['liga_pro']['max_equipos'] is None and cat['liga_pro']['max_jugadores'] is None)

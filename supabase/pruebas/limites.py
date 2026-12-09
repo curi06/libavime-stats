@@ -137,24 +137,24 @@ check('Dos altas simultáneas por el último cupo: entra una sola (P4)',
 
 # --- 2. Jugadores: carga masiva (P3) ----------------------------------
 sql(f"""insert into public.jugadores (nombre, slug, equipo, liga_id)
-        select 'Jugador ' || g, 'jugador-' || g, 'Límite 2', '{TL}' from generate_series(1, 55) g""")
+        select 'Jugador ' || g, 'jugador-' || g, 'Límite 2', '{TL}' from generate_series(1, 35) g""")
 lote = [{'nombre': f'Masivo {n}', 'slug': f'masivo-{n}', 'equipo': 'Límite 2', 'liga_id': TL} for n in range(10)]
 s, r = req('POST', '/rest/v1/jugadores', lote, A)
-check('Carga masiva de 10 con 5 cupos: rechazada completa (P3)', s >= 400 and 'LIMITE_PLAN:jugadores:60' in str(r) and contar('jugadores') == 55, r)
+check('Carga masiva de 10 con 5 cupos: rechazada completa (P3)', s >= 400 and 'LIMITE_PLAN:jugadores:40' in str(r) and contar('jugadores') == 35, r)
 s, r = req('POST', '/rest/v1/jugadores', lote[:5], A)
-check('Carga masiva de 5 con 5 cupos: entra', s == 201 and contar('jugadores') == 60, r)
+check('Carga masiva de 5 con 5 cupos: entra', s == 201 and contar('jugadores') == 40, r)
 
 # --- 3. Bajada de plan (P7) -------------------------------------------
 suscripcion('liga', 'mensual')
 sql(f"""insert into public.equipos (nombre, slug, liga_id)
-        select 'Extra ' || g, 'extra-' || g, '{TL}' from generate_series(1, 8) g""")
-check('En Quinteto Liga caben 12 equipos', contar('equipos') == 12)
+        select 'Extra ' || g, 'extra-' || g, '{TL}' from generate_series(1, 6) g""")
+check('En Quinteto Liga caben 10 equipos', contar('equipos') == 10)
 suscripcion('basico', 'mensual')
 s, r = req('POST', '/rest/v1/equipos', equipo(13), A)
-check('Bajada a Básico: los 12 se conservan y el 13 se rechaza (P7)', contar('equipos') == 12 and s >= 400 and 'LIMITE_PLAN:equipos:8' in str(r), r)
+check('Bajada a Básico: los 10 se conservan y el 11 se rechaza (P7)', contar('equipos') == 10 and s >= 400 and 'LIMITE_PLAN:equipos:6' in str(r), r)
 sql(f"update public.equipos set activo = false where liga_id = '{TL}' and slug like 'extra-%' and slug <= 'extra-5'")
 s, r = req('POST', '/rest/v1/equipos', equipo(13), A)
-check('Tras desactivar 5 (quedan 7), se puede crear uno (P7)', s == 201, r)
+check('Tras desactivar 5 (quedan 5), se puede crear uno (P7)', s == 201, r)
 suscripcion()
 
 # --- 4. Miembros (P8, base) -------------------------------------------

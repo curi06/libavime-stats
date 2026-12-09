@@ -129,9 +129,9 @@ s, r = nuevo_pago(plan='free_trial')
 check('No se paga Free Trial', s >= 400 and 'PAGO_PLAN_NO_VALIDO' in str(r), r)
 s, r = nuevo_pago(fecha=mas(1))
 check('Fecha del comprobante futura: rechazada (G16)', s >= 400 and 'PAGO_FECHA_FUTURA' in str(r), r)
-s, r = nuevo_pago(plan='liga', ciclo='anual', monto=14400)
+s, r = nuevo_pago(plan='liga', ciclo='anual', monto=16320)
 p_anual = r[0] if s == 201 else {}
-check('Pago anual de Liga: monto esperado 14,400 (G10)', float(p_anual.get('monto_esperado_dop', 0)) == 14400, r)
+check('Pago anual de Liga: monto esperado 16,320 (G10, catálogo 020)', float(p_anual.get('monto_esperado_dop', 0)) == 16320, r)
 s, r = nuevo_pago()
 s, r = nuevo_pago()
 check('Cuarto pago pendiente de la misma liga: rechazado (G12)', s >= 400 and 'PAGO_MAXIMO_PENDIENTES' in str(r), r)
@@ -183,14 +183,14 @@ check('En gracia: vence_el = anterior + 1 mes, sin huecos (G6)',
       s == 200 and x['vence_el'] == un_mes(vence_ant) and x['inicio_el'] == mas(-2), (r, x, vence_ant))
 
 # --- 5. Cambio de plan anual (G10, G11) -------------------------------
-s, r = rpc('confirmar_pago', {'p_pago': p_anual['id'], 'p_monto_final': 13900, 'p_notas': 'Crédito por días no usados'}, P)
+s, r = rpc('confirmar_pago', {'p_pago': p_anual['id'], 'p_monto_final': 15800, 'p_notas': 'Crédito por días no usados'}, P)
 x = sus()
 check('Cambio a Liga anual: efectivo al confirmar, +12 meses desde hoy (G10, G11)',
       s == 200 and x['plan_codigo'] == 'liga' and x['ciclo'] == 'anual' and x['inicio_el'] == HOY and x['vence_el'] == un_mes(HOY, 12), (r, x))
 s, r = rpc('funciones_liga', {'p_liga': TP})
 check('…y el plan nuevo habilita Instagram de inmediato (G11)', s == 200 and 'instagram' in r, r)
 aud = sql(f"select despues->'pago'->>'monto_final_dop' as m from public.auditoria where entidad_id = '{p_anual['id']}' and accion = 'confirmar_pago'")
-check('Monto final con crédito guardado y auditado (G15, base)', aud and float(aud[0]['m']) == 13900, aud)
+check('Monto final con crédito guardado y auditado (G15, base)', aud and float(aud[0]['m']) == 15800, aud)
 
 # --- 6. Rechazo, anulación y pago directo -----------------------------
 s, r = nuevo_pago()
@@ -205,7 +205,7 @@ s, r = rpc('anular_pago', {'p_pago': p_r['id'], 'p_motivo': 'x'}, P)
 check('Anular un pago que no está confirmado: no se permite', s >= 400 and 'PAGO_NO_CONFIRMADO' in str(r), r)
 s, r = rpc('anular_pago', {'p_pago': p1['id'], 'p_motivo': 'Pago duplicado'}, P)
 check('Anular un pago confirmado: queda anulado y la suscripción no cambia', s == 200 and r['estado'] == 'anulado' and sus() == antes, r)
-s, r = rpc('registrar_pago_directo', {'p_liga': TP, 'p_plan': 'liga_pro', 'p_ciclo': 'mensual', 'p_monto': 2000, 'p_metodo': 'efectivo',
+s, r = rpc('registrar_pago_directo', {'p_liga': TP, 'p_plan': 'liga_pro', 'p_ciclo': 'mensual', 'p_monto': 2500, 'p_metodo': 'efectivo',
                                       'p_referencia': 'Recibo 1', 'p_fecha_pago': HOY, 'p_notas': 'Pago en mano'}, P)
 check('Pago directo de EMMI: nace confirmado y cambia el plan', s == 200 and r['pago']['estado'] == 'confirmado' and sus()['plan_codigo'] == 'liga_pro', r)
 n = sql(f"select count(*) as n from public.notificaciones where liga_id = '{TP}' and tipo = 'pago_confirmado'")[0]['n']
