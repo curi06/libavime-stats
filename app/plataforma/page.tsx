@@ -79,6 +79,8 @@ export default function PlataformaPage() {
   const [pagosHistorial, setPagosHistorial] = useState<PagoPlataforma[]>([]);
   const [suscripciones, setSuscripciones] = useState<Record<string, SuscripcionPlataforma>>({});
   const [guardandoPago, setGuardandoPago] = useState(false);
+  // Resultado del guardado, junto al botón (los avisos generales salen arriba).
+  const [avisoPago, setAvisoPago] = useState<{ tipo: "exito" | "error"; texto: string } | null>(null);
   const [slugs, setSlugs] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -113,14 +115,24 @@ export default function PlataformaPage() {
 
   async function guardarPago() {
     setGuardandoPago(true);
-    setError("");
-    setMensaje("");
-    const { error: fallo } = await supabase
+    setAvisoPago(null);
+    const { data: guardado, error: fallo } = await supabase
       .from("plataforma_configuracion")
-      .upsert({ clave: "datos_pago", datos: pago, actualizado_en: new Date().toISOString() });
+      .upsert({ clave: "datos_pago", datos: pago, actualizado_en: new Date().toISOString() })
+      .select("datos")
+      .maybeSingle();
     setGuardandoPago(false);
-    if (fallo) return setError("No se pudieron guardar los datos de pago.");
-    setMensaje("Datos de pago guardados.");
+    if (fallo || !guardado) {
+      console.error("Error guardando los datos de pago:", fallo);
+      return setAvisoPago({
+        tipo: "error",
+        texto: `No se pudieron guardar los datos de pago${fallo?.message ? `: ${fallo.message}` : "."}`,
+      });
+    }
+    // Mostrar exactamente lo que quedó guardado en la base.
+    const d = (guardado.datos ?? {}) as Partial<DatosPago>;
+    setPago({ cuentas: d.cuentas ?? [], instrucciones: d.instrucciones ?? "", whatsapp: d.whatsapp ?? "" });
+    setAvisoPago({ tipo: "exito", texto: "Datos de pago guardados. Ya los ven las ligas en «Mi plan»." });
   }
 
   const cambiarCuenta = (i: number, campo: keyof CuentaPago, valor: string) =>
@@ -406,6 +418,11 @@ export default function PlataformaPage() {
             <Boton cargando={guardandoPago} textoCargando="Guardando…" onClick={() => void guardarPago()}>
               Guardar datos de pago
             </Boton>
+            {avisoPago && (
+              <div role="status">
+                <Aviso tipo={avisoPago.tipo}>{avisoPago.texto}</Aviso>
+              </div>
+            )}
           </div>
         </section>
 
