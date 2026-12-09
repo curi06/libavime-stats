@@ -14,6 +14,7 @@
 | D · Cobros | `93b948a` | `014_pagos.sql` | Tabla `pagos`, bucket privado `comprobantes`, RPC de cobro, auditoría inmutable |
 | E · Entrenadores | `2980553` | `015_entrenadores.sql` | Rol Entrenador con `equipo_id` |
 | F · Avisos | `aec6e3d` | `016_avisos.sql` | Solo funciones |
+| Permisos | (ver commit de la guía) | `017_privilegios_tablas_nuevas.sql` | Quita a anon y authenticated los privilegios por defecto que producción da a las tablas nuevas (TRUNCATE, etc.); deja solo los que usa la aplicación |
 
 Cada migración tiene su `_revertir.sql`. La 008 sigue **fuera** del pase.
 
@@ -29,6 +30,27 @@ Cada migración tiene su `_revertir.sql`. La 008 sigue **fuera** del pase.
    pase, ~30 minutos).
 3. Decidir si en este pase se aplica también la mitigación **4b** (listado
    público de `libavime-disenos`, ver `PASE_A_PRODUCCION.md`).
+
+## Resultado del paso 0 (producción, 2026-12-09, una consulta read_only autorizada)
+
+- 007, 009 y 010 **aplicadas**; 008 **no** (correcto); ninguna tabla ni
+  función de 011–016 existe todavía.
+- Única liga: LIBAVIME, activa. 4 equipos, 44 jugadores, 2 administradores,
+  1 anotador, 1 Consulta, 69,2 MB. Queda en Liga Pro de cortesía: sin
+  límites que la afecten.
+- Acceso de LIBAVIME: 2 administradores en `miembros_liga` y 2 en
+  `admin_usuarios`, **ninguno sin su fila nueva**; EMMI registrada en
+  plataforma.
+- Ninguna liga con dos temporadas activas.
+- Roles: Administrador, Consulta y Consulta con planilla; restricción
+  `miembros_liga_rol_check` con el nombre esperado por la 015.
+- Buckets sin límites (la 011 los fija). **1 archivo de más de 5 MB** ya
+  guardado: se conserva; el límite solo afecta a subidas nuevas.
+- Paso 4b: las políticas de listado público de diseños siguen activas.
+- ⚠️ **Diferencia con PRUEBAS:** en producción las tablas y funciones nuevas
+  reciben por defecto todos los privilegios para anon y authenticated. Las
+  funciones de 011–016 ya los revocan una a una; para las tablas se añade la
+  **017** (ver arriba). La RLS ya protegía las filas.
 
 ## Paso 0 · Lecturas previas (solo lectura, una autorización cada una)
 
@@ -59,11 +81,12 @@ verificación antes de pasar a la siguiente:
 | 4 | `014_pagos.sql` | Tabla `pagos`; bucket `comprobantes` privado; trigger `auditoria_inmutable` |
 | 5 | `015_entrenadores.sql` | Restricción de roles con Entrenador; `mi_rol_en_liga` de un admin de LIBAVIME sigue siendo Administrador |
 | 6 | `016_avisos.sql` | Funciones `avisos_liga` y `vencimientos_semana` |
+| 7 | `017_privilegios_tablas_nuevas.sql` | `has_table_privilege('anon', 'public.suscripciones', 'TRUNCATE')` = falso en las seis tablas; `planes` legible por anon |
 | (4b) | Mitigación de diseños, solo si EMMI la autoriza | Ver `PASE_A_PRODUCCION.md` |
 
 Si una falla, su transacción se deshace entera: **no seguir** y revisar.
 Para deshacer migraciones ya aplicadas, los `_revertir.sql` en orden inverso
-(016 → 011). ⚠️ `014_pagos_revertir.sql` borra el historial de pagos y
+(017 → 011; la 017 no necesita reversión). ⚠️ `014_pagos_revertir.sql` borra el historial de pagos y
 `015_entrenadores_revertir.sql` borra las membresías de entrenador.
 
 Entre el paso 2 y el paso 3 el sitio sigue sirviendo el código actual
@@ -101,6 +124,9 @@ los despliegues y la hora del pase.
 - **Base:** `_revertir.sql` en orden inverso, solo con autorización.
 
 ## Ensayo previo (en PRUEBAS) — hecho el 2026-12-09
+
+- 017 aplicada en PRUEBAS el 2026-12-09: TRUNCATE cerrado en las seis tablas
+  y las 9 suites de nuevo **301/301**.
 
 - Código de producción `5997fbd` sobre PRUEBAS con 011–016: 11 páginas
   públicas y 10 del panel de LIBAVIME → todas 200, **0 errores** de
