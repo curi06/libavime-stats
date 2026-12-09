@@ -1,5 +1,17 @@
 # Quinteto Pro · Pase a producción de la tesorería unificada
 
+> **Pase hecho el 2026-12-09.** Paso 0 correcto (LIBAVIME en Liga Pro de
+> cortesía, sin vencimiento). Respaldo en `~/Respaldos/quinteto-pro/2026-12-09-1831/`
+> (solo en el Mac de EMMI). 021, 022 y 023 aplicadas en producción, cada una
+> con su autorización y su comprobación correcta. `main` = `ab09e86`; EMMI
+> promovió `dpl_7qgSHKpVanCzDB1dM3BuX5FYYAp3` y verificó la tesorería en vivo.
+> Para volver atrás solo el código: promover `dpl_chW9BbJttkT2vBZKiYwLfSxCzj5D`
+> (`23b4978`). U3: LIBAVIME ADM redirige a la tesorería nueva (`libavime-admin`
+> `0d59553`; volver atrás: promover `dpl_GgpXhj7eCSDFMYj4eaxmG6AFHLVn`). Los 4
+> usuarios activos de la app antigua están en Miembros; el de Asistencia figura
+> como Consulta y conserva su rol por `admin_usuarios` (no borrar esa tabla al
+> retirar la app sin antes cambiarle el rol en Miembros).
+
 > **Esta guía no autoriza nada.** Cada operación en producción (incluidas
 > las lecturas) necesita la autorización expresa de EMMI, una por una. El
 > pase empieza solo con su «adelante con el pase».
