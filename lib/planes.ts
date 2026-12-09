@@ -121,6 +121,7 @@ export function traducirErrorPlan(error: unknown): string {
     }
   }
   if (m.includes("SOLO_LECTURA")) return TEXTO_SOLO_LECTURA;
+  if (m.includes("TESORERIA_OTRA_LIGA")) return "Ese registro pertenece a otra liga.";
   if (m.includes("FUNCION_NO_INCLUIDA")) return TEXTO_FUNCION_NO_INCLUIDA;
   if (esErrorDeEntrenador(error)) return TEXTO_ENTRENADOR;
   return m;

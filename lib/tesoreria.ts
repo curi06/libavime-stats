@@ -45,6 +45,22 @@ export function fechaHoyLiga() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Santo_Domingo" }).format(new Date());
 }
 
+/** Tipos de cuenta y métodos de pago (iguales a los de la tesorería antigua). */
+export const TIPOS_CUENTA = ["Efectivo", "Banco", "Transferencia", "Otro"] as const;
+export const METODOS_PAGO = ["Efectivo", "Transferencia", "Depósito", "Cheque", "Otro"] as const;
+
+/** Saldo actual de una cuenta: saldo_inicial + ingresos + pagos - egresos de esa cuenta. */
+export function saldoActualCuenta(
+  cuenta: Pick<AdminCuentaBD, "id" | "saldo_inicial">,
+  ingresos: Pick<AdminIngresoBD, "cuenta_id" | "monto">[],
+  pagos: Pick<AdminPagoBD, "cuenta_id" | "monto">[],
+  egresos: Pick<AdminEgresoBD, "cuenta_id" | "monto">[]
+) {
+  const de = (filas: { cuenta_id: number | null; monto: number | null }[]) =>
+    filas.filter((f) => f.cuenta_id === cuenta.id).reduce((t, f) => t + Number(f.monto || 0), 0);
+  return Number(cuenta.saldo_inicial || 0) + de(ingresos) + de(pagos) - de(egresos);
+}
+
 const suma = (filas: { monto: number | null }[]) => filas.reduce((t, f) => t + Number(f.monto || 0), 0);
 
 export type ResumenFinanzas = {
@@ -130,4 +146,11 @@ export function calcularResumen(args: {
     cobranza: totalCuotas === 0 ? 0 : Math.min(Math.round((totalPagos / totalCuotas) * 100), 100),
     hayMovimientos: ingresosT.length + egresosT.length + cuotasT.length + pagosT.length > 0,
   };
+}
+
+/** "2026-12-09" → "09/12/2026" (sin desfase de zona horaria). */
+export function fechaCorta(fecha: string | null | undefined): string {
+  if (!fecha) return "—";
+  const [a, m, d] = fecha.slice(0, 10).split("-");
+  return a && m && d ? `${d}/${m}/${a}` : fecha;
 }

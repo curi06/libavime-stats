@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { useLiga } from "@/app/components/LigaContext";
 import { useRol } from "@/app/components/admin/RolContext";
+import NavTesoreria from "@/app/components/tesoreria/NavTesoreria";
 import TarjetaCifra from "@/app/components/tesoreria/TarjetaCifra";
 import { Aviso, Campo, Tarjeta, TituloPagina } from "@/app/components/ui";
 import { temporadaActivaDe } from "@/lib/liga";
@@ -188,6 +189,8 @@ export default function TesoreriaPage() {
         Tesorería
       </TituloPagina>
 
+      <NavTesoreria />
+
       {error && (
         <div className="mb-4">
           <Aviso tipo="error">{error}</Aviso>
@@ -233,10 +236,9 @@ export default function TesoreriaPage() {
 
           <Tarjeta titulo="Próximamente">
             <ul className="list-inside list-disc space-y-1 text-tenue">
-              <li>Cuentas y categorías</li>
-              <li>Ingresos y egresos</li>
               <li>Cuotas y pagos</li>
               <li>Integrantes, actividades y asistencias</li>
+              <li>Reportes</li>
             </ul>
           </Tarjeta>
         </div>
