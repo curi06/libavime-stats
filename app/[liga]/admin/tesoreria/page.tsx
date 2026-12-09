@@ -236,7 +236,6 @@ export default function TesoreriaPage() {
 
           <Tarjeta titulo="Próximamente">
             <ul className="list-inside list-disc space-y-1 text-tenue">
-              <li>Cuotas y pagos</li>
               <li>Integrantes, actividades y asistencias</li>
               <li>Reportes</li>
             </ul>

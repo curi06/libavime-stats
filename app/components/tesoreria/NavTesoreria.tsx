@@ -11,6 +11,8 @@ const SECCIONES = [
   { href: "/admin/tesoreria", texto: "Resumen", finanzas: false },
   { href: "/admin/tesoreria/cuentas", texto: "Cuentas", finanzas: true },
   { href: "/admin/tesoreria/categorias", texto: "Categorías", finanzas: true },
+  { href: "/admin/tesoreria/cuotas", texto: "Cuotas", finanzas: true },
+  { href: "/admin/tesoreria/pagos", texto: "Pagos", finanzas: true },
   { href: "/admin/tesoreria/ingresos", texto: "Ingresos", finanzas: true },
   { href: "/admin/tesoreria/egresos", texto: "Egresos", finanzas: true },
 ];

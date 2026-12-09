@@ -154,3 +154,24 @@ export function fechaCorta(fecha: string | null | undefined): string {
   const [a, m, d] = fecha.slice(0, 10).split("-");
   return a && m && d ? `${d}/${m}/${a}` : fecha;
 }
+
+/** Estado de una cuota según lo pagado (una cuota cancelada sigue cancelada). */
+export function estadoCuota(
+  monto: number,
+  pagado: number,
+  estadoActual: AdminCuotaBD["estado"]
+): AdminCuotaBD["estado"] {
+  if (estadoActual === "Cancelada") return "Cancelada";
+  if (pagado <= 0) return "Pendiente";
+  if (pagado >= monto) return "Pagada";
+  return "Parcial";
+}
+
+/** Vencida: su fecha de vencimiento ya pasó y aún no está pagada ni cancelada. */
+export function cuotaVencida(cuota: Pick<AdminCuotaBD, "fecha_vencimiento" | "estado">, hoy: string) {
+  return (
+    !!cuota.fecha_vencimiento &&
+    cuota.fecha_vencimiento < hoy &&
+    (cuota.estado === "Pendiente" || cuota.estado === "Parcial")
+  );
+}
