@@ -50,14 +50,15 @@ export default function Navbar() {
 
   return (
     <nav aria-label="Principal" className="sticky top-0 z-30 w-full bg-liga text-liga-texto shadow-md">
-      <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4">
-        <Link href={ruta("/")} className="flex items-center gap-3 py-2 font-black text-lg">
-          <Image src={logo} alt="" width={40} height={40} className="object-contain" />
-          <span>{nombre}</span>
+      <div className="mx-auto flex min-h-16 max-w-6xl items-center justify-between gap-3 px-4 xl:max-w-7xl">
+        <Link href={ruta("/")} className="flex min-w-0 items-center gap-3 py-2 font-black text-lg">
+          <Image src={logo} alt="" width={40} height={40} className="shrink-0 object-contain" />
+          {/* Un nombre largo se recorta en lugar de montarse sobre el menú */}
+          <span className="truncate">{nombre}</span>
         </Link>
 
-        {/* PC */}
-        <div className="hidden md:flex items-center gap-1">
+        {/* PC: solo cuando caben todos los enlaces y el selector (≥ 1280 px) */}
+        <div className="hidden shrink-0 items-center gap-1 xl:flex">
           {ENLACES.map((e) => (
             <Link
               key={e.ruta}
@@ -80,14 +81,14 @@ export default function Navbar() {
           aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
           aria-expanded={menuAbierto}
           aria-controls="menu-movil"
-          className="md:hidden flex h-11 w-11 items-center justify-center rounded-md text-2xl hover:bg-black/10"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-2xl hover:bg-black/10 xl:hidden"
         >
           <span aria-hidden="true">{menuAbierto ? "✕" : "☰"}</span>
         </button>
       </div>
 
       {menuAbierto && (
-        <div id="menu-movil" className="md:hidden border-t border-white/20 px-4 pb-4 pt-2">
+        <div id="menu-movil" className="border-t border-white/20 px-4 pb-4 pt-2 xl:hidden">
           <div className="flex flex-col gap-1">
             {ENLACES.map((e) => (
               <Link
