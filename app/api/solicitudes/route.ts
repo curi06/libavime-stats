@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { supabaseServicio } from "@/lib/liga-api";
+import { avisarPlataforma, NOMBRE_PLAN_CORREO } from "@/lib/correo";
 import { CODIGOS_PLAN } from "@/lib/planes";
 
 export const runtime = "nodejs";
@@ -62,6 +63,27 @@ export async function POST(request: Request) {
 
     const { error } = await servicio.from("solicitudes_liga").insert(solicitud);
     if (error) throw error;
+
+    // Aviso por correo a la plataforma, después de responder. Tope diario para
+    // que un abuso del formulario público no agote los envíos.
+    after(async () => {
+      const desde = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { count: recientes } = await servicio
+        .from("solicitudes_liga")
+        .select("id", { count: "exact", head: true })
+        .gte("creada_en", desde);
+      if ((recientes ?? 0) > 20) return;
+      await avisarPlataforma({
+        asunto: `Nueva solicitud de liga: ${solicitud.nombre_liga}`,
+        lineas: [
+          `La liga «${solicitud.nombre_liga}» pidió su cuenta en Quinteto Pro.`,
+          `Plan deseado: ${solicitud.plan_deseado ? NOMBRE_PLAN_CORREO[solicitud.plan_deseado] ?? solicitud.plan_deseado : "sin elegir"}.`,
+          "Los datos de contacto están en el panel de la plataforma.",
+        ],
+        enlace: "/plataforma",
+        textoEnlace: "Revisar la solicitud",
+      });
+    });
 
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {

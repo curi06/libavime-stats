@@ -1,8 +1,9 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { resolverLiga, supabaseServicio } from "@/lib/liga-api";
 import { verificarAdministrador } from "@/lib/admin-auth";
-import { traducirErrorPago } from "@/lib/planes";
+import { formatoPrecio, traducirErrorPago } from "@/lib/planes";
+import { avisarPlataforma, NOMBRE_PLAN_CORREO } from "@/lib/correo";
 
 export const runtime = "nodejs";
 
@@ -99,6 +100,22 @@ export async function POST(request: Request) {
     if (!conocido) console.error("Error registrando el pago:", fallo);
     return error(conocido ? mensaje : "No se pudo registrar el pago.", (fallo?.message ?? "").includes("PAGO_MAXIMO_PENDIENTES") ? 409 : conocido ? 400 : 500);
   }
+
+  // Aviso por correo a la plataforma para que confirme el pago (después de responder).
+  after(async () => {
+    const { data: datosLiga } = await servicio.from("ligas").select("nombre").eq("id", liga.id).maybeSingle();
+    const nombreLiga = datosLiga?.nombre ?? liga.slug;
+    await avisarPlataforma({
+      asunto: `Pago reportado: ${nombreLiga}`,
+      lineas: [
+        `La liga «${nombreLiga}» reportó un pago y espera su confirmación.`,
+        `Plan ${NOMBRE_PLAN_CORREO[plan] ?? plan}, ${ciclo === "anual" ? "anual" : "mensual"}: ${formatoPrecio(monto)}.`,
+        "El comprobante está en el panel de la plataforma.",
+      ],
+      enlace: "/plataforma",
+      textoEnlace: "Revisar el pago",
+    });
+  });
 
   return NextResponse.json({ pago: data }, { status: 201 });
 }
