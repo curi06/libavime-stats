@@ -13,7 +13,7 @@ import {
 const SECCIONES = new Set<string>(SECCIONES_LIGA);
 
 // Páginas de primer nivel que viven en el dominio de la plataforma.
-const PAGINAS_PLATAFORMA = new Set(["plataforma", "registro", "ligas", "quinteto", "terminos", "privacidad", "cuenta"]);
+const PAGINAS_PLATAFORMA = new Set(["plataforma", "registro", "ligas", "quinteto", "terminos", "privacidad", "cuenta", "app"]);
 // Se sirven igual en cualquier subdominio (la sesión es compartida).
 const PAGINAS_COMPARTIDAS = new Set(["login", "reset-password", "bienvenida"]);
 // Archivos generados por Next en la raíz de la plataforma.

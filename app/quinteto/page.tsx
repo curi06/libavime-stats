@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { esModoAppServidor } from "@/lib/modo-app-servidor";
 import Presentacion from "@/app/components/plataforma/Presentacion";
 
 export const metadata: Metadata = {
@@ -7,6 +9,7 @@ export const metadata: Metadata = {
     "Estadísticas automáticas, planilla en vivo y diseños para redes sociales para tu liga de baloncesto. Gratis durante el lanzamiento.",
 };
 
-export default function QuintetoPage() {
+export default async function QuintetoPage() {
+  if (await esModoAppServidor()) redirect("/app");
   return <Presentacion />;
 }

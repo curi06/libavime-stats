@@ -4,6 +4,7 @@ import { Balon, Boton } from "@/app/components/ui";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
 import { logoLiga, nombreCortoLiga, type Liga } from "@/lib/liga";
 import { enlaceLiga } from "@/lib/dominio";
+import { esModoAppServidor } from "@/lib/modo-app-servidor";
 
 export const metadata: Metadata = { title: "Ligas · Quinteto Pro" };
 export const dynamic = "force-dynamic";
@@ -18,6 +19,8 @@ export default async function LigasPage() {
     .order("nombre");
   const ligas = (data ?? []) as Pick<Liga, "id" | "slug" | "nombre" | "nombre_corto" | "ciudad" | "logo_url" | "color_primario">[];
 
+  const modoApp = await esModoAppServidor();
+
   return (
     <main className="min-h-screen bg-fondo px-4 py-12">
       <div className="mx-auto max-w-5xl">
@@ -25,9 +28,11 @@ export default async function LigasPage() {
           <Balon className="mx-auto h-12 w-12 text-orange-600" />
           <h1 className="mt-2 text-4xl font-extrabold text-tinta">Ligas en Quinteto Pro</h1>
           <p className="mt-2 text-tenue">Estadísticas, calendario y resultados de cada liga.</p>
-          <Link href="/quinteto" className="mt-3 inline-flex min-h-11 items-center font-bold text-orange-700 underline">
-            ¿Qué es Quinteto Pro?
-          </Link>
+          {!modoApp && (
+            <Link href="/quinteto" className="mt-3 inline-flex min-h-11 items-center font-bold text-orange-700 underline">
+              ¿Qué es Quinteto Pro?
+            </Link>
+          )}
         </header>
 
         <section className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -50,11 +55,13 @@ export default async function LigasPage() {
           ))}
         </section>
 
-        <div className="mt-12 text-center">
-          <Boton href="/registro" tamano="lg" className="max-w-full bg-orange-700! leading-snug text-white! hover:bg-orange-800!">
-            ¿Organizas una liga? Súmala a Quinteto Pro
-          </Boton>
-        </div>
+        {!modoApp && (
+          <div className="mt-12 text-center">
+            <Boton href="/registro" tamano="lg" className="max-w-full bg-orange-700! leading-snug text-white! hover:bg-orange-800!">
+              ¿Organizas una liga? Súmala a Quinteto Pro
+            </Boton>
+          </div>
+        )}
       </div>
     </main>
   );

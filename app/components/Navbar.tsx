@@ -6,6 +6,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useLiga } from "@/app/components/LigaContext";
 import SelectorTemporada from "@/app/components/SelectorTemporada";
+import { enlacePlataforma } from "@/lib/dominio";
+import { guardarUltimaLiga, useFavoritas } from "@/lib/favoritas";
+import { useModoApp } from "@/lib/modo-app";
 
 const ENLACES = [
   { ruta: "/", texto: "Inicio" },
@@ -21,8 +24,16 @@ const ENLACES = [
 ];
 
 export default function Navbar() {
-  const { ruta, nombre, logo } = useLiga();
+  const { ruta, nombre, logo, liga } = useLiga();
   const pathname = usePathname();
+  const modoApp = useModoApp();
+  const { favoritas, alternar } = useFavoritas();
+  const sigue = favoritas.includes(liga.slug);
+  // En la app: sin "Planilla" y se recuerda la última liga abierta.
+  const enlaces = modoApp ? ENLACES.filter((e) => e.ruta !== "/planilla") : ENLACES;
+  useEffect(() => {
+    if (modoApp) guardarUltimaLiga(liga.slug);
+  }, [modoApp, liga.slug]);
   // El menú queda abierto solo en la ruta donde se abrió: al navegar se cierra.
   const [abiertoEn, setAbiertoEn] = useState<string | null>(null);
   const menuAbierto = abiertoEn === pathname;
@@ -59,7 +70,7 @@ export default function Navbar() {
 
         {/* PC: solo cuando caben todos los enlaces y el selector (≥ 1280 px) */}
         <div className="hidden shrink-0 items-center gap-1 xl:flex">
-          {ENLACES.map((e) => (
+          {enlaces.map((e) => (
             <Link
               key={e.ruta}
               href={ruta(e.ruta)}
@@ -69,28 +80,59 @@ export default function Navbar() {
               {e.texto}
             </Link>
           ))}
+          {modoApp && (
+            <a href={enlacePlataforma("/app")} className={claseEnlace("/__ligas")}>
+              Ligas
+            </a>
+          )}
+          {modoApp && (
+            <button
+              type="button"
+              onClick={() => alternar(liga.slug)}
+              aria-pressed={sigue}
+              aria-label={sigue ? "Dejar de seguir" : "Seguir liga"}
+              title={sigue ? "Dejar de seguir" : "Seguir liga"}
+              className="flex h-11 w-11 items-center justify-center rounded-md text-2xl hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+            >
+              <span aria-hidden="true">{sigue ? "★" : "☆"}</span>
+            </button>
+          )}
           <div className="ml-2">
             <SelectorTemporada claro />
           </div>
         </div>
 
-        {/* Móvil */}
-        <button
-          type="button"
-          onClick={() => setMenuAbierto(!menuAbierto)}
-          aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
-          aria-expanded={menuAbierto}
-          aria-controls="menu-movil"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-2xl hover:bg-black/10 xl:hidden"
-        >
-          <span aria-hidden="true">{menuAbierto ? "✕" : "☰"}</span>
-        </button>
+        {/* Móvil (en la app, la ⭐ queda visible junto al menú) */}
+        <div className="flex shrink-0 items-center gap-1 xl:hidden">
+          {modoApp && (
+            <button
+              type="button"
+              onClick={() => alternar(liga.slug)}
+              aria-pressed={sigue}
+              aria-label={sigue ? "Dejar de seguir" : "Seguir liga"}
+              title={sigue ? "Dejar de seguir" : "Seguir liga"}
+              className="flex h-11 w-11 items-center justify-center rounded-md text-2xl hover:bg-black/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current"
+            >
+              <span aria-hidden="true">{sigue ? "★" : "☆"}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setMenuAbierto(!menuAbierto)}
+            aria-label={menuAbierto ? "Cerrar menú" : "Abrir menú"}
+            aria-expanded={menuAbierto}
+            aria-controls="menu-movil"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-2xl hover:bg-black/10"
+          >
+            <span aria-hidden="true">{menuAbierto ? "✕" : "☰"}</span>
+          </button>
+        </div>
       </div>
 
       {menuAbierto && (
         <div id="menu-movil" className="border-t border-white/20 px-4 pb-4 pt-2 xl:hidden">
           <div className="flex flex-col gap-1">
-            {ENLACES.map((e) => (
+            {enlaces.map((e) => (
               <Link
                 key={e.ruta}
                 href={ruta(e.ruta)}
@@ -100,6 +142,11 @@ export default function Navbar() {
                 {e.texto}
               </Link>
             ))}
+            {modoApp && (
+              <a href={enlacePlataforma("/app")} className={`flex min-h-11 items-center ${claseEnlace("/__ligas")}`}>
+                Ligas
+              </a>
+            )}
             <div className="pt-2">
               <SelectorTemporada claro />
             </div>
