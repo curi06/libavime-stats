@@ -190,6 +190,50 @@ function limpiarFondo(lienzo: HTMLCanvasElement, ctx: CanvasRenderingContext2D):
 /** Ruta nueva en el bucket "Ligas" para el logo de un patrocinador. */
 const rutaLogoPatrocinador = (ligaId: string) => `${ligaId}/patrocinador-${Date.now()}.png`;
 
+/** ¿Safari (incluido cualquier navegador del iPhone, que usa WebKit)? */
+const esSafari = () =>
+  typeof navigator !== "undefined" &&
+  (/iPad|iPhone|iPod/.test(navigator.userAgent) || /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent));
+
+/**
+ * Cambia cada <img> del cartel por una copia incrustada (data URL), reducida a
+ * un tamaño razonable y ya decodificada. Así Safari no deja huecos al capturar
+ * y el cartel no pesa de más en la memoria del teléfono.
+ */
+async function incrustarImagenes(nodo: HTMLElement) {
+  const LADO_MAX = 1400;
+  await Promise.all(
+    Array.from(nodo.querySelectorAll("img")).map(async (imagen) => {
+      const fuente = imagen.currentSrc || imagen.src;
+      if (!fuente || fuente.startsWith("data:")) return imagen.decode().catch(() => undefined);
+      try {
+        const respuesta = await fetch(fuente, { cache: "force-cache" });
+        if (!respuesta.ok) throw new Error(String(respuesta.status));
+        const blob = await respuesta.blob();
+        const url = URL.createObjectURL(blob);
+        try {
+          const copia = new Image();
+          copia.src = url;
+          await copia.decode();
+          const escala = Math.min(1, LADO_MAX / Math.max(copia.naturalWidth, copia.naturalHeight));
+          const lienzo = document.createElement("canvas");
+          lienzo.width = Math.max(1, Math.round(copia.naturalWidth * escala));
+          lienzo.height = Math.max(1, Math.round(copia.naturalHeight * escala));
+          lienzo.getContext("2d")?.drawImage(copia, 0, 0, lienzo.width, lienzo.height);
+          const datos = blob.type === "image/jpeg" ? lienzo.toDataURL("image/jpeg", 0.92) : lienzo.toDataURL("image/png");
+          // Se conserva el tamaño mostrado: el encuadre usa el ancho en px, no el tamaño natural.
+          imagen.src = datos;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      } catch {
+        /* si no se puede, queda la imagen original */
+      }
+      await imagen.decode().catch(() => undefined);
+    })
+  );
+}
+
 export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, nombreLiga, temporada, fase, logo, equipos }: Props) {
   // Logos de los patrocinadores (hasta 3): se guardan en la liga
   // (ligas.configuracion.patrocinadores + bucket "Ligas"), así salen en
@@ -334,12 +378,18 @@ export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, no
     setError("");
     try {
       await document.fonts.ready;
-      await Promise.all(
-        Array.from(plantilla.querySelectorAll("img")).map((imagen) => imagen.decode().catch(() => undefined))
-      );
+      // Safari (iPhone) omite las imágenes al convertir el cartel si no están
+      // incrustadas y ya decodificadas: se incrustan antes de capturar.
+      await incrustarImagenes(plantilla);
       const { toPng } = await import("html-to-image");
       // La vista en pantalla solo reduce el cartel: se captura a tamaño real.
-      const png = await toPng(plantilla, { cacheBust: true, pixelRatio: 1, width: medidas.ancho, height: medidas.alto });
+      const opciones = { pixelRatio: 1, width: medidas.ancho, height: medidas.alto };
+      // En Safari la primera captura sale sin imágenes: se "calienta" con capturas previas.
+      if (esSafari()) {
+        await toPng(plantilla, opciones);
+        await toPng(plantilla, opciones);
+      }
+      const png = await toPng(plantilla, opciones);
       await guardarArchivo(
         png,
         esPortada
