@@ -2,6 +2,7 @@ import { after, NextResponse } from "next/server";
 import { supabaseServicio } from "@/lib/liga-api";
 import { avisarPlataforma, NOMBRE_PLAN_CORREO } from "@/lib/correo";
 import { CODIGOS_PLAN } from "@/lib/planes";
+import { esSlugReservado } from "@/lib/dominio";
 
 export const runtime = "nodejs";
 
@@ -28,6 +29,9 @@ export async function POST(request: Request) {
       mensaje: texto(cuerpo.mensaje, 1000) || null,
       plan_deseado: (CODIGOS_PLAN as readonly string[]).includes(cuerpo.plan_deseado) ? String(cuerpo.plan_deseado) : null,
     };
+
+    // Una dirección reservada no se guarda: la plataforma asignará otra al aprobar.
+    if (solicitud.slug_deseado && esSlugReservado(solicitud.slug_deseado)) solicitud.slug_deseado = null;
 
     if (solicitud.nombre_liga.length < 3) {
       return NextResponse.json({ error: "Escribe el nombre de la liga." }, { status: 400 });

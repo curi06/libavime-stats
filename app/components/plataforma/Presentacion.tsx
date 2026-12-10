@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { BarChart3, CalendarDays, Palette, Shield, Smartphone, Trophy } from "lucide-react";
 import { Balon } from "@/app/components/ui";
+import { enlaceLiga } from "@/lib/dominio";
+import { LIGA_HISTORICA } from "@/lib/liga";
 
 // Página de presentación de Quinteto Pro (para ligas que quieren unirse).
 // Se muestra en /quinteto y, cuando el dominio sea de la plataforma, en "/".
@@ -151,7 +153,7 @@ export default function Presentacion() {
               Pro: planilla en vivo, finales, MVP y diseños para Instagram.
             </p>
           </div>
-          <Link href="/libavime" className="rounded-2xl bg-white px-6 py-3 font-black text-tinta">
+          <Link href={enlaceLiga(LIGA_HISTORICA)} className="rounded-2xl bg-white px-6 py-3 font-black text-tinta">
             Ver una liga de ejemplo →
           </Link>
         </div>

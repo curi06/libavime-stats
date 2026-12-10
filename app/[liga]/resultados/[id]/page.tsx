@@ -10,6 +10,8 @@ import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
 import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga } from "@/lib/liga";
+import { imagenCompartirLiga } from "@/lib/dominio";
+import { SITIO } from "@/lib/sitio";
 import { traerTodo } from "@/lib/paginar";
 
 type Partido = {
@@ -104,7 +106,7 @@ export async function generateMetadata({
 function metadatosCompartir(titulo: string, ligaNombre: string, descripcion: string, slugLiga: string): Metadata {
   const completo = `${titulo} · ${ligaNombre}`;
   // Al definir openGraph aquí se pierde la imagen del layout: se agrega la de la liga.
-  const imagen = `/${slugLiga}/opengraph-image`;
+  const imagen = imagenCompartirLiga(slugLiga);
   return {
     title: { absolute: completo },
     description: descripcion,
@@ -193,7 +195,7 @@ export default async function PartidoPage({
 
   const partido = partidoData as Partido | null;
   const cabeceras = await headers();
-  const hostSitio = cabeceras.get("host") ?? "libavime.vercel.app";
+  const hostSitio = cabeceras.get("host") ?? new URL(SITIO).host;
   const protocoloSitio =
     cabeceras.get("x-forwarded-proto") ?? (hostSitio.startsWith("localhost") ? "http" : "https");
   const origenSitio = `${protocoloSitio}://${hostSitio}`;

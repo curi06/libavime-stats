@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Aviso, Boton, Campo } from "@/app/components/ui";
 import EnlaceInvitacion from "@/app/components/EnlaceInvitacion";
 import { supabase } from "@/lib/supabase";
+import { direccionLiga, enlaceLiga } from "@/lib/dominio";
 import { COLOR_ESTADO, ETIQUETA_ESTADO, formatoFecha, textoLimite } from "@/lib/planes";
 import PagosPlataforma from "@/app/components/plataforma/PagosPlataforma";
 import VencimientosSemana from "@/app/components/plataforma/VencimientosSemana";
@@ -261,14 +262,14 @@ export default function PlataformaPage() {
                     <div className="flex-1">
                       <Campo
                         etiqueta="Dirección de la liga"
-                        ayuda={`Quedará en /${slug}`}
+                        ayuda={`Quedará en ${direccionLiga(slug)}`}
                         value={slug}
                         onChange={(e) => setSlugs((a) => ({ ...a, [s.id]: sugerirSlug(e.target.value) }))}
                       />
                     </div>
                     <Boton
                       disabled={ocupado}
-                      onClick={() => void accion({ accion: "aprobar", solicitud_id: s.id, slug }, `✅ ${s.nombre_liga} creada en /${slug}.`, s)}
+                      onClick={() => void accion({ accion: "aprobar", solicitud_id: s.id, slug }, `✅ ${s.nombre_liga} creada en ${direccionLiga(slug)}.`, s)}
                       className="bg-exito! text-white!"
                     >
                       Aprobar y crear liga
@@ -295,10 +296,10 @@ export default function PlataformaPage() {
               {ligas.map((l) => (
                 <li key={l.id} className="flex flex-col gap-3 p-5 md:flex-row md:flex-wrap md:items-center md:justify-between">
                   <div>
-                    <Link href={`/${l.slug}`} className="inline-flex min-h-11 items-center font-extrabold text-tinta hover:underline">
+                    <Link href={enlaceLiga(l.slug)} className="inline-flex min-h-11 items-center font-extrabold text-tinta hover:underline">
                       {l.nombre_corto ?? l.nombre}
                     </Link>
-                    <p className="text-sm text-tenue">/{l.slug} · {l.ciudad ?? "—"}</p>
+                    <p className="text-sm text-tenue">{direccionLiga(l.slug)} · {l.ciudad ?? "—"}</p>
                     {planes[l.id] && (
                       <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-tenue">
                         <span className="font-bold text-tinta">{planes[l.id].plan_nombre ?? "Sin plan"}</span>

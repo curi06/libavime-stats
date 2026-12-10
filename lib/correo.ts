@@ -10,7 +10,7 @@
 // Los avisos llevan lo mínimo (nombre de la liga, plan, monto) y un enlace a
 // /plataforma: los datos personales se consultan allí, no viajan por correo.
 
-const SITIO = process.env.NEXT_PUBLIC_SITIO_URL?.trim() || "https://libavime.vercel.app";
+import { urlPlataforma } from "./dominio";
 
 function escapar(texto: string) {
   return texto.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
@@ -39,7 +39,7 @@ export async function avisarPlataforma(aviso: Aviso): Promise<boolean> {
   const para = process.env.CORREO_AVISOS_PARA?.trim();
   if (!clave || !de || !para) return false;
 
-  const url = `${SITIO}${aviso.enlace}`;
+  const url = urlPlataforma(aviso.enlace);
   const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#111">
 ${aviso.lineas.map((l) => `<p style="margin:0 0 10px">${escapar(l)}</p>`).join("\n")}
 <p style="margin:18px 0"><a href="${escapar(url)}" style="background:#111;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${escapar(aviso.textoEnlace)}</a></p>

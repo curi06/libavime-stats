@@ -1,11 +1,11 @@
 import { ImageResponse } from "next/og";
 import { createClient } from "@supabase/supabase-js";
+import { SITIO } from "@/lib/sitio";
 import { logoLiga, nombreCortoLiga, type Liga } from "@/lib/liga";
 
 // Ícono de "app" de cada liga (pantalla de inicio del celular): su logo
 // sobre su color. Tamaños: 180 (iPhone), 192 y 512 (Android).
 const TAMANOS = new Set([180, 192, 512]);
-const SITIO = process.env.NEXT_PUBLIC_SITIO_URL?.trim() || "https://libavime.vercel.app";
 
 async function logoComoDato(ruta: string) {
   try {

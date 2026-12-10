@@ -1,5 +1,5 @@
 import { obtenerLiga } from "@/lib/liga-servidor";
-import { LIGA_HISTORICA, nombreCortoLiga } from "@/lib/liga";
+import { LIGA_HISTORICA, nombreCortoLiga, rutaLiga } from "@/lib/liga";
 
 // Manifiesto de "app" de cada liga: al agregarla a la pantalla de inicio
 // del celular, aparece con su nombre, su ícono y abre en su página.
@@ -34,17 +34,17 @@ export async function GET(
           { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
         ]
       : [
-          { src: `/${liga.slug}/icono/192`, sizes: "192x192", type: "image/png" },
-          { src: `/${liga.slug}/icono/512`, sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: rutaLiga(liga.slug, "/icono/192"), sizes: "192x192", type: "image/png" },
+          { src: rutaLiga(liga.slug, "/icono/512"), sizes: "512x512", type: "image/png", purpose: "any" },
         ];
 
   const manifiesto = {
-    id: `/${liga.slug}`,
+    id: rutaLiga(liga.slug),
     name: liga.nombre,
     short_name: nombreBajoIcono(nombreCortoLiga(liga)),
     description: liga.descripcion ?? `Estadísticas, resultados y calendario de ${liga.nombre}.`,
-    start_url: `/${liga.slug}`,
-    scope: `/${liga.slug}`,
+    start_url: rutaLiga(liga.slug),
+    scope: rutaLiga(liga.slug),
     display: "standalone",
     orientation: "portrait",
     background_color: "#ffffff",

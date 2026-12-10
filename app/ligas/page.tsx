@@ -2,7 +2,8 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Balon, Boton } from "@/app/components/ui";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
-import { logoLiga, nombreCortoLiga, rutaLiga, type Liga } from "@/lib/liga";
+import { logoLiga, nombreCortoLiga, type Liga } from "@/lib/liga";
+import { enlaceLiga } from "@/lib/dominio";
 
 export const metadata: Metadata = { title: "Ligas · Quinteto Pro" };
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export default async function LigasPage() {
           {ligas.map((liga) => (
             <Link
               key={liga.id}
-              href={rutaLiga(liga.slug)}
+              href={enlaceLiga(liga.slug)}
               className="flex items-center gap-4 rounded-2xl border border-linea bg-superficie p-5 transition hover:bg-fondo"
               style={{ borderTop: `6px solid ${liga.color_primario}` }}
             >

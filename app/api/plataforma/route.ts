@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { verificarAdminPlataforma } from "@/lib/plataforma-auth";
 import { supabaseServicio } from "@/lib/liga-api";
 import { LIGA_HISTORICA } from "@/lib/liga";
+import { esSlugReservado, urlPlataformaDesde } from "@/lib/dominio";
 import { invitarUsuario } from "@/lib/invitaciones";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
 import type { ResumenLigaPlataforma } from "@/lib/tipos-db";
@@ -9,13 +10,6 @@ import type { ResumenLigaPlataforma } from "@/lib/tipos-db";
 export const runtime = "nodejs";
 
 const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-const SLUGS_RESERVADOS = new Set([
-  "admin", "api", "login", "logout", "registro", "plataforma", "ligas",
-  "bienvenida", "cuenta", "quinteto", "quinteto-pro", "planilla", "calendario",
-  "clasificacion", "equipos", "estadisticas", "jugadores", "mvp", "partidos",
-  "resultados", "galeria", "ayuda", "precios", "contacto", "terminos", "privacidad",
-  "static", "public",
-]);
 const ESTADOS = ["activa", "pendiente", "suspendida"];
 
 /** Panel de plataforma: solicitudes y ligas. */
@@ -162,7 +156,7 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
-    if (SLUGS_RESERVADOS.has(slug)) {
+    if (esSlugReservado(slug)) {
       return NextResponse.json({ error: "Esa dirección está reservada." }, { status: 409 });
     }
 
@@ -196,7 +190,7 @@ export async function POST(request: Request) {
         servicio,
         correo,
         solicitud.contacto_nombre,
-        `${origen}/bienvenida?liga=${encodeURIComponent(slug)}`
+        urlPlataformaDesde(origen, `/bienvenida?liga=${encodeURIComponent(slug)}`)
       );
       if (resultado.error !== undefined) {
         return NextResponse.json(

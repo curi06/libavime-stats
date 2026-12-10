@@ -4,6 +4,7 @@ import { resolverLiga, supabaseServicio, type LigaApi } from "@/lib/liga-api";
 import { invitarUsuario } from "@/lib/invitaciones";
 import { LIGA_HISTORICA } from "@/lib/liga";
 import { exigirCupo, exigirEscritura, exigirFuncion, respuestaErrorPlan } from "@/lib/plan";
+import { urlPlataformaDesde } from "@/lib/dominio";
 
 export const runtime = "nodejs";
 
@@ -194,7 +195,7 @@ export async function POST(request: Request) {
         servicio,
         correo,
         nombre,
-        `${origen}/bienvenida?liga=${encodeURIComponent(p.liga.slug)}`
+        urlPlataformaDesde(origen, `/bienvenida?liga=${encodeURIComponent(p.liga.slug)}`)
       );
       if (resultado.error !== undefined) {
         return NextResponse.json({ error: "No se pudo enviar la invitación. Inténtalo de nuevo más tarde." }, { status: 502 });

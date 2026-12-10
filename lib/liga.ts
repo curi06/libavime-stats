@@ -1,4 +1,5 @@
 // Tipos y utilidades de la liga activa (sirven en servidor y navegador).
+import { subdominiosActivos } from "./dominio";
 
 /**
  * Liga que se muestra en la portada del dominio ("/") y a la que se
@@ -147,10 +148,12 @@ export const logoLiga = (liga: Pick<Liga, "logo_url">) =>
  * "/estadisticas" → "/liga-x/estadisticas"; "/" → "/liga-x".
  * Si se indica una temporada (distinta de la activa), se conserva en el
  * enlace como ?temporada=<id>.
+ * Con subdominios activos la ruta es relativa al subdominio de la liga
+ * (sin el prefijo /slug); para cruzar de liga se usa urlLiga (lib/dominio.ts).
  */
 export function rutaLiga(slug: string, ruta = "/", temporada?: number | null) {
   const limpia = ruta.startsWith("/") ? ruta : `/${ruta}`;
-  const base = limpia === "/" ? `/${slug}` : `/${slug}${limpia}`;
+  const base = subdominiosActivos() ? limpia : limpia === "/" ? `/${slug}` : `/${slug}${limpia}`;
   if (!temporada) return base;
   const [camino, hash = ""] = base.split("#");
   const separador = camino.includes("?") ? "&" : "?";

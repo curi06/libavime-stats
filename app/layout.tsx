@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Archivo, Big_Shoulders } from "next/font/google";
 import "./globals.css";
+import { SITIO } from "@/lib/sitio";
 
 const archivo = Archivo({
   variable: "--font-archivo",
@@ -14,9 +15,8 @@ const marcador = Big_Shoulders({
   weight: ["700", "900"],
 });
 
-// Dirección pública del sitio, para armar enlaces e imágenes absolutos
-// al compartir (WhatsApp, Instagram…).
-const SITIO = process.env.NEXT_PUBLIC_SITIO_URL?.trim() || "https://libavime.vercel.app";
+// Dirección pública del sitio (lib/sitio.ts), para armar enlaces e imágenes
+// absolutos al compartir (WhatsApp, Instagram…).
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO),

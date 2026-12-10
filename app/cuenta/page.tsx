@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
-import { logoLiga, nombreCortoLiga, rutaLiga, type Liga } from "@/lib/liga";
+import { logoLiga, nombreCortoLiga, type Liga } from "@/lib/liga";
+import { enlaceLiga } from "@/lib/dominio";
 import { Balon, Boton } from "@/app/components/ui";
 import CerrarSesionCuenta from "./CerrarSesion";
 
@@ -41,7 +42,7 @@ export default async function CuentaPage() {
     const liga = m.ligas;
     if (!liga || liga.estado === "suspendida") continue;
     destinos.push({
-      href: rutaLiga(liga.slug, "/admin"),
+      href: enlaceLiga(liga.slug, "/admin"),
       titulo: nombreCortoLiga(liga),
       detalle: liga.estado === "pendiente" ? `${m.rol} · en revisión` : m.rol,
       logo: logoLiga(liga),

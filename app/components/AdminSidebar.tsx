@@ -29,6 +29,7 @@ import { useLiga } from "@/app/components/LigaContext";
 import { Aviso } from "@/app/components/ui";
 import { useRol } from "@/app/components/admin/RolContext";
 import type { RolTesoreria } from "@/lib/tesoreria";
+import { enlacePlataforma } from "@/lib/dominio";
 
 type Enlace = { ruta: string; texto: string; icono: LucideIcon; destacado?: boolean; soloAdmin?: boolean; externo?: boolean; funcion?: string; tesoreria?: boolean };
 
@@ -133,7 +134,7 @@ export default function AdminSidebar({
           </span>
         </Link>
       ))}
-      <Link href="/cuenta" className="mt-4 rounded-xl p-3 hover:bg-black/15">
+      <Link href={enlacePlataforma("/cuenta")} className="mt-4 rounded-xl p-3 hover:bg-black/15">
         <span className="flex items-center gap-3">
           <CircleUserRound size={18} aria-hidden="true" className="shrink-0" />
           Mi cuenta · cambiar de liga

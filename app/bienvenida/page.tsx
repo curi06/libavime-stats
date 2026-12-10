@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
+import { enlaceLiga } from "@/lib/dominio";
 import { Aviso, Boton, Campo } from "@/app/components/ui";
 
 // Página a la que llega una persona invitada desde el correo de Supabase.
@@ -62,7 +63,7 @@ export default function BienvenidaPage() {
     setEstado("hecho");
   }
 
-  const destino = liga ? `/${liga}/admin` : "/login";
+  const destino = liga ? enlaceLiga(liga, "/admin") : "/login";
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-fondo p-4">

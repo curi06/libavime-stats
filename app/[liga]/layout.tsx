@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import { LigaProvider } from "@/app/components/LigaContext";
 import { obtenerLiga } from "@/lib/liga-servidor";
-import { LIGA_HISTORICA, logoLiga, nombreCortoLiga } from "@/lib/liga";
+import { LIGA_HISTORICA, logoLiga, nombreCortoLiga, rutaLiga } from "@/lib/liga";
+import { subdominiosActivos, urlLiga } from "@/lib/dominio";
 import { variablesLiga } from "@/lib/tema";
 
 type Props = {
@@ -19,6 +20,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     datos.liga.descripcion ??
     `Estadísticas, resultados, calendario y MVP de ${datos.liga.nombre}.`;
   return {
+    // Con subdominios, los enlaces absolutos (imagen al compartir…) usan el de la liga.
+    ...(subdominiosActivos() ? { metadataBase: new URL(urlLiga(datos.liga.slug)) } : {}),
     title: { default: nombre, template: `%s · ${nombre}` },
     description: descripcion,
     icons: {
@@ -27,9 +30,10 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       apple:
         datos.liga.slug === LIGA_HISTORICA
           ? "/icons/apple-touch-icon.png"
-          : `/${datos.liga.slug}/icono/180`,
+          : rutaLiga(datos.liga.slug, "/icono/180"),
     },
     // "App" propia de la liga en Android (nombre, ícono, abre en su página).
+    // (Con subdominios conserva el prefijo: /manifest.webmanifest está excluido del proxy y es el de la plataforma.)
     manifest: `/${datos.liga.slug}/manifest.webmanifest`,
     appleWebApp: { capable: true, title: nombre, statusBarStyle: "default" },
     // La imagen la genera app/[liga]/opengraph-image.tsx.

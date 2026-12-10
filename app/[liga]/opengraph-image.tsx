@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 import { createClient } from "@supabase/supabase-js";
+import { SITIO } from "@/lib/sitio";
 import { logoLiga, nombreCortoLiga, temporadaLiga, type Liga } from "@/lib/liga";
 
 // Imagen que aparece al compartir el enlace de una liga (WhatsApp,
@@ -7,8 +8,6 @@ import { logoLiga, nombreCortoLiga, temporadaLiga, type Liga } from "@/lib/liga"
 export const alt = "Liga en Quinteto Pro";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-
-const SITIO = process.env.NEXT_PUBLIC_SITIO_URL?.trim() || "https://libavime.vercel.app";
 
 /** Descarga el logo y lo convierte en data URL; null si no se puede. */
 async function logoComoDato(ruta: string): Promise<string | null> {

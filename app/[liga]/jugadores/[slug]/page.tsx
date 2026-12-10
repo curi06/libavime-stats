@@ -3,6 +3,7 @@ import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
 import { LIGA_HISTORICA, LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe } from "@/lib/liga";
+import { imagenCompartirLiga } from "@/lib/dominio";
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
@@ -65,7 +66,7 @@ export async function generateMetadata({
 function metadatosCompartir(titulo: string, ligaNombre: string, descripcion: string, slugLiga: string): Metadata {
   const completo = `${titulo} · ${ligaNombre}`;
   // Al definir openGraph aquí se pierde la imagen del layout: se agrega la de la liga.
-  const imagen = `/${slugLiga}/opengraph-image`;
+  const imagen = imagenCompartirLiga(slugLiga);
   return {
     title: { absolute: completo },
     description: descripcion,

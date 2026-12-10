@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 import { traerTodo } from "@/lib/paginar";
-import { SITIO } from "@/lib/sitio";
+import { urlLiga, urlPlataforma } from "@/lib/dominio";
 
 export const revalidate = 3600;
 
@@ -21,8 +21,8 @@ const SECCIONES: { ruta: string; frecuencia: "daily" | "weekly" }[] = [
 
 function entradasRaiz(): MetadataRoute.Sitemap {
   return [
-    { url: `${SITIO}/`, changeFrequency: "daily", priority: 1 },
-    ...RAIZ.map((r) => ({ url: `${SITIO}${r}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+    { url: urlPlataforma("/"), changeFrequency: "daily", priority: 1 },
+    ...RAIZ.map((r) => ({ url: urlPlataforma(r), changeFrequency: "weekly" as const, priority: 0.6 })),
   ];
 }
 
@@ -52,9 +52,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       const fecha = l.aprobada_en ?? l.creada_en;
       const lastModified = fecha ? new Date(fecha) : undefined;
       return [
-        { url: `${SITIO}/${l.slug}`, lastModified, changeFrequency: "daily" as const, priority: 0.8 },
+        { url: urlLiga(l.slug), lastModified, changeFrequency: "daily" as const, priority: 0.8 },
         ...SECCIONES.map((s) => ({
-          url: `${SITIO}/${l.slug}/${s.ruta}`,
+          url: urlLiga(l.slug, `/${s.ruta}`),
           lastModified,
           changeFrequency: s.frecuencia,
           priority: 0.6,

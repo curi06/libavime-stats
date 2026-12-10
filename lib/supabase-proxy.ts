@@ -1,13 +1,22 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { dominioCookie } from "./dominio";
 
-export async function protegerSesionAdmin(request: NextRequest) {
-  let respuestaSupabase = NextResponse.next({ request });
+/**
+ * Exige sesión. Si se indica `reescribirA`, la respuesta con sesión válida
+ * reescribe a esa dirección interna (subdominios de liga) en vez de seguir.
+ */
+export async function protegerSesionAdmin(request: NextRequest, reescribirA?: URL) {
+  const continuar = () =>
+    reescribirA ? NextResponse.rewrite(reescribirA, { request }) : NextResponse.next({ request });
+  let respuestaSupabase = continuar();
+  const domain = dominioCookie();
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      ...(domain ? { cookieOptions: { domain } } : {}),
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -18,7 +27,7 @@ export async function protegerSesionAdmin(request: NextRequest) {
             request.cookies.set(name, value);
           });
 
-          respuestaSupabase = NextResponse.next({ request });
+          respuestaSupabase = continuar();
 
           cookiesParaGuardar.forEach(({ name, value, options }) => {
             respuestaSupabase.cookies.set(name, value, options);
