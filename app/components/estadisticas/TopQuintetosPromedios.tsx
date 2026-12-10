@@ -195,43 +195,135 @@ const esSafari = () =>
   typeof navigator !== "undefined" &&
   (/iPad|iPhone|iPod/.test(navigator.userAgent) || /^((?!chrome|android|crios|fxios|edg).)*safari/i.test(navigator.userAgent));
 
+/** Carga una imagen como blob (sin depender de CORS al dibujar) y la decodifica. */
+async function cargarImagen(fuente: string): Promise<HTMLImageElement> {
+  const respuesta = await fetch(fuente, { cache: "force-cache" });
+  if (!respuesta.ok) throw new Error(String(respuesta.status));
+  const url = URL.createObjectURL(await respuesta.blob());
+  const imagen = new Image();
+  imagen.src = url;
+  try {
+    await imagen.decode();
+  } finally {
+    // La imagen ya decodificada sigue siendo dibujable tras liberar la URL.
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+  }
+  return imagen;
+}
+
+/** Recorta el lienzo a la caja (con esquinas redondas o círculo) de un elemento con overflow oculto. */
+function recortarA(ctx: CanvasRenderingContext2D, el: HTMLElement, origen: DOMRect, escala: number) {
+  const r = el.getBoundingClientRect();
+  const cs = getComputedStyle(el);
+  const bl = parseFloat(cs.borderLeftWidth) || 0;
+  const bt = parseFloat(cs.borderTopWidth) || 0;
+  const br = parseFloat(cs.borderRightWidth) || 0;
+  const bb = parseFloat(cs.borderBottomWidth) || 0;
+  // Caja interior (sin el borde), en px del cartel.
+  const x = (r.left - origen.left) / escala + bl;
+  const y = (r.top - origen.top) / escala + bt;
+  const w = r.width / escala - bl - br;
+  const h = r.height / escala - bt - bb;
+  const radio = cs.borderTopLeftRadius;
+  ctx.beginPath();
+  if (radio.includes("%") ? parseFloat(radio) >= 50 : parseFloat(radio) >= Math.min(w, h) / 2) {
+    ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+  ctx.clip();
+}
+
 /**
- * Cambia cada <img> del cartel por una copia incrustada (data URL), reducida a
- * un tamaño razonable y ya decodificada. Así Safari no deja huecos al capturar
- * y el cartel no pesa de más en la memoria del teléfono.
+ * Convierte el cartel en PNG sin que el navegador tenga que meter imágenes
+ * dentro del SVG (Safari y todo navegador del iPhone las dejan en blanco):
+ *  1) se captura el cartel SIN imágenes ni lo que va encima de las fotos;
+ *  2) las imágenes se dibujan directamente en el lienzo, en su sitio exacto
+ *     (con su recorte de franja o de círculo y su ajuste contain/cover);
+ *  3) se captura aparte lo que va encima de las fotos (fundido y nombres) y
+ *     se pone encima.
  */
-async function incrustarImagenes(nodo: HTMLElement) {
-  const LADO_MAX = 1400;
-  await Promise.all(
-    Array.from(nodo.querySelectorAll("img")).map(async (imagen) => {
-      const fuente = imagen.currentSrc || imagen.src;
-      if (!fuente || fuente.startsWith("data:")) return imagen.decode().catch(() => undefined);
+async function capturarCartel(nodo: HTMLElement, ancho: number, alto: number): Promise<string> {
+  const { toCanvas } = await import("html-to-image");
+  const opciones = { pixelRatio: 1, width: ancho, height: alto };
+  const imagenes = Array.from(nodo.querySelectorAll("img"));
+  const encima = Array.from(nodo.querySelectorAll<HTMLElement>("[data-sobre-foto]"));
+
+  // Posiciones de cada imagen (la vista en pantalla está reducida: se corrige con la escala).
+  const origen = nodo.getBoundingClientRect();
+  const escala = origen.width / ancho || 1;
+  const cargadas = await Promise.all(
+    imagenes.map(async (img) => {
       try {
-        const respuesta = await fetch(fuente, { cache: "force-cache" });
-        if (!respuesta.ok) throw new Error(String(respuesta.status));
-        const blob = await respuesta.blob();
-        const url = URL.createObjectURL(blob);
-        try {
-          const copia = new Image();
-          copia.src = url;
-          await copia.decode();
-          const escala = Math.min(1, LADO_MAX / Math.max(copia.naturalWidth, copia.naturalHeight));
-          const lienzo = document.createElement("canvas");
-          lienzo.width = Math.max(1, Math.round(copia.naturalWidth * escala));
-          lienzo.height = Math.max(1, Math.round(copia.naturalHeight * escala));
-          lienzo.getContext("2d")?.drawImage(copia, 0, 0, lienzo.width, lienzo.height);
-          const datos = blob.type === "image/jpeg" ? lienzo.toDataURL("image/jpeg", 0.92) : lienzo.toDataURL("image/png");
-          // Se conserva el tamaño mostrado: el encuadre usa el ancho en px, no el tamaño natural.
-          imagen.src = datos;
-        } finally {
-          URL.revokeObjectURL(url);
-        }
+        return await cargarImagen(img.currentSrc || img.src);
       } catch {
-        /* si no se puede, queda la imagen original */
+        return null;
       }
-      await imagen.decode().catch(() => undefined);
     })
   );
+
+  const ocultar = (els: HTMLElement[]) => els.map((el) => [el, el.style.visibility] as const);
+  const restaurar = (guardado: ReturnType<typeof ocultar>) => guardado.forEach(([el, v]) => (el.style.visibility = v));
+
+  // 1) Fondo: sin imágenes ni capas de encima.
+  const guardado1 = ocultar([...imagenes, ...encima]);
+  imagenes.forEach((el) => (el.style.visibility = "hidden"));
+  encima.forEach((el) => (el.style.visibility = "hidden"));
+  let lienzo: HTMLCanvasElement;
+  try {
+    if (esSafari()) await toCanvas(nodo, opciones); // calienta las fuentes en Safari
+    lienzo = await toCanvas(nodo, opciones);
+  } finally {
+    restaurar(guardado1);
+  }
+  const ctx = lienzo.getContext("2d");
+  if (!ctx) throw new Error("Sin lienzo");
+
+  // 2) Imágenes.
+  imagenes.forEach((img, i) => {
+    const fuente = cargadas[i];
+    if (!fuente || !fuente.naturalWidth) return;
+    const r = img.getBoundingClientRect();
+    const x = (r.left - origen.left) / escala;
+    const y = (r.top - origen.top) / escala;
+    const w = r.width / escala;
+    const h = r.height / escala;
+    ctx.save();
+    for (let el = img.parentElement; el && el !== nodo.parentElement; el = el.parentElement) {
+      const cs = getComputedStyle(el);
+      if (cs.overflow !== "visible" || cs.overflowX !== "visible") recortarA(ctx, el, origen, escala);
+      if (el === nodo) break;
+    }
+    const ajuste = getComputedStyle(img).objectFit;
+    const nw = fuente.naturalWidth;
+    const nh = fuente.naturalHeight;
+    if (ajuste === "contain" || ajuste === "cover") {
+      const s = ajuste === "contain" ? Math.min(w / nw, h / nh) : Math.max(w / nw, h / nh);
+      const dw = nw * s;
+      const dh = nh * s;
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      ctx.drawImage(fuente, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+    } else {
+      ctx.drawImage(fuente, x, y, w, h);
+    }
+    ctx.restore();
+  });
+
+  // 3) Lo que va encima de las fotos (fundido, puesto y nombre).
+  if (encima.length) {
+    const guardado2 = ocultar([nodo, ...encima]);
+    nodo.style.visibility = "hidden";
+    encima.forEach((el) => (el.style.visibility = "visible"));
+    try {
+      const capa = await toCanvas(nodo, opciones);
+      ctx.drawImage(capa, 0, 0);
+    } finally {
+      restaurar(guardado2);
+    }
+  }
+  return lienzo.toDataURL("image/png");
 }
 
 export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, nombreLiga, temporada, fase, logo, equipos }: Props) {
@@ -378,18 +470,8 @@ export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, no
     setError("");
     try {
       await document.fonts.ready;
-      // Safari (iPhone) omite las imágenes al convertir el cartel si no están
-      // incrustadas y ya decodificadas: se incrustan antes de capturar.
-      await incrustarImagenes(plantilla);
-      const { toPng } = await import("html-to-image");
-      // La vista en pantalla solo reduce el cartel: se captura a tamaño real.
-      const opciones = { pixelRatio: 1, width: medidas.ancho, height: medidas.alto };
-      // En Safari la primera captura sale sin imágenes: se "calienta" con capturas previas.
-      if (esSafari()) {
-        await toPng(plantilla, opciones);
-        await toPng(plantilla, opciones);
-      }
-      const png = await toPng(plantilla, opciones);
+      // Las imágenes se dibujan aparte: así salen también en el iPhone.
+      const png = await capturarCartel(plantilla, medidas.ancho, medidas.alto);
       await guardarArchivo(
         png,
         esPortada

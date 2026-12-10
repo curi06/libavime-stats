@@ -259,9 +259,9 @@ export function CartelQuinteto({
                 </div>
               )}
               {/* Fundido inferior hacia el negro del cartel */}
-              <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 58%, rgba(5,5,5,0.75) 82%, #050505 100%)" }} />
+              <div data-sobre-foto style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 58%, rgba(5,5,5,0.75) 82%, #050505 100%)" }} />
               {/* Puesto y nombre */}
-              <div style={{ position: "absolute", left: 0, right: 0, bottom: 18, textAlign: "center", padding: "0 14px" }}>
+              <div data-sobre-foto style={{ position: "absolute", left: 0, right: 0, bottom: 18, textAlign: "center", padding: "0 14px" }}>
                 <p style={{ fontSize: 22, fontWeight: 800, letterSpacing: 4, color: "#f5d27a", textTransform: "uppercase" }}>{jugador.puesto}</p>
                 <p style={{ fontFamily: DISPLAY, fontWeight: 900, fontSize: 44, lineHeight: 1, textTransform: "uppercase", marginTop: 4 }}>
                   {jugador.nombre}
@@ -346,8 +346,8 @@ function CeldaJugador({ jugador, ancho, borde }: { jugador: JugadorCartel; ancho
           {iniciales(jugador.nombre ?? "")}
         </div>
       )}
-      <div style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 55%, rgba(5,5,5,0.78) 80%, #050505 100%)" }} />
-      <div style={{ position: "absolute", left: 0, right: 0, bottom: 16, textAlign: "center", padding: "0 12px" }}>
+      <div data-sobre-foto style={{ position: "absolute", inset: 0, background: "linear-gradient(180deg, transparent 55%, rgba(5,5,5,0.78) 80%, #050505 100%)" }} />
+      <div data-sobre-foto style={{ position: "absolute", left: 0, right: 0, bottom: 16, textAlign: "center", padding: "0 12px" }}>
         <p style={{ fontSize: 20, fontWeight: 800, letterSpacing: 4, color: "#f5d27a", textTransform: "uppercase" }}>{jugador.puesto}</p>
         <p style={{ fontFamily: DISPLAY, fontWeight: 900, fontSize: 40, lineHeight: 1, textTransform: "uppercase", marginTop: 4 }}>{jugador.nombre}</p>
       </div>
