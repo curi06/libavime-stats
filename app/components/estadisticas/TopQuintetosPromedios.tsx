@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { guardarArchivo } from "@/lib/guardar-archivo";
+import { supabase } from "@/lib/supabase";
+import { useLiga } from "@/app/components/LigaContext";
 import { Download, Trophy } from "lucide-react";
 import { CartelQuinteto, MEDIDAS_CARTEL, type FormatoCartel, PortadaAwards, VistaEscalada, type EquipoPortada } from "./CartelQuinteto";
 
@@ -185,35 +187,51 @@ function limpiarFondo(lienzo: HTMLCanvasElement, ctx: CanvasRenderingContext2D):
   return recorte.toDataURL("image/png");
 }
 
-export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, nombreLiga, temporada, fase, logo, equipos }: Props) {
-  // Logos de los patrocinadores (hasta 3): se guardan en este navegador (por liga).
-  const clavePatrocinador = `qp_patrocinadores_v2_${nombreArchivo(nombreLiga)}`;
-  const [patrocinadores, setPatrocinadores] = useState<string[]>([]);
-  useEffect(() => {
-    try {
-      const guardado = localStorage.getItem(clavePatrocinador);
-      if (!guardado) return;
-      // Formato anterior: un solo logo guardado directamente.
-      const lista = guardado.startsWith("data:") ? [guardado] : (JSON.parse(guardado) as unknown);
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- se lee una vez del navegador
-      if (Array.isArray(lista)) setPatrocinadores(lista.filter((x): x is string => typeof x === "string").slice(0, 3));
-    } catch {
-      /* sin almacenamiento: se suben en cada visita */
-    }
-  }, [clavePatrocinador]);
+/** Ruta nueva en el bucket "Ligas" para el logo de un patrocinador. */
+const rutaLogoPatrocinador = (ligaId: string) => `${ligaId}/patrocinador-${Date.now()}.png`;
 
-  function guardarPatrocinadores(lista: string[]) {
+export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, nombreLiga, temporada, fase, logo, equipos }: Props) {
+  // Logos de los patrocinadores (hasta 3): se guardan en la liga
+  // (ligas.configuracion.patrocinadores + bucket "Ligas"), así salen en
+  // cualquier navegador, en el teléfono y en la app. Solo el
+  // Administrador de la liga los cambia.
+  const { liga } = useLiga();
+  const [patrocinadores, setPatrocinadores] = useState<string[]>(() =>
+    (liga.configuracion.patrocinadores ?? []).filter((x) => typeof x === "string").slice(0, 3)
+  );
+  const [esAdministrador, setEsAdministrador] = useState(false);
+  const [guardandoLogo, setGuardandoLogo] = useState(false);
+  useEffect(() => {
+    let activo = true;
+    fetch(`/api/ligas/soy-admin?liga=${encodeURIComponent(liga.slug)}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((json) => activo && setEsAdministrador(json?.esAdministrador === true))
+      .catch(() => undefined);
+    return () => {
+      activo = false;
+    };
+  }, [liga.slug]);
+
+  /** Guarda la lista en la configuración de la liga (leyendo la actual para no pisar otros cambios). */
+  async function guardarPatrocinadores(lista: string[]) {
+    const { data: actual, error: errorLeer } = await supabase.from("ligas").select("configuracion").eq("id", liga.id).single();
+    if (errorLeer) throw new Error(errorLeer.message);
+    const configuracion = { ...((actual?.configuracion as object) ?? {}), patrocinadores: lista };
+    const { data: filas, error: errorGuardar } = await supabase
+      .from("ligas")
+      .update({ configuracion })
+      .eq("id", liga.id)
+      .select("id");
+    if (errorGuardar) throw new Error(errorGuardar.message);
+    // Sin permiso, RLS no da error: simplemente no actualiza filas.
+    if (!filas?.length) throw new Error("No tienes permiso para cambiar los patrocinadores de esta liga.");
     setPatrocinadores(lista);
-    try {
-      if (lista.length) localStorage.setItem(clavePatrocinador, JSON.stringify(lista));
-      else localStorage.removeItem(clavePatrocinador);
-    } catch {
-      /* si no cabe, se usan solo en esta visita */
-    }
   }
 
   async function cargarPatrocinador(archivo: File) {
-    // Se reduce a 1000 px de ancho como máximo para guardarlo sin ocupar mucho.
+    setError("");
+    setGuardandoLogo(true);
+    // Se reduce a 1000 px de ancho como máximo, se limpia el fondo y se sube como PNG.
     const url = URL.createObjectURL(archivo);
     try {
       const imagen = new Image();
@@ -226,15 +244,36 @@ export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, no
       const ctx = lienzo.getContext("2d", { willReadFrequently: true });
       ctx?.drawImage(imagen, 0, 0, lienzo.width, lienzo.height);
       const datos = ctx ? limpiarFondo(lienzo, ctx) : lienzo.toDataURL("image/png");
-      guardarPatrocinadores([...patrocinadores, datos].slice(0, 3));
-    } catch {
-      setError("No se pudo leer el logo del patrocinador. Prueba con un PNG o JPG.");
+      const png = await (await fetch(datos)).blob();
+      const ruta = rutaLogoPatrocinador(liga.id);
+      const { error: errorSubida } = await supabase.storage.from("Ligas").upload(ruta, png, { contentType: "image/png", upsert: false });
+      if (errorSubida) throw new Error(`No se pudo subir el logo: ${errorSubida.message}`);
+      const publica = supabase.storage.from("Ligas").getPublicUrl(ruta).data.publicUrl;
+      await guardarPatrocinadores([...patrocinadores, publica].slice(0, 3));
+    } catch (fallo) {
+      setError(fallo instanceof Error && fallo.message ? fallo.message : "No se pudo leer el logo del patrocinador. Prueba con un PNG o JPG.");
     } finally {
       URL.revokeObjectURL(url);
+      setGuardandoLogo(false);
     }
   }
 
-  const quitarPatrocinador = (indice: number) => guardarPatrocinadores(patrocinadores.filter((_, i) => i !== indice));
+  async function quitarPatrocinador(indice: number) {
+    setError("");
+    setGuardandoLogo(true);
+    const quitado = patrocinadores[indice];
+    try {
+      await guardarPatrocinadores(patrocinadores.filter((_, i) => i !== indice));
+      // Se borra el archivo si es de esta liga (no ocupa espacio del plan).
+      const marca = "/object/public/Ligas/";
+      const ruta = quitado?.includes(marca) ? decodeURIComponent(quitado.split(marca)[1]) : null;
+      if (ruta?.startsWith(`${liga.id}/patrocinador-`)) await supabase.storage.from("Ligas").remove([ruta]);
+    } catch (fallo) {
+      setError(fallo instanceof Error ? fallo.message : "No se pudo quitar el logo.");
+    } finally {
+      setGuardandoLogo(false);
+    }
+  }
 
 
   const plantillasRef = useRef<Array<HTMLDivElement | null>>([]);
@@ -398,12 +437,13 @@ export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, no
               <Download size={17} aria-hidden="true" />
               {descargando === PORTADA ? "Generando imagen…" : `Descargar portada (${textoMedidas})`}
             </button>
+            {esAdministrador && (
             <div className="mt-4 rounded-xl border border-linea bg-superficie p-4">
               <p className="text-sm font-bold text-tinta">Logos de los patrocinadores (opcional, hasta 3)</p>
               <p className="mt-1 text-xs text-tenue">
                 Aparecen uno al lado del otro en una placa clara sobre «PERFORMANCE AWARDS», en la portada y en los tres carteles.
                 Si un logo tiene fondo negro o blanco, se quita solo (los logos blancos pasan a oscuro para leerse sobre la placa).
-                Se guardan en este navegador.
+                Quedan guardados en la liga: salen en cualquier navegador, en el teléfono y en la app.
               </p>
               {patrocinadores.length > 0 && (
                 <ul className="mt-3 flex flex-wrap gap-3">
@@ -413,7 +453,8 @@ export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, no
                       <img src={p} alt={`Patrocinador ${i + 1}`} className="h-10 w-auto max-w-40 object-contain" />
                       <button
                         type="button"
-                        onClick={() => quitarPatrocinador(i)}
+                        onClick={() => void quitarPatrocinador(i)}
+                        disabled={guardandoLogo}
                         className="min-h-11 rounded-lg px-3 text-sm font-bold text-[#111] hover:bg-black/5"
                         aria-label={`Quitar patrocinador ${i + 1}`}
                       >
@@ -430,6 +471,7 @@ export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, no
                     id="logo-patrocinador"
                     type="file"
                     accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                    disabled={guardandoLogo}
                     onChange={(e) => {
                       const archivo = e.target.files?.[0];
                       if (archivo) void cargarPatrocinador(archivo);
@@ -439,7 +481,9 @@ export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, no
                   />
                 </div>
               )}
+              {guardandoLogo && <p className="mt-2 text-xs font-bold text-tenue" role="status">Guardando…</p>}
             </div>
+            )}
           </div>
           {quintetos.map((grupo, indice) => {
             if (grupo.length === 0) return null;

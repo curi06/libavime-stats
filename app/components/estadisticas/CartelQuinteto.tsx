@@ -524,7 +524,7 @@ function FilaPatrocinadores({ logos, alto, anchoMax, centrada = false }: { logos
           <div key={i} style={{ display: "flex", alignItems: "center", gap: Math.round(alto * 0.35) }}>
             {i > 0 && <span style={{ width: 2, height: alto * 0.75, background: "rgba(122,90,30,0.45)" }} />}
             {/* eslint-disable-next-line @next/next/no-img-element -- la exportación con html-to-image necesita <img> directo */}
-            <img src={src} alt="" style={{ height: alto, width: "auto", maxWidth: anchoMax, objectFit: "contain", display: "block" }} />
+            <img src={src} alt="" crossOrigin="anonymous" style={{ height: alto, width: "auto", maxWidth: anchoMax, objectFit: "contain", display: "block" }} />
           </div>
         ))}
       </div>

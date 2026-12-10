@@ -103,6 +103,8 @@ export type ConfiguracionLiga = {
   redes?: { instagram?: string; youtube?: string };
   /** Logo cuadrado y recortado para la imagen al compartir (opcional). */
   logo_compartir?: string;
+  /** Logos de los patrocinadores (URL públicas, hasta 3) para los carteles de premios. */
+  patrocinadores?: string[];
 };
 
 export type Liga = {
