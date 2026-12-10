@@ -86,7 +86,7 @@ export default function Navbar() {
             </a>
           )}
           {modoApp && (
-            <a href={enlacePlataforma("/cuenta?ver=1")} className={claseEnlace("/__cuenta")}>
+            <a href={enlacePlataforma(`/cuenta?liga=${liga.slug}`)} className={claseEnlace("/__cuenta")}>
               Mi cuenta
             </a>
           )}
@@ -153,7 +153,7 @@ export default function Navbar() {
               </a>
             )}
             {modoApp && (
-              <a href={enlacePlataforma("/cuenta?ver=1")} className={`flex min-h-11 items-center ${claseEnlace("/__cuenta")}`}>
+              <a href={enlacePlataforma(`/cuenta?liga=${liga.slug}`)} className={`flex min-h-11 items-center ${claseEnlace("/__cuenta")}`}>
                 Mi cuenta
               </a>
             )}

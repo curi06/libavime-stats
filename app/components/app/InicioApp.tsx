@@ -72,7 +72,7 @@ export default function InicioApp({
           <Balon className="mx-auto h-12 w-12 text-orange-600" />
           <h1 className="mt-2 text-3xl font-extrabold text-tinta">Quinteto Pro</h1>
           <a
-            href={enlacePlataforma("/cuenta?ver=1")}
+            href={enlacePlataforma("/cuenta")}
             className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-linea bg-superficie px-5 font-bold text-tinta transition hover:bg-fondo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
           >
             Mi cuenta

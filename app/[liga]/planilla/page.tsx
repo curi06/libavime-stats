@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
+import { useModoApp } from "@/lib/modo-app";
 import CompartirResultado from "@/app/components/CompartirResultado";
 import { lideresPorEquipo, textoResultado } from "@/lib/compartir";
 import { traerTodo } from "@/lib/paginar";
@@ -113,6 +114,7 @@ function fechaPartido(fecha: string | null, hora: string | null) {
 
 export default function PlanillaPage() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
+  const modoApp = useModoApp();
   const [partidos, setPartidos] = useState<Partido[]>([]);
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [partidoId, setPartidoId] = useState("");
@@ -1107,6 +1109,15 @@ export default function PlanillaPage() {
       {/* ===== Marcador y partido ===== */}
       <header className="shrink-0 border-b border-arena-linea bg-arena-2 px-3 py-2">
         <div className="flex flex-wrap items-center gap-2">
+          {/* En la app no hay botón "atrás": salida a la página de la liga. */}
+          {modoApp && (
+            <a
+              href={ruta("/")}
+              className="inline-flex min-h-11 items-center rounded-lg px-2 text-sm font-black text-white hover:bg-white/10"
+            >
+              ‹ Salir
+            </a>
+          )}
           <p className="text-xs font-black tracking-[0.18em] text-blue-400">{nombreLiga}</p>
           {partido && !finalizado && (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-error px-2 py-0.5 text-xs font-black text-white">

@@ -32,6 +32,7 @@ import { useRol } from "@/app/components/admin/RolContext";
 import type { RolTesoreria } from "@/lib/tesoreria";
 import { enlacePlataforma } from "@/lib/dominio";
 import { useModoApp } from "@/lib/modo-app";
+import { guardarFavoritas, guardarUltimaLiga, leerFavoritas } from "@/lib/favoritas";
 
 type Enlace = { ruta: string; texto: string; icono: LucideIcon; destacado?: boolean; soloAdmin?: boolean; externo?: boolean; funcion?: string; tesoreria?: boolean };
 
@@ -75,9 +76,20 @@ export default function AdminSidebar({
 }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { ruta, nombre, logo } = useLiga();
+  const { ruta, nombre, logo, liga } = useLiga();
   const [abierto, setAbierto] = useState(false);
   const botonMenu = useRef<HTMLButtonElement>(null);
+  // En la app no hay pestañas ni botón "atrás" del navegador: la página pública se abre en la misma pantalla.
+  const modoApp = useModoApp();
+
+  // En la app, la liga del panel queda como favorita y como última abierta:
+  // la próxima vez la app abre directo en ella.
+  useEffect(() => {
+    if (!modoApp) return;
+    guardarUltimaLiga(liga.slug);
+    const favoritas = leerFavoritas();
+    if (!favoritas.includes(liga.slug)) guardarFavoritas([liga.slug, ...favoritas]);
+  }, [modoApp, liga.slug]);
 
   // Cierra el menú del celular al cambiar de página.
   useEffect(() => {
@@ -126,7 +138,7 @@ export default function AdminSidebar({
         <Link
           key={e.ruta}
           href={ruta(e.ruta)}
-          target={e.externo ? "_blank" : undefined}
+          target={e.externo && !modoApp ? "_blank" : undefined}
           className={`rounded-xl p-3 transition ${
             activo(e) ? "bg-superficie font-black text-tinta" : e.destacado ? "bg-green-700 font-bold text-white hover:bg-green-800" : "hover:bg-black/15"
           }`}
@@ -137,7 +149,7 @@ export default function AdminSidebar({
           </span>
         </Link>
       ))}
-      <Link href={enlacePlataforma("/cuenta")} className="mt-4 rounded-xl p-3 hover:bg-black/15">
+      <Link href={enlacePlataforma("/cuenta?ver=1")} className="mt-4 rounded-xl p-3 hover:bg-black/15">
         <span className="flex items-center gap-3">
           <CircleUserRound size={18} aria-hidden="true" className="shrink-0" />
           Mi cuenta · cambiar de liga
@@ -176,6 +188,17 @@ export default function AdminSidebar({
             <img src={logo} alt="" className="h-8 w-8 object-contain" />
             <span className="max-w-[60vw] truncate">{nombre}</span>
           </Link>
+          <div className="flex items-center gap-2">
+          {modoApp && (
+            <Link
+              href={ruta("/")}
+              aria-label="Ir a la página de la liga"
+              title="Página de la liga"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-black/15 px-3 py-2"
+            >
+              <Globe size={22} aria-hidden="true" />
+            </Link>
+          )}
           <button
             ref={botonMenu}
             type="button"
@@ -187,6 +210,7 @@ export default function AdminSidebar({
           >
             {abierto ? <X size={22} aria-hidden="true" /> : <Menu size={22} aria-hidden="true" />}
           </button>
+          </div>
         </header>
         {/* El contenido de la página se separa de esta barra con el padding superior de <main> (admin/layout). */}
         <div
