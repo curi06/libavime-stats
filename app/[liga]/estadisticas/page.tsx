@@ -2205,6 +2205,10 @@ export default function Estadisticas() {
               nombreLiga={nombreLiga}
               temporada={temporada}
               fase={faseSeleccionada === "finales" ? "Finales" : "Serie regular"}
+              logo={logoDeLiga}
+              equipos={equipos
+                .filter((e) => e.activo !== false)
+                .map((e) => ({ id: e.id, nombre: e.nombre, logo: e.logo, color: colorDeEquipo(e) }))}
             />
           ) : vistaSeleccionada === "destacados" ? (
             <section className="mt-2 mb-10">
