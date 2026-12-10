@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import { useMemo, useRef, useState } from "react";
 import { guardarArchivo } from "@/lib/guardar-archivo";
 import { Download, Trophy } from "lucide-react";
@@ -24,17 +23,29 @@ type Props = {
   fase: string;
 };
 
+type JugadorRanking = JugadorTop & { valoracion: number; puesto: number; juegosEquipo: number };
+
+/** Participación mínima: el jugador debe haber jugado el 60% de los partidos de su equipo. */
+const PARTICIPACION_MINIMA = 0.6;
+
+/** Oro, plata y bronce: 1.er, 2.º y 3.er quinteto. */
+const QUINTETOS = [
+  { titulo: "1.er Quinteto", acento: "#fbbf24", suave: "rgba(251,191,36,0.16)" },
+  { titulo: "2.º Quinteto", acento: "#cbd5e1", suave: "rgba(203,213,225,0.14)" },
+  { titulo: "3.er Quinteto", acento: "#e0915a", suave: "rgba(205,127,50,0.18)" },
+] as const;
+
 const normalizarEquipo = (valor: string | null) =>
   String(valor ?? "")
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .trim()
     .toLowerCase();
 
 const nombreArchivo = (valor: string) =>
   valor
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-zA-Z0-9]+/g, "-")
     .replace(/^-|-$/g, "")
     .toLowerCase();
@@ -48,80 +59,76 @@ const iniciales = (nombre: string) =>
     .join("")
     .toUpperCase();
 
-export default function TopQuintetosPromedios({
-  jugadores,
-  partidosPorEquipo,
-  nombreLiga,
-  temporada,
-  fase,
-}: Props) {
-  const tarjetasRef = useRef<Array<HTMLElement | null>>([]);
+const fotoValida = (foto: string | null) =>
+  foto && (foto.startsWith("http") || foto.startsWith("/")) ? foto : null;
+
+/** Foto redonda del jugador (o sus iniciales). Se usa <img> para que la exportación a PNG la incluya. */
+function Foto({ jugador, tamano, borde }: { jugador: JugadorRanking; tamano: number; borde: string }) {
+  const foto = fotoValida(jugador.foto);
+  return (
+    <div
+      className="flex shrink-0 items-center justify-center overflow-hidden rounded-full bg-white/10 font-black text-white/80"
+      style={{ width: tamano, height: tamano, border: `3px solid ${borde}`, fontSize: tamano * 0.32 }}
+    >
+      {foto ? (
+        // eslint-disable-next-line @next/next/no-img-element -- la exportación con html-to-image necesita <img> directo
+        <img src={foto} alt="" crossOrigin="anonymous" className="h-full w-full object-cover" />
+      ) : (
+        <span aria-hidden="true">{iniciales(jugador.nombre ?? "")}</span>
+      )}
+    </div>
+  );
+}
+
+export default function TopQuintetosPromedios({ jugadores, partidosPorEquipo, nombreLiga, temporada, fase }: Props) {
+  const plantillasRef = useRef<Array<HTMLDivElement | null>>([]);
   const [descargando, setDescargando] = useState<number | null>(null);
   const [error, setError] = useState("");
 
-  const ranking = useMemo(() => {
-    const elegibles = jugadores
-      .filter((jugador) => {
-        const juegosEquipo = partidosPorEquipo[normalizarEquipo(jugador.equipo)] ?? 0;
-        return (
-          jugador.nombre?.trim() &&
-          juegosEquipo > 0 &&
-          jugador.partidosJugados > 0 &&
-          jugador.partidosJugados / juegosEquipo >= 0.6 &&
-          (jugador.ppg > 0 || jugador.rpg > 0 || jugador.apg > 0)
-        );
-      })
+  const ranking = useMemo<JugadorRanking[]>(() => {
+    return jugadores
       .map((jugador) => ({
         ...jugador,
-        promedio: Number(((jugador.ppg + jugador.rpg + jugador.apg) / 3).toFixed(2)),
+        juegosEquipo: partidosPorEquipo[normalizarEquipo(jugador.equipo)] ?? 0,
+        // Valoración por partido: puntos + rebotes + asistencias (PRA).
+        valoracion: Number((jugador.ppg + jugador.rpg + jugador.apg).toFixed(1)),
       }))
+      .filter(
+        (jugador) =>
+          jugador.nombre?.trim() &&
+          jugador.juegosEquipo > 0 &&
+          jugador.partidosJugados / jugador.juegosEquipo >= PARTICIPACION_MINIMA &&
+          jugador.valoracion > 0
+      )
       .sort(
         (a, b) =>
-          b.promedio - a.promedio ||
+          b.valoracion - a.valoracion ||
           b.ppg - a.ppg ||
           b.partidosJugados - a.partidosJugados ||
           String(a.nombre).localeCompare(String(b.nombre), "es")
-      );
-
-    return elegibles.slice(0, 15).map((jugador, indice) => ({
-      ...jugador,
-      puesto: indice + 1,
-    }));
+      )
+      .slice(0, 15)
+      .map((jugador, indice) => ({ ...jugador, puesto: indice + 1 }));
   }, [jugadores, partidosPorEquipo]);
 
   const quintetos = [ranking.slice(0, 5), ranking.slice(5, 10), ranking.slice(10, 15)];
 
   async function descargarQuinteto(indice: number) {
-    const tarjeta = tarjetasRef.current[indice];
-    const jugadoresQuinteto = quintetos[indice];
-    if (!tarjeta || !jugadoresQuinteto?.length) return;
-
+    const plantilla = plantillasRef.current[indice];
+    if (!plantilla || !quintetos[indice]?.length) return;
     setDescargando(indice);
     setError("");
-
     try {
       await document.fonts.ready;
-      const imagenes = Array.from(tarjeta.querySelectorAll("img"));
-      await Promise.all(imagenes.map((imagen) => imagen.decode().catch(() => undefined)));
-
-      const { width, height } = tarjeta.getBoundingClientRect();
+      await Promise.all(
+        Array.from(plantilla.querySelectorAll("img")).map((imagen) => imagen.decode().catch(() => undefined))
+      );
       const { toPng } = await import("html-to-image");
-      const png = await toPng(tarjeta, {
-        cacheBust: true,
-        pixelRatio: 3,
-        width,
-        height,
-        canvasWidth: 1080,
-        canvasHeight: 1350,
-        backgroundColor: "#0b1732",
-      });
-
-      const primero = jugadoresQuinteto[0].puesto;
-      const ultimo = jugadoresQuinteto[jugadoresQuinteto.length - 1].puesto;
-      const nombre = nombreArchivo(nombreLiga) || "liga";
+      // La plantilla ya mide 1080 × 1350: se captura a tamaño real, sin escalar la tarjeta de pantalla.
+      const png = await toPng(plantilla, { cacheBust: true, pixelRatio: 1, width: 1080, height: 1350 });
       await guardarArchivo(
         png,
-        `${nombre}-${temporada}-top15-quinteto-${indice + 1}-puestos-${primero}-${ultimo}.png`,
+        `${nombreArchivo(nombreLiga) || "liga"}-${temporada}-${nombreArchivo(QUINTETOS[indice].titulo)}.png`,
         "image/png"
       );
     } catch (errorDescarga) {
@@ -138,14 +145,15 @@ export default function TopQuintetosPromedios({
         <div className="inline-flex items-center gap-3 text-liga">
           <Trophy size={30} aria-hidden="true" />
           <h2 id="titulo-top-quintetos" className="text-xl font-extrabold tracking-tight text-tinta md:text-2xl">
-            Top 15 · Tres quintetos
+            Los 3 mejores quintetos
           </h2>
         </div>
         <p className="mx-auto mt-3 max-w-3xl text-sm font-semibold text-tenue sm:text-base">
-          {fase} · {temporada} · Ordenados por el promedio de puntos, rebotes y asistencias por partido.
+          {fase} {temporada} · Los 15 jugadores con mejor valoración por partido.
         </p>
         <p className="mx-auto mt-1 max-w-3xl text-xs text-tenue sm:text-sm">
-          Promedio = (PPG + RPG + APG) ÷ 3 · Elegibles con al menos el 60% de los partidos de su equipo.
+          Valoración = puntos + rebotes + asistencias por partido. Cuentan los jugadores que jugaron al menos el 60% de
+          los partidos de su equipo.
         </p>
       </div>
 
@@ -161,112 +169,131 @@ export default function TopQuintetosPromedios({
           <p className="mt-2 text-sm text-tenue">Se necesitan partidos finalizados y jugadores con participación mínima en esta fase.</p>
         </div>
       ) : (
-        <>
-          <div className="mb-5 flex flex-wrap items-center justify-between gap-2 text-sm text-tenue">
-            <p>Se muestran {ranking.length} jugador{ranking.length === 1 ? "" : "es"} elegible{ranking.length === 1 ? "" : "s"}.</p>
-            <p>Las imágenes se descargan en formato de publicación 1080 × 1350.</p>
-          </div>
+        <div className="grid items-start gap-6 lg:grid-cols-3">
+          {quintetos.map((grupo, indice) => {
+            if (grupo.length === 0) return null;
+            const { titulo, acento, suave } = QUINTETOS[indice];
+            return (
+              <div key={titulo} className="mx-auto w-full max-w-md">
+                {/* Tarjeta en pantalla: se adapta al contenido (nada se corta ni se encima). */}
+                <article
+                  className="overflow-hidden rounded-3xl border border-white/15 text-white shadow-xl"
+                  style={{ background: `linear-gradient(160deg, #132b50 0%, #0b1a36 100%)` }}
+                  aria-labelledby={`quinteto-${indice}`}
+                >
+                  <header className="px-5 pb-4 pt-5" style={{ background: suave }}>
+                    <p className="text-xs font-bold text-white/70">
+                      {nombreLiga} · {fase} {temporada}
+                    </p>
+                    <h3 id={`quinteto-${indice}`} className="mt-1 text-3xl font-black leading-none" style={{ color: acento }}>
+                      {titulo}
+                    </h3>
+                    <p className="mt-1 text-xs font-semibold text-white/60">
+                      Puestos {grupo[0].puesto}–{grupo[grupo.length - 1].puesto} del ranking
+                    </p>
+                  </header>
+                  <ol className="divide-y divide-white/10">
+                    {grupo.map((jugador) => (
+                      <li key={jugador.id} className="flex items-center gap-3 px-4 py-3">
+                        <span className="w-6 shrink-0 text-center text-lg font-black" style={{ color: acento }}>
+                          {jugador.puesto}
+                        </span>
+                        <Foto jugador={jugador} tamano={48} borde={acento} />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-black leading-snug [overflow-wrap:anywhere]">{jugador.nombre}</p>
+                          <p className="mt-0.5 text-xs text-white/65">
+                            {jugador.equipo ?? "Sin equipo"} · {jugador.partidosJugados} de {jugador.juegosEquipo} partidos
+                          </p>
+                          <p className="mt-1 text-xs font-semibold text-white/80">
+                            {jugador.ppg.toFixed(1)} pts · {jugador.rpg.toFixed(1)} reb · {jugador.apg.toFixed(1)} ast
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="text-2xl font-black leading-none" style={{ color: acento }}>
+                            {jugador.valoracion.toFixed(1)}
+                          </p>
+                          <p className="mt-1 text-[11px] font-bold text-white/60">VAL</p>
+                        </div>
+                      </li>
+                    ))}
+                  </ol>
+                </article>
 
-          <div className="grid items-start gap-6 md:grid-cols-2 xl:grid-cols-3">
-            {quintetos.map((grupo, indice) => {
-              if (grupo.length === 0) return null;
-              const primero = grupo[0].puesto;
-              const ultimo = grupo[grupo.length - 1].puesto;
-              const acento = ["#fbbf24", "#38bdf8", "#c084fc"][indice];
+                <button
+                  type="button"
+                  onClick={() => void descargarQuinteto(indice)}
+                  disabled={descargando !== null}
+                  className="mt-3 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-liga px-4 py-3 text-sm font-black text-liga-texto transition hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
+                >
+                  <Download size={17} aria-hidden="true" />
+                  {descargando === indice ? "Generando imagen…" : `Descargar ${titulo} (1080 × 1350)`}
+                </button>
 
-              return (
-                <div key={indice} className="mx-auto w-full max-w-[390px]">
-                  <article
+                {/* Plantilla para Instagram, a tamaño real y fuera de la vista. */}
+                <div aria-hidden="true" className="pointer-events-none fixed left-[-10000px] top-0">
+                  <div
                     ref={(elemento) => {
-                      tarjetasRef.current[indice] = elemento;
+                      plantillasRef.current[indice] = elemento;
                     }}
-                    className="relative flex aspect-[4/5] w-full flex-col overflow-hidden rounded-[1.75rem] border border-white/20 p-5 text-white shadow-2xl sm:p-6"
+                    className="flex flex-col text-white"
                     style={{
-                      background: `radial-gradient(circle at 95% 3%, ${acento}4a, transparent 32%), linear-gradient(145deg, #101c38 0%, #132b50 58%, #08152c 100%)`,
+                      width: 1080,
+                      height: 1350,
+                      padding: "72px 72px 56px",
+                      background: `radial-gradient(circle at 100% 0%, ${suave}, transparent 45%), linear-gradient(160deg, #132b50 0%, #08152c 100%)`,
+                      fontFamily: "inherit",
                     }}
                   >
-                    <header className="mb-3 border-b border-white/15 pb-3">
-                      <div className="flex items-center justify-between gap-3 text-[10px] font-black uppercase tracking-[0.18em] text-white/70 sm:text-xs">
-                        <span className="truncate">{nombreLiga}</span>
-                        <span className="shrink-0">{temporada}</span>
-                      </div>
-                      <p className="mt-3 text-[10px] font-black uppercase tracking-[0.24em] sm:text-xs" style={{ color: acento }}>
-                        Top 15 · Puestos {primero}–{ultimo}
-                      </p>
-                      <h3 className="mt-1 text-2xl font-black uppercase leading-none tracking-tight sm:text-3xl">
-                        Quinteto {indice + 1}
-                      </h3>
-                      <p className="mt-1 text-[10px] font-semibold text-white/65 sm:text-xs">
-                        {fase} · Promedio estadístico
-                      </p>
-                    </header>
-
-                    <ol className="flex min-h-0 flex-1 flex-col justify-center gap-2">
-                      {grupo.map((jugador) => {
-                        const foto = jugador.foto && (jugador.foto.startsWith("http") || jugador.foto.startsWith("/"))
-                          ? jugador.foto
-                          : null;
-                        const juegosEquipo = partidosPorEquipo[normalizarEquipo(jugador.equipo)] ?? 0;
-
-                        return (
-                          <li key={jugador.id} className="flex min-w-0 items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.07] px-2 py-2 sm:gap-3 sm:px-3">
-                            <span className="w-6 shrink-0 text-center text-lg font-black" style={{ color: acento }}>
-                              {jugador.puesto}
-                            </span>
-                            <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-full border-2 border-white/35 bg-white/10 sm:h-12 sm:w-12">
-                              {foto ? (
-                                <Image
-                                  src={foto}
-                                  alt={jugador.nombre ?? "Jugador"}
-                                  fill
-                                  unoptimized
-                                  crossOrigin="anonymous"
-                                  loading="eager"
-                                  sizes="48px"
-                                  className="object-cover"
-                                />
-                              ) : (
-                                <span className="flex h-full items-center justify-center text-xs font-black text-white/80">
-                                  {iniciales(jugador.nombre ?? "")}
-                                </span>
-                              )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <p className="truncate text-xs font-black leading-tight sm:text-sm">{jugador.nombre}</p>
-                              <p className="mt-1 truncate text-[10px] font-semibold text-white/65 sm:text-xs">
-                                {jugador.equipo ?? "Sin equipo"} · JJ {jugador.partidosJugados}/{juegosEquipo}
-                              </p>
-                            </div>
-                            <div className="shrink-0 text-right">
-                              <p className="text-lg font-black leading-none sm:text-xl" style={{ color: acento }}>{jugador.promedio.toFixed(2)}</p>
-                              <p className="mt-1 whitespace-nowrap text-[8px] font-bold text-white/70 sm:text-[9px]">
-                                P {jugador.ppg.toFixed(1)} · R {jugador.rpg.toFixed(1)} · A {jugador.apg.toFixed(1)}
-                              </p>
-                            </div>
-                          </li>
-                        );
-                      })}
-                    </ol>
-
-                    <footer className="mt-3 border-t border-white/15 pt-2 text-center text-[8px] font-black uppercase tracking-[0.2em] text-white/55 sm:text-[9px]">
-                      PTS · REB · AST · {nombreLiga}
-                    </footer>
-                  </article>
-
-                  <button
-                    type="button"
-                    onClick={() => void descargarQuinteto(indice)}
-                    disabled={descargando !== null}
-                    className="mt-3 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-liga px-4 py-3 text-sm font-black text-liga-texto transition hover:opacity-90 disabled:cursor-wait disabled:opacity-60"
-                  >
-                    <Download size={17} aria-hidden="true" />
-                    {descargando === indice ? "Generando imagen…" : `Descargar Quinteto ${indice + 1}`}
-                  </button>
+                    <p style={{ fontSize: 30, fontWeight: 800, color: "rgba(255,255,255,0.75)" }}>
+                      {nombreLiga} · {fase} {temporada}
+                    </p>
+                    <p style={{ fontSize: 96, fontWeight: 900, lineHeight: 1, marginTop: 12, color: acento }}>{titulo}</p>
+                    <p style={{ fontSize: 26, fontWeight: 600, marginTop: 14, color: "rgba(255,255,255,0.6)" }}>
+                      Puestos {grupo[0].puesto}–{grupo[grupo.length - 1].puesto} · Valoración por partido
+                    </p>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 18, marginTop: 44, flex: 1 }}>
+                      {grupo.map((jugador) => (
+                        <div
+                          key={jugador.id}
+                          style={{
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 26,
+                            padding: "18px 26px",
+                            borderRadius: 28,
+                            background: "rgba(255,255,255,0.07)",
+                            border: "1px solid rgba(255,255,255,0.12)",
+                          }}
+                        >
+                          <span style={{ width: 52, textAlign: "center", fontSize: 48, fontWeight: 900, color: acento }}>
+                            {jugador.puesto}
+                          </span>
+                          <Foto jugador={jugador} tamano={118} borde={acento} />
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <p style={{ fontSize: 38, fontWeight: 900, lineHeight: 1.1 }}>{jugador.nombre}</p>
+                            <p style={{ fontSize: 26, marginTop: 6, color: "rgba(255,255,255,0.7)" }}>
+                              {jugador.equipo ?? "Sin equipo"} · {jugador.ppg.toFixed(1)} pts · {jugador.rpg.toFixed(1)} reb ·{" "}
+                              {jugador.apg.toFixed(1)} ast
+                            </p>
+                          </div>
+                          <div style={{ textAlign: "right" }}>
+                            <p style={{ fontSize: 64, fontWeight: 900, lineHeight: 1, color: acento }}>
+                              {jugador.valoracion.toFixed(1)}
+                            </p>
+                            <p style={{ fontSize: 22, fontWeight: 800, color: "rgba(255,255,255,0.6)", marginTop: 4 }}>VAL</p>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <p style={{ fontSize: 22, fontWeight: 600, textAlign: "center", color: "rgba(255,255,255,0.55)", marginTop: 28 }}>
+                      Valoración = puntos + rebotes + asistencias por partido · mínimo 60% de los partidos del equipo
+                    </p>
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        </>
+              </div>
+            );
+          })}
+        </div>
       )}
     </section>
   );

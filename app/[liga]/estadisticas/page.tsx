@@ -2194,7 +2194,7 @@ export default function Estadisticas() {
               }}
               className={`rounded-xl px-6 py-3 font-bold transition ${vistaSeleccionada === "quintetos" ? "bg-liga text-liga-texto" : "bg-superficie text-liga border border-linea"}`}
             >
-              <Trophy size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Top 15 · Quintetos
+              <Trophy size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Mejores quintetos
             </button>
           </div>
 
