@@ -10,6 +10,7 @@ import { Aviso, Campo, Tarjeta, TituloPagina } from "@/app/components/ui";
 import { temporadaActivaDe } from "@/lib/liga";
 import { traerTodo } from "@/lib/paginar";
 import { supabase } from "@/lib/supabase";
+import { useModoApp } from "@/lib/modo-app";
 import { calcularResumen, fechaHoyLiga, formatoDinero, puedeVer } from "@/lib/tesoreria";
 import type {
   AdminActividadBD,
@@ -46,6 +47,7 @@ const VACIO: Datos = {
 export default function TesoreriaPage() {
   const { liga, nombre: nombreLiga, temporadas, ruta } = useLiga();
   const { rolTesoreria, esAdministrador } = useRol();
+  const modoApp = useModoApp();
   const verFinanzas = puedeVer(rolTesoreria, "finanzas");
   const verOperacion = puedeVer(rolTesoreria, "operacion");
 
@@ -145,7 +147,9 @@ export default function TesoreriaPage() {
       <div className="mx-auto max-w-4xl">
         <TituloPagina>Tesorería</TituloPagina>
         <Aviso tipo="info">
-          La tesorería es una función de Quinteto Liga Pro, o tu cuenta no tiene un rol de tesorería en {nombreLiga}.
+          {modoApp
+            ? `Tu cuenta no tiene un rol de tesorería en ${nombreLiga}, o el plan de la liga no la incluye.`
+            : `La tesorería es una función de Quinteto Liga Pro, o tu cuenta no tiene un rol de tesorería en ${nombreLiga}.`}
           {esAdministrador && (
             <>
               {" "}

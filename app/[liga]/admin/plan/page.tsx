@@ -7,6 +7,7 @@ import { Aviso, Tarjeta, TituloPagina } from "@/app/components/ui";
 import RegistroPago from "@/app/components/admin/RegistroPago";
 import HistorialPagos from "@/app/components/admin/HistorialPagos";
 import { supabase } from "@/lib/supabase";
+import { useModoApp } from "@/lib/modo-app";
 import {
   COLOR_ESTADO,
   ETIQUETA_ESTADO,
@@ -35,6 +36,7 @@ const LIMITES_PLAN: { max: keyof PlanBD; texto: string; singular?: string }[] = 
 ];
 
 function Barra({ texto, usado, max, unidad = "" }: { texto: string; usado: number; max: number | null; unidad?: string }) {
+  const modoApp = useModoApp();
   const pct = max == null ? 0 : max === 0 ? (usado > 0 ? 100 : 0) : Math.min(100, Math.round((usado / max) * 100));
   const alerta = max != null && pct >= 80;
   return (
@@ -61,7 +63,9 @@ function Barra({ texto, usado, max, unidad = "" }: { texto: string; usado: numbe
       {alerta && (
         <p className="mt-1 text-xs font-bold text-error">
           {pct >= 100
-            ? "Llegaste al límite: no podrás añadir más hasta liberar cupo o cambiar de plan."
+            ? modoApp
+              ? "Llegaste al límite: no podrás añadir más hasta liberar cupo."
+              : "Llegaste al límite: no podrás añadir más hasta liberar cupo o cambiar de plan."
             : "Estás cerca del límite de tu plan."}
         </p>
       )}
@@ -72,6 +76,8 @@ function Barra({ texto, usado, max, unidad = "" }: { texto: string; usado: numbe
 export default function MiPlanPage() {
   const { liga } = useLiga();
   const { esAdministrador } = useRol();
+  // En la app (regla 3.1 de Apple) no se muestran precios, datos de pago ni comprobantes.
+  const modoApp = useModoApp();
   const [resumen, setResumen] = useState<ResumenPlan | null>(null);
   const [planes, setPlanes] = useState<PlanBD[]>([]);
   const [pago, setPago] = useState<DatosPago | null>(null);
@@ -85,8 +91,8 @@ export default function MiPlanPage() {
     (async () => {
       const [r, p, d] = await Promise.all([
         supabase.rpc("resumen_plan", { p_liga: liga.id }),
-        supabase.from("planes").select("*").order("orden", { ascending: true }),
-        supabase.rpc("datos_pago"),
+        modoApp ? Promise.resolve({ data: [] }) : supabase.from("planes").select("*").order("orden", { ascending: true }),
+        modoApp ? Promise.resolve({ data: null }) : supabase.rpc("datos_pago"),
       ]);
       if (!vivo) return;
       if (r.error || !r.data) setError("No se pudo cargar la información de tu plan.");
@@ -98,7 +104,7 @@ export default function MiPlanPage() {
     return () => {
       vivo = false;
     };
-  }, [esAdministrador, liga.id]);
+  }, [esAdministrador, liga.id, modoApp]);
 
   const cargarPagos = useCallback(async () => {
     const respuesta = await fetch(`/api/pagos?liga=${encodeURIComponent(liga.slug)}`, { cache: "no-store" });
@@ -107,10 +113,10 @@ export default function MiPlanPage() {
   }, [liga.slug]);
 
   useEffect(() => {
-    if (!esAdministrador) return;
+    if (!esAdministrador || modoApp) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial desde la API
     void cargarPagos();
-  }, [esAdministrador, cargarPagos]);
+  }, [esAdministrador, cargarPagos, modoApp]);
 
   if (!esAdministrador) return <SoloLectura />;
 
@@ -120,7 +126,7 @@ export default function MiPlanPage() {
 
   return (
     <div className="space-y-6">
-      <TituloPagina subtitulo="Plan contratado, consumo y cómo pagar.">Mi plan</TituloPagina>
+      <TituloPagina subtitulo={modoApp ? "Plan contratado y consumo." : "Plan contratado, consumo y cómo pagar."}>Mi plan</TituloPagina>
 
       {error && <Aviso tipo="error">{error}</Aviso>}
       {cargando && !error && <p className="text-tenue">Cargando tu plan…</p>}
@@ -168,7 +174,7 @@ export default function MiPlanPage() {
         </>
       )}
 
-      {planes.length > 0 && (
+      {!modoApp && planes.length > 0 && (
         <Tarjeta titulo="Planes">
           <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
             {planes.map((p) => {
@@ -213,7 +219,11 @@ export default function MiPlanPage() {
         </Tarjeta>
       )}
 
-      {resumen && !cortesia && (
+      {modoApp && (
+        <Aviso tipo="info">La gestión del plan no está disponible en la app.</Aviso>
+      )}
+
+      {!modoApp && resumen && !cortesia && (
         <Tarjeta titulo="Cómo pagar">
           {cuentas.length === 0 ? (
             <p className="text-tenue">Los datos de pago estarán disponibles pronto.</p>
@@ -249,11 +259,11 @@ export default function MiPlanPage() {
         </Tarjeta>
       )}
 
-      {resumen && !cortesia && planes.length > 0 && (
+      {!modoApp && resumen && !cortesia && planes.length > 0 && (
         <RegistroPago ligaSlug={liga.slug} planes={planes} onRegistrado={() => void cargarPagos()} />
       )}
 
-      {(pagos.length > 0 || (resumen && !cortesia)) && (
+      {!modoApp && (pagos.length > 0 || (resumen && !cortesia)) && (
         <HistorialPagos ligaSlug={liga.slug} pagos={pagos} planes={planes} />
       )}
     </div>

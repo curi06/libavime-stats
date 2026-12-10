@@ -3,6 +3,7 @@
 
 import { useEffect, useId, useMemo, useState } from "react";
 import { useLiga } from "@/app/components/LigaContext";
+import { esNativo, guardarArchivo } from "@/lib/guardar-archivo";
 
 type Diseno = {
   id: string;
@@ -318,6 +319,21 @@ async function publicarBorrador(diseno: Diseno) {
   }
 }
 
+
+  // En la app (WKWebView) el enlace con attachment no descarga: se baja y se comparte.
+  async function descargarEnApp(e: React.MouseEvent, diseno: Diseno) {
+    if (!esNativo()) return;
+    e.preventDefault();
+    try {
+      const r = await fetch(`/api/disenos/descargar?id=${encodeURIComponent(diseno.id)}`);
+      if (!r.ok) throw new Error("respuesta no válida");
+      const nombre = (diseno.titulo || "diseno").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9-_ ]/g, "").trim().replace(/\s+/g, "-") || "diseno";
+      await guardarArchivo(await r.blob(), `${nombre}.jpg`, "image/jpeg");
+    } catch (err) {
+      console.error("No se pudo guardar el diseño:", err);
+      alert("No se pudo descargar el diseño. Inténtalo de nuevo.");
+    }
+  }
 
   async function eliminarDiseno(diseno: Diseno) {
     const confirmado = window.confirm(
@@ -685,6 +701,7 @@ async function publicarBorrador(diseno: Diseno) {
                 
 <a
   href={`/api/disenos/descargar?id=${encodeURIComponent(diseno.id)}`}
+  onClick={(e) => void descargarEnApp(e, diseno)}
   className="mt-4 flex w-full items-center justify-center rounded-xl bg-liga px-4 py-3 text-center font-black text-liga-texto transition hover:brightness-110"
 >
   ↓ Descargar PNG

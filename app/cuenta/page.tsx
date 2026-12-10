@@ -6,6 +6,8 @@ import { logoLiga, nombreCortoLiga, type Liga } from "@/lib/liga";
 import { enlaceLiga } from "@/lib/dominio";
 import { Balon, Boton } from "@/app/components/ui";
 import CerrarSesionCuenta from "./CerrarSesion";
+import EliminarCuenta from "./EliminarCuenta";
+import { esModoAppServidor } from "@/lib/modo-app-servidor";
 
 export const metadata: Metadata = { title: "Mi cuenta · Quinteto Pro", robots: { index: false } };
 export const dynamic = "force-dynamic";
@@ -18,12 +20,14 @@ type Destino = { href: string; titulo: string; detalle: string; logo?: string; c
  * liga, entra directo a su panel; si tiene varias (o es administradora de la
  * plataforma), elige aquí.
  */
-export default async function CuentaPage() {
+export default async function CuentaPage({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
+  const { ver } = await searchParams;
+  const modoApp = await esModoAppServidor();
   const supabase = await crearSupabaseServidor();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/cuenta");
+  if (!user) redirect(`/login?next=${encodeURIComponent(ver ? "/cuenta?ver=1" : "/cuenta")}`);
 
   const [{ data: membresias }, { data: esAdminPlataforma }] = await Promise.all([
     supabase
@@ -50,7 +54,7 @@ export default async function CuentaPage() {
     });
   }
 
-  if (destinos.length === 1) redirect(destinos[0].href);
+  if (destinos.length === 1 && !ver) redirect(destinos[0].href);
 
   return (
     <main className="min-h-screen bg-fondo px-4 py-12">
@@ -90,15 +94,19 @@ export default async function CuentaPage() {
               Si te invitaron, pide al administrador de tu liga que te invite de nuevo. Si organizas una
               liga, puedes solicitar su cuenta.
             </p>
-            <Boton href="/registro" className="mt-5 bg-orange-700! text-white! hover:bg-orange-800!">
-              Solicitar mi liga
-            </Boton>
+            {!modoApp && (
+              <Boton href="/registro" className="mt-5 bg-orange-700! text-white! hover:bg-orange-800!">
+                Solicitar mi liga
+              </Boton>
+            )}
           </section>
         )}
 
         <div className="mt-8 text-center">
           <CerrarSesionCuenta />
         </div>
+
+        <EliminarCuenta />
       </div>
     </main>
   );

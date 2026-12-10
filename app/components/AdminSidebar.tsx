@@ -31,6 +31,7 @@ import { Aviso } from "@/app/components/ui";
 import { useRol } from "@/app/components/admin/RolContext";
 import type { RolTesoreria } from "@/lib/tesoreria";
 import { enlacePlataforma } from "@/lib/dominio";
+import { useModoApp } from "@/lib/modo-app";
 
 type Enlace = { ruta: string; texto: string; icono: LucideIcon; destacado?: boolean; soloAdmin?: boolean; externo?: boolean; funcion?: string; tesoreria?: boolean };
 
@@ -215,6 +216,7 @@ export function ContenidoPanel({
 }) {
   const pathname = usePathname();
   const { ruta } = useLiga();
+  const modoApp = useModoApp();
   const sinInstagram = funciones !== null && !funciones.includes("instagram");
   const { esEntrenador } = useRol();
   const enInstagram = RUTAS_INSTAGRAM.some((r) => pathname.startsWith(ruta(r).split("?")[0]));
@@ -233,7 +235,7 @@ export function ContenidoPanel({
   if (sinInstagram && enInstagram) {
     return (
       <Aviso tipo="info">
-        Tu plan no incluye el editor de Instagram. Está disponible en Quinteto Liga y Liga Pro.{" "}
+        {modoApp ? "Tu plan no incluye el editor de Instagram." : "Tu plan no incluye el editor de Instagram. Está disponible en Quinteto Liga y Liga Pro."}{" "}
         <Link href={ruta("/admin/plan")} className="font-bold underline">
           Ver mi plan
         </Link>

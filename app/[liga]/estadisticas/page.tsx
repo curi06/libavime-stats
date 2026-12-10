@@ -13,6 +13,7 @@ import { TituloPagina } from "@/app/components/ui";
 import type { EquipoLiga } from "@/lib/liga";
 import type { JugadorBD, PartidoBD, EstadisticaPartidoBD } from "@/lib/tipos-db";
 import type { CellHookData, UserOptions } from "jspdf-autotable";
+import { guardarArchivo } from "@/lib/guardar-archivo";
 
 type EstadisticaFila = Pick<
   EstadisticaPartidoBD,
@@ -906,10 +907,12 @@ export default function Estadisticas() {
         dibujarPieLideratos(pagina, totalPaginas);
       }
 
-      doc.save(
+      await guardarArchivo(
+        doc.output("blob"),
         `Lideratos_${prefijoArchivo}_${new Date()
           .toISOString()
-          .slice(0, 10)}.pdf`
+          .slice(0, 10)}.pdf`,
+        "application/pdf"
       );
     } catch (error) {
       console.error("Error al generar el PDF de lideratos:", error);
@@ -1664,10 +1667,12 @@ export default function Estadisticas() {
         );
       }
 
-      doc.save(
+      await guardarArchivo(
+        doc.output("blob"),
         `Estadisticas_${prefijoArchivo}_${new Date()
           .toISOString()
-          .slice(0, 10)}.pdf`
+          .slice(0, 10)}.pdf`,
+        "application/pdf"
       );
     } catch (error) {
       console.error(
@@ -1699,7 +1704,6 @@ export default function Estadisticas() {
 
     const claveExportacion = tarjetaId + ":" + formato;
     setJugadorExportandoId(claveExportacion);
-    let urlTemporal: string | null = null;
 
     try {
       // Safari móvil puede omitir imágenes al convertir HTML mediante SVG foreignObject.
@@ -2107,24 +2111,12 @@ export default function Estadisticas() {
         limpiarNombre(jugador.nombre) + "_" +
         (esHistoria ? "Historia_1080x1920" : "Feed_1080x1350") + ".png";
 
-      urlTemporal = URL.createObjectURL(archivo);
-      const enlace = document.createElement("a");
-      enlace.href = urlTemporal;
-      enlace.download = nombreArchivo;
-      enlace.style.display = "none";
-      document.body.appendChild(enlace);
-      enlace.click();
-      enlace.remove();
-
-      const urlLiberar = urlTemporal;
-      window.setTimeout(() => URL.revokeObjectURL(urlLiberar), 60_000);
-      urlTemporal = null;
+      await guardarArchivo(archivo, nombreArchivo, "image/png");
     } catch (error) {
       console.error("Error generando tarjeta del jugador:", error);
       const mensaje = error instanceof Error ? error.message : "Error desconocido";
       alert("No se pudo descargar la ficha completa. " + mensaje);
     } finally {
-      if (urlTemporal) URL.revokeObjectURL(urlTemporal);
       setJugadorExportandoId(null);
     }
   }

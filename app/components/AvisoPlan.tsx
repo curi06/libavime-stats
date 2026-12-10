@@ -5,6 +5,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { useLiga } from "@/app/components/LigaContext";
 import { Aviso } from "@/app/components/ui";
 import { supabase } from "@/lib/supabase";
+import { useModoApp } from "@/lib/modo-app";
 import { diasEntre, enlaceWhatsApp, formatoFecha } from "@/lib/planes";
 import type { AvisoLiga, ResumenPlan } from "@/lib/tipos-db";
 
@@ -15,6 +16,8 @@ const ES_DE_VENCIMIENTO = (a: AvisoLiga) => a.tipo.startsWith("prueba_") || a.ti
 /** Aviso del estado del plan para administradores. */
 export default function AvisoPlan() {
   const { liga, ruta } = useLiga();
+  // En la app: solo información neutral, sin pagos, renovaciones, WhatsApp ni precios.
+  const modoApp = useModoApp();
   const [resumen, setResumen] = useState<ResumenPlan | null>(null);
   const [avisos, setAvisos] = useState<AvisoLiga[]>([]);
   const [whatsapp, setWhatsapp] = useState("");
@@ -27,14 +30,16 @@ export default function AvisoPlan() {
     supabase.rpc("avisos_liga", { p_liga: liga.id }).then(({ data, error }) => {
       if (vivo && !error && Array.isArray(data)) setAvisos(data as AvisoLiga[]);
     });
-    supabase.rpc("datos_pago").then(({ data, error }) => {
-      const numero = (data as { whatsapp?: string } | null)?.whatsapp;
-      if (vivo && !error && numero) setWhatsapp(numero);
-    });
+    if (!modoApp) {
+      supabase.rpc("datos_pago").then(({ data, error }) => {
+        const numero = (data as { whatsapp?: string } | null)?.whatsapp;
+        if (vivo && !error && numero) setWhatsapp(numero);
+      });
+    }
     return () => {
       vivo = false;
     };
-  }, [liga.id]);
+  }, [liga.id, modoApp]);
 
   function entendido(lista: AvisoLiga[]) {
     setAvisos((actuales) => actuales.filter((a) => !lista.includes(a)));
@@ -53,7 +58,7 @@ export default function AvisoPlan() {
   const nombrePlan = resumen.plan?.nombre ?? "";
   const ligaNombre = liga.nombre;
 
-  const botonWhatsApp = whatsapp ? (
+  const botonWhatsApp = whatsapp && !modoApp ? (
     <a
       href={enlaceWhatsApp(whatsapp, `Hola, soy administrador(a) de ${ligaNombre}. Quiero renovar mi plan ${nombrePlan}.`)}
       target="_blank"
@@ -71,6 +76,25 @@ export default function AvisoPlan() {
   );
 
   const tarjetas: ReactNode[] = [];
+
+  if (modoApp) {
+    // Texto neutral: estado y fecha de vencimiento, sin pedir pagar ni renovar.
+    const texto =
+      resumen.estado === "gracia" || resumen.estado === "solo_lectura"
+        ? `Tu plan venció el ${formatoFecha(resumen.vence_el)}.`
+        : faltan <= 7
+          ? `Tu plan vence el ${formatoFecha(resumen.vence_el)}.`
+          : "";
+    if (!texto) return null;
+    return (
+      <div className="mb-4 space-y-2">
+        <Aviso tipo="info">
+          {texto}
+          {enlace}
+        </Aviso>
+      </div>
+    );
+  }
 
   // Pagos: tarjetas descartables.
   for (const a of avisos) {

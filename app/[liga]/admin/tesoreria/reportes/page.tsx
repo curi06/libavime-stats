@@ -10,6 +10,8 @@ import { Aviso, Boton, Campo, Tarjeta, TituloPagina } from "@/app/components/ui"
 import { temporadaActivaDe } from "@/lib/liga";
 import { traerTodo } from "@/lib/paginar";
 import { supabase } from "@/lib/supabase";
+import { useModoApp } from "@/lib/modo-app";
+import { esNativo } from "@/lib/guardar-archivo";
 import {
   calcularResumen,
   ESTADOS_ASISTENCIA,
@@ -81,6 +83,8 @@ const TD = "py-2 pr-3 text-tinta";
 export default function ReportesPage() {
   const { liga, nombre: nombreLiga, temporadas } = useLiga();
   const { rolTesoreria } = useRol();
+  const modoApp = useModoApp();
+  const [avisoImprimir, setAvisoImprimir] = useState(false);
   const ver = puedeVer(rolTesoreria, "finanzas");
   const verOperacion = puedeVer(rolTesoreria, "operacion");
 
@@ -323,7 +327,11 @@ export default function ReportesPage() {
                   ))}
                 </Campo>
               )}
-              <Boton type="button" onClick={() => window.print()} disabled={cargando || !algunaSeccion}>
+              <Boton type="button" onClick={() => {
+                  // La impresión no existe en la app: se avisa en lugar de fallar en silencio.
+                  if (modoApp && (esNativo() || typeof window.print !== "function")) setAvisoImprimir(true);
+                  else window.print();
+                }} disabled={cargando || !algunaSeccion}>
                 <Printer size={16} aria-hidden="true" /> Imprimir
               </Boton>
             </>
@@ -332,6 +340,9 @@ export default function ReportesPage() {
           Reportes
         </TituloPagina>
         <NavTesoreria />
+        {avisoImprimir && (
+          <Aviso tipo="info">Para imprimir, abre el reporte en la computadora.</Aviso>
+        )}
 
         {error && (
           <div className="mb-4">

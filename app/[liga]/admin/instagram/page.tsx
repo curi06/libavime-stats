@@ -4,6 +4,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { InputHTMLAttributes } from "react";
 import { toJpeg, toPng } from "html-to-image";
+import { guardarArchivo } from "@/lib/guardar-archivo";
 import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
 import { construirSerieFinal, type SerieFinal } from "@/lib/finales";
@@ -951,13 +952,7 @@ const destacadosPorEquipo = useMemo(() => {
             .toLowerCase();
           const nombreCategoria = ganadoresPorCategoria[i].categoria;
 
-          const enlace = document.createElement("a");
-          enlace.href = png;
-          enlace.download = `libavime-lider-${nombreCategoria}-${nombreJugador}-${formato}.png`;
-          enlace.style.display = "none";
-          document.body.appendChild(enlace);
-          enlace.click();
-          enlace.remove();
+          await guardarArchivo(png, `libavime-lider-${nombreCategoria}-${nombreJugador}-${formato}.png`, "image/png");
 
           await new Promise((resolve) => setTimeout(resolve, 700));
         }
@@ -1035,7 +1030,6 @@ const destacadosPorEquipo = useMemo(() => {
 
           const respuestaImagen = await fetch(png);
           const archivoImagen = await respuestaImagen.blob();
-          const urlImagen = URL.createObjectURL(archivoImagen);
 
           const nombreJugador = candidatosMVP[i].nombre
             .normalize("NFD")
@@ -1044,16 +1038,7 @@ const destacadosPorEquipo = useMemo(() => {
             .replace(/^-|-$/g, "")
             .toLowerCase();
 
-          const enlace = document.createElement("a");
-          enlace.href = urlImagen;
-          enlace.download = `libavime-mvp-${i + 1}-${nombreJugador}-${formato}.png`;
-          enlace.style.display = "none";
-
-          document.body.appendChild(enlace);
-          enlace.click();
-          enlace.remove();
-
-          setTimeout(() => URL.revokeObjectURL(urlImagen), 2000);
+          await guardarArchivo(archivoImagen, `libavime-mvp-${i + 1}-${nombreJugador}-${formato}.png`, "image/png");
 
           // Pequeña pausa entre descargas
           await new Promise((resolve) => setTimeout(resolve, 700));
@@ -1120,18 +1105,7 @@ const destacadosPorEquipo = useMemo(() => {
 
       const respuestaImagen = await fetch(png);
 const archivoImagen = await respuestaImagen.blob();
-const urlImagen = URL.createObjectURL(archivoImagen);
-
-const enlace = document.createElement("a");
-enlace.href = urlImagen;
-enlace.download = `libavime-${tipo}-${formato}.png`;
-enlace.style.display = "none";
-
-document.body.appendChild(enlace);
-enlace.click();
-enlace.remove();
-
-setTimeout(() => URL.revokeObjectURL(urlImagen), 1000);
+await guardarArchivo(archivoImagen, `libavime-${tipo}-${formato}.png`, "image/png");
 
       await new Promise((resolve) => setTimeout(resolve, 500));
     }
@@ -1190,14 +1164,7 @@ const png = await toPng(arteRef.current, {
   },
 });
 
-      const enlace = document.createElement("a");
-enlace.href = png;
-enlace.download = `libavime-${tipo}-${formato}.png`;
-enlace.style.display = "none";
-
-document.body.appendChild(enlace);
-enlace.click();
-enlace.remove();
+      await guardarArchivo(png, `libavime-${tipo}-${formato}.png`, "image/png");
     } catch (err) {
       console.error(err);
       setError(

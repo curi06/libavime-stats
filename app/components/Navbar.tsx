@@ -29,8 +29,8 @@ export default function Navbar() {
   const modoApp = useModoApp();
   const { favoritas, alternar } = useFavoritas();
   const sigue = favoritas.includes(liga.slug);
-  // En la app: sin "Planilla" y se recuerda la última liga abierta.
-  const enlaces = modoApp ? ENLACES.filter((e) => e.ruta !== "/planilla") : ENLACES;
+  // En la app se recuerda la última liga abierta ("Planilla" se mantiene: la usan los anotadores).
+  const enlaces = ENLACES;
   useEffect(() => {
     if (modoApp) guardarUltimaLiga(liga.slug);
   }, [modoApp, liga.slug]);
@@ -83,6 +83,11 @@ export default function Navbar() {
           {modoApp && (
             <a href={enlacePlataforma("/app")} className={claseEnlace("/__ligas")}>
               Ligas
+            </a>
+          )}
+          {modoApp && (
+            <a href={enlacePlataforma("/cuenta?ver=1")} className={claseEnlace("/__cuenta")}>
+              Mi cuenta
             </a>
           )}
           {modoApp && (
@@ -145,6 +150,11 @@ export default function Navbar() {
             {modoApp && (
               <a href={enlacePlataforma("/app")} className={`flex min-h-11 items-center ${claseEnlace("/__ligas")}`}>
                 Ligas
+              </a>
+            )}
+            {modoApp && (
+              <a href={enlacePlataforma("/cuenta?ver=1")} className={`flex min-h-11 items-center ${claseEnlace("/__cuenta")}`}>
+                Mi cuenta
               </a>
             )}
             <div className="pt-2">
