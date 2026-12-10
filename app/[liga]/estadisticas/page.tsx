@@ -14,6 +14,7 @@ import type { EquipoLiga } from "@/lib/liga";
 import type { JugadorBD, PartidoBD, EstadisticaPartidoBD } from "@/lib/tipos-db";
 import type { CellHookData, UserOptions } from "jspdf-autotable";
 import { guardarArchivo } from "@/lib/guardar-archivo";
+import TopQuintetosPromedios from "@/app/components/estadisticas/TopQuintetosPromedios";
 
 type EstadisticaFila = Pick<
   EstadisticaPartidoBD,
@@ -65,6 +66,7 @@ export default function Estadisticas() {
   // Prefijo para nombres de archivos exportados (PDF / imágenes).
   const prefijoArchivo = `${nombreLiga}_${temporada}`.replace(/[^a-zA-Z0-9]+/g, "_");
   const [jugadores, setJugadores] = useState<ResumenJugador[]>([]);
+  const [partidosPorEquipo, setPartidosPorEquipo] = useState<Record<string, number>>({});
   // Funciones del plan de la liga: solo afectan a los PDF (las pantallas no cambian).
   const funcionesRef = useRef<string[] | null>(null);
   useEffect(() => {
@@ -103,7 +105,7 @@ export default function Estadisticas() {
       activo = false;
     };
   }, [liga.id]);
-  const [vistaSeleccionada, setVistaSeleccionada] = useState<"estadisticas" | "destacados">("estadisticas");
+  const [vistaSeleccionada, setVistaSeleccionada] = useState<"estadisticas" | "destacados" | "quintetos">("estadisticas");
   const [jornadasDestacados, setJornadasDestacados] = useState<JornadaDestacados[]>([]);
   const [jornadaSeleccionada, setJornadaSeleccionada] = useState("");
   const [jugadorExportandoId, setJugadorExportandoId] = useState<string | null>(null);
@@ -357,9 +359,20 @@ export default function Estadisticas() {
     const normalizarEquipo = (valor: unknown) =>
       String(valor ?? "")
         .normalize("NFD")
-        .replace(/[\\u0300-\\u036f]/g, "")
+        .replace(/[\u0300-\u036f]/g, "")
         .trim()
         .toLowerCase();
+
+    const partidosPorEquipoCalculados: Record<string, number> = {};
+    (partidosData ?? []).forEach((partido) => {
+      [partido.equipo_local, partido.equipo_visitante].forEach((nombreEquipo) => {
+        const equipoNormalizado = normalizarEquipo(nombreEquipo);
+        if (equipoNormalizado) {
+          partidosPorEquipoCalculados[equipoNormalizado] = (partidosPorEquipoCalculados[equipoNormalizado] ?? 0) + 1;
+        }
+      });
+    });
+    setPartidosPorEquipo(partidosPorEquipoCalculados);
 
     const jugadoresPorId = new Map(
       (jugadoresData ?? []).map((jugador) => [String(jugador.id), jugador] as const)
@@ -2173,9 +2186,27 @@ export default function Estadisticas() {
             >
               <Star size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Jugadores destacados
             </button>
+            <button
+              type="button"
+              onClick={() => {
+                setVistaSeleccionada("quintetos");
+                setFaseSeleccionada("serie_regular");
+              }}
+              className={`rounded-xl px-6 py-3 font-bold transition ${vistaSeleccionada === "quintetos" ? "bg-liga text-liga-texto" : "bg-superficie text-liga border border-linea"}`}
+            >
+              <Trophy size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />Top 15 · Quintetos
+            </button>
           </div>
 
-          {vistaSeleccionada === "destacados" ? (
+          {vistaSeleccionada === "quintetos" ? (
+            <TopQuintetosPromedios
+              jugadores={jugadores}
+              partidosPorEquipo={partidosPorEquipo}
+              nombreLiga={nombreLiga}
+              temporada={temporada}
+              fase={faseSeleccionada === "finales" ? "Finales" : "Serie regular"}
+            />
+          ) : vistaSeleccionada === "destacados" ? (
             <section className="mt-2 mb-10">
               <div className="max-w-7xl mx-auto px-1 sm:px-2">
                 <div className="text-center mb-8 md:mb-10">
