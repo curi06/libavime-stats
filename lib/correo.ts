@@ -2,8 +2,8 @@
 // Solo en el servidor. Si faltan las variables, no se envía nada (y no falla).
 //
 //   RESEND_API_KEY      llave de Resend (la pone EMMI en Vercel; nunca en el código)
-//   CORREO_AVISOS_DE    remitente, p. ej. "Quinteto Pro <avisos@su-dominio>"
-//                       (sin dominio propio: "Quinteto Pro <onboarding@resend.dev>",
+//   CORREO_AVISOS_DE    remitente, p. ej. "5Pro Sport <avisos@su-dominio>"
+//                       (sin dominio propio: "5Pro Sport <onboarding@resend.dev>",
 //                       que solo puede enviar al correo de la cuenta de Resend)
 //   CORREO_AVISOS_PARA  correo de EMMI que recibe los avisos de la plataforma
 //
@@ -43,9 +43,9 @@ export async function avisarPlataforma(aviso: Aviso): Promise<boolean> {
   const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:15px;line-height:1.5;color:#111">
 ${aviso.lineas.map((l) => `<p style="margin:0 0 10px">${escapar(l)}</p>`).join("\n")}
 <p style="margin:18px 0"><a href="${escapar(url)}" style="background:#111;color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600">${escapar(aviso.textoEnlace)}</a></p>
-<p style="margin:0;color:#666;font-size:12px">Aviso automático de Quinteto Pro.</p>
+<p style="margin:0;color:#666;font-size:12px">Aviso automático de 5Pro Sport.</p>
 </div>`;
-  const texto = `${aviso.lineas.join("\n")}\n\n${aviso.textoEnlace}: ${url}\n\nAviso automático de Quinteto Pro.`;
+  const texto = `${aviso.lineas.join("\n")}\n\n${aviso.textoEnlace}: ${url}\n\nAviso automático de 5Pro Sport.`;
 
   try {
     const r = await fetch("https://api.resend.com/emails", {

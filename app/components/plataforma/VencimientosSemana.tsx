@@ -22,7 +22,7 @@ function sumarDias(fecha: string, dias: number) {
 function textoWhatsApp(v: VencimientoSemana, diasGracia: number) {
   const contacto = v.contacto_nombre?.trim() || "";
   const plan = (v.plan_codigo && NOMBRE_PLAN[v.plan_codigo]) || "contratado";
-  const inicio = `Hola${contacto ? ` ${contacto}` : ""}, te escribimos de Quinteto Pro. El plan ${plan} de ${v.nombre}`;
+  const inicio = `Hola${contacto ? ` ${contacto}` : ""}, te escribimos de 5Pro Sport. El plan ${plan} de ${v.nombre}`;
   if (v.estado === "gracia") {
     return `${inicio} venció el ${formatoFecha(v.vence_el)}; tienes hasta el ${formatoFecha(sumarDias(v.vence_el, diasGracia))} para renovar antes de que la liga quede en solo lectura.`;
   }

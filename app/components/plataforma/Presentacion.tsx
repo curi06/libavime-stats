@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { BarChart3, CalendarDays, Palette, Shield, Smartphone, Trophy } from "lucide-react";
-import { Balon } from "@/app/components/ui";
 import { enlaceLiga } from "@/lib/dominio";
 import { LIGA_HISTORICA } from "@/lib/liga";
 
-// Página de presentación de Quinteto Pro (para ligas que quieren unirse).
+// Página de presentación de 5Pro Sport (para ligas que quieren unirse).
 // Se muestra en /quinteto y, cuando el dominio sea de la plataforma, en "/".
 
 const FUNCIONES = [
@@ -79,9 +78,10 @@ export default function Presentacion() {
           }}
         />
         <div className="relative mx-auto max-w-5xl text-center">
-          <Balon className="mx-auto h-16 w-16 text-orange-400" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo SVG estático */}
+          <img src="/logos/5pro-sport.svg" alt="" className="mx-auto h-24 w-24 drop-shadow-xl" />
           <h1 className="mt-4 text-5xl font-black tracking-tight md:text-7xl">
-            Quinteto <span className="text-orange-400">Pro</span>
+            5Pro <span className="text-orange-400">Sport</span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-lg text-slate-300 md:text-2xl">
             La plataforma para ligas de baloncesto: estadísticas, planilla en vivo y diseños para
@@ -146,11 +146,11 @@ export default function Presentacion() {
           {/* eslint-disable-next-line @next/next/no-img-element -- logo local */}
           <img src="/logos/LIBAVIME.png" alt="LIBAVIME" className="h-24 w-24 object-contain" />
           <div className="flex-1">
-            <p className="text-sm font-black tracking-[0.2em] text-orange-300">LIGA EN QUINTETO PRO</p>
+            <p className="text-sm font-black tracking-[0.2em] text-orange-300">LIGA EN 5PRO SPORT</p>
             <h2 className="mt-1 text-2xl font-black md:text-3xl">LIBAVIME · Santo Domingo</h2>
             <p className="mt-2 text-slate-300">
-              La Liga de Baloncesto de Visitadores a Médicos lleva su temporada completa en Quinteto
-              Pro: planilla en vivo, finales, MVP y diseños para Instagram.
+              La Liga de Baloncesto de Visitadores a Médicos lleva su temporada completa en 5Pro
+              Sport: planilla en vivo, finales, MVP y diseños para Instagram.
             </p>
           </div>
           <Link href={enlaceLiga(LIGA_HISTORICA)} className="rounded-2xl bg-white px-6 py-3 font-black text-tinta">
@@ -190,7 +190,7 @@ export default function Presentacion() {
       </section>
 
       <footer className="border-t border-white/10 px-4 py-8 text-center text-sm text-arena-tenue">
-        © {new Date().getFullYear()} Quinteto Pro · <Link href="/ligas" className="underline">Ligas</Link> ·{" "}
+        © {new Date().getFullYear()} 5Pro Sport · <Link href="/ligas" className="underline">Ligas</Link> ·{" "}
         <Link href="/registro" className="underline">Solicitar cuenta</Link> ·{" "}
         <Link href="/login" className="underline">Iniciar sesión</Link> ·{" "}
         <Link href="/terminos" className="underline">Términos</Link> ·{" "}

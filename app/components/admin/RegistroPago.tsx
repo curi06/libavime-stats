@@ -136,7 +136,7 @@ export default function RegistroPago({ ligaSlug, planes, onRegistrado }: Props) 
           required
         />
         <p className="text-sm text-tenue">
-          Tu pago quedará pendiente hasta que Quinteto Pro lo confirme. El plan cambia al confirmarse.
+          Tu pago quedará pendiente hasta que 5Pro Sport lo confirme. El plan cambia al confirmarse.
         </p>
         {error && <Aviso tipo="error">{error}</Aviso>}
         {exito && <Aviso tipo="exito">{exito}</Aviso>}

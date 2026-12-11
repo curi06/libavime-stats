@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { User } from "@supabase/supabase-js";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
 
-/** Solo la administración de Quinteto Pro (tabla administradores_plataforma). */
+/** Solo la administración de 5Pro Sport (tabla administradores_plataforma). */
 export async function verificarAdminPlataforma(): Promise<
   { user: User; respuesta?: undefined } | { user?: undefined; respuesta: NextResponse }
 > {

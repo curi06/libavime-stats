@@ -34,7 +34,7 @@ async function proxySubdominios(request: NextRequest) {
   const [primero, segundo] = pathname.split("/").filter(Boolean);
   const redirigir = (destino: string) => NextResponse.redirect(destino, 308);
 
-  // 1) Subdominio de una liga: libavime.quintetopro.com/...
+  // 1) Subdominio de una liga: libavime.5prosport.com/...
   const slug = ligaDesdeHost(host);
   if (slug) {
     if (primero && PAGINAS_PLATAFORMA.has(primero)) return redirigir(urlPlataforma(`${pathname}${search}`));
@@ -53,7 +53,7 @@ async function proxySubdominios(request: NextRequest) {
     return NextResponse.rewrite(destino);
   }
 
-  // 2) Dominio de la plataforma: quintetopro.com
+  // 2) Dominio de la plataforma: 5prosport.com
   if (esHostPlataforma(host)) {
     if (host.startsWith("www.")) return redirigir(urlPlataforma(`${pathname}${search}`));
     if (pathname === "/") {
@@ -105,7 +105,7 @@ export async function proxy(request: NextRequest) {
   }
 
   // La portada del dominio muestra la liga principal; sin liga principal,
-  // se muestra la presentación de Quinteto Pro (app/page.tsx).
+  // se muestra la presentación de 5Pro Sport (app/page.tsx).
   if (!primero && LIGA_PRINCIPAL) {
     const destino = request.nextUrl.clone();
     destino.pathname = `/${LIGA_PRINCIPAL}`;

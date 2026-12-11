@@ -3,22 +3,22 @@ import Link from "next/link";
 import PaginaLegal, { CORREO_CONTACTO, RESPONSABLE } from "@/app/components/plataforma/PaginaLegal";
 
 export const metadata: Metadata = {
-  title: "Términos de uso · Quinteto Pro",
-  description: "Condiciones para usar Quinteto Pro, la plataforma de estadísticas para ligas de baloncesto.",
+  title: "Términos de uso · 5Pro Sport",
+  description: "Condiciones para usar 5Pro Sport, la plataforma de estadísticas para ligas de baloncesto.",
 };
 
 export default function TerminosPage() {
   return (
-    <PaginaLegal titulo="Términos de uso" actualizado="26 de noviembre de 2026">
+    <PaginaLegal titulo="Términos de uso" actualizado="10 de diciembre de 2026">
       <p>
-        Quinteto Pro es una plataforma para que ligas de baloncesto publiquen calendario, resultados y
+        5Pro Sport (antes Quinteto Pro) es una plataforma para que ligas de baloncesto publiquen calendario, resultados y
         estadísticas, anoten sus partidos en vivo y creen diseños para redes sociales. La administra{" "}
         <strong>{RESPONSABLE}</strong>, en la República Dominicana. Al usar la plataforma aceptas estos términos.
       </p>
 
       <h2>1. Cuentas y ligas</h2>
       <ul>
-        <li>Las ligas se crean por solicitud y Quinteto Pro decide si las aprueba.</li>
+        <li>Las ligas se crean por solicitud y 5Pro Sport decide si las aprueba.</li>
         <li>
           Cada liga tiene administradores que invitan a su equipo (planilla, consulta). Cada persona cuida su
           contraseña y es responsable de lo que se haga con su cuenta.
@@ -41,7 +41,7 @@ export default function TerminosPage() {
           ajenas, ni datos sensibles (por ejemplo, de salud) de los jugadores.
         </li>
         <li>
-          La liga conserva sus derechos sobre su contenido y permite a Quinteto Pro mostrarlo en su página
+          La liga conserva sus derechos sobre su contenido y permite a 5Pro Sport mostrarlo en su página
           pública y en las imágenes que se comparten en redes.
         </li>
       </ul>
@@ -66,7 +66,7 @@ export default function TerminosPage() {
           fallas de los proveedores. La planilla guarda las jugadas en el dispositivo si se pierde la conexión.
         </li>
         <li>
-          Las estadísticas son las que anota cada liga; Quinteto Pro no garantiza que sean exactas ni es
+          Las estadísticas son las que anota cada liga; 5Pro Sport no garantiza que sean exactas ni es
           responsable por decisiones tomadas a partir de ellas.
         </li>
         <li>

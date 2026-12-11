@@ -9,7 +9,7 @@ import CerrarSesionCuenta from "./CerrarSesion";
 import EliminarCuenta from "./EliminarCuenta";
 import { esModoAppServidor } from "@/lib/modo-app-servidor";
 
-export const metadata: Metadata = { title: "Mi cuenta · Quinteto Pro", robots: { index: false } };
+export const metadata: Metadata = { title: "Mi cuenta · 5Pro Sport", robots: { index: false } };
 export const dynamic = "force-dynamic";
 
 type LigaMiembro = Pick<Liga, "slug" | "nombre" | "nombre_corto" | "logo_url" | "color_primario" | "estado">;
@@ -48,7 +48,7 @@ export default async function CuentaPage({ searchParams }: { searchParams: Promi
 
   const destinos: Destino[] = [];
   if (esAdminPlataforma) {
-    destinos.push({ href: "/plataforma", titulo: "Plataforma Quinteto Pro", detalle: "Solicitudes y ligas", logo: "/logos/quinteto-pro.svg" });
+    destinos.push({ href: "/plataforma", titulo: "Plataforma 5Pro Sport", detalle: "Solicitudes y ligas", logo: "/logos/5pro-sport.svg" });
   }
   for (const m of (membresias ?? []) as unknown as { rol: string; ligas: LigaMiembro | null }[]) {
     const liga = m.ligas;

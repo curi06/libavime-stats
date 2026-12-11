@@ -5,7 +5,7 @@ import { logoLiga, nombreCortoLiga, temporadaLiga, type Liga } from "@/lib/liga"
 
 // Imagen que aparece al compartir el enlace de una liga (WhatsApp,
 // Instagram, Facebook…). Se aplica también a sus páginas internas.
-export const alt = "Liga en Quinteto Pro";
+export const alt = "Liga en 5Pro Sport";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -38,7 +38,7 @@ export default async function ImagenLiga({ params }: { params: Promise<{ liga: s
     .maybeSingle();
   const liga = data as Pick<Liga, "nombre" | "nombre_corto" | "ciudad" | "logo_url" | "color_primario" | "color_secundario" | "configuracion"> | null;
 
-  const nombre = liga ? nombreCortoLiga(liga) : "Quinteto Pro";
+  const nombre = liga ? nombreCortoLiga(liga) : "5Pro Sport";
   const subtitulo = liga
     ? [liga.nombre !== nombre ? liga.nombre : null, liga.ciudad].filter(Boolean).join(" · ")
     : "Plataforma para ligas de baloncesto";
@@ -92,7 +92,7 @@ export default async function ImagenLiga({ params }: { params: Promise<{ liga: s
         </div>
         <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
           <div style={{ fontSize: 28, letterSpacing: 6, color: "#fdba74", fontWeight: 700 }}>
-            {liga ? `TEMPORADA ${temporadaLiga(liga)}` : "QUINTETO PRO"}
+            {liga ? `TEMPORADA ${temporadaLiga(liga)}` : "5PRO SPORT"}
           </div>
           <div style={{ fontSize: nombre.length > 18 ? 64 : 88, fontWeight: 900, lineHeight: 1.05, marginTop: 12 }}>
             {nombre}
@@ -104,7 +104,7 @@ export default async function ImagenLiga({ params }: { params: Promise<{ liga: s
             Estadísticas · Resultados · Calendario · MVP
           </div>
           <div style={{ fontSize: 24, marginTop: 28, color: "#fb923c", fontWeight: 700 }}>
-            QUINTETO PRO
+            5PRO SPORT
           </div>
         </div>
       </div>

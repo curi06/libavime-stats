@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 // Imagen al compartir las páginas de la plataforma (/quinteto, /ligas,
 // /registro). Cada liga tiene la suya en app/[liga]/opengraph-image.tsx.
-export const alt = "Quinteto Pro · Plataforma para ligas de baloncesto";
+export const alt = "5Pro Sport · Plataforma para ligas de baloncesto";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -25,7 +25,7 @@ export default function ImagenPlataforma() {
           PLATAFORMA PARA LIGAS DE BALONCESTO
         </div>
         <div style={{ display: "flex", fontSize: 120, fontWeight: 900, marginTop: 16 }}>
-          Quinteto<span style={{ color: "#fb923c", marginLeft: 24 }}>Pro</span>
+          5Pro<span style={{ color: "#fb923c", marginLeft: 24 }}>Sport</span>
         </div>
         <div style={{ fontSize: 36, color: "#e2e8f0", marginTop: 24 }}>
           Estadísticas automáticas · Planilla en vivo · Diseños para redes

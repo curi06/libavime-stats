@@ -1,12 +1,12 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Balon, Boton } from "@/app/components/ui";
+import { Boton } from "@/app/components/ui";
 import { crearSupabaseServidor } from "@/lib/supabase-server";
 import { logoLiga, nombreCortoLiga, type Liga } from "@/lib/liga";
 import { enlaceLiga } from "@/lib/dominio";
 import { esModoAppServidor } from "@/lib/modo-app-servidor";
 
-export const metadata: Metadata = { title: "Ligas · Quinteto Pro" };
+export const metadata: Metadata = { title: "Ligas · 5Pro Sport" };
 export const dynamic = "force-dynamic";
 
 /** Directorio público de ligas activas. */
@@ -25,12 +25,13 @@ export default async function LigasPage() {
     <main className="min-h-screen bg-fondo px-4 py-12">
       <div className="mx-auto max-w-5xl">
         <header className="text-center">
-          <Balon className="mx-auto h-12 w-12 text-orange-600" />
-          <h1 className="mt-2 text-4xl font-extrabold text-tinta">Ligas en Quinteto Pro</h1>
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo SVG estático */}
+          <img src="/logos/5pro-sport.svg" alt="" className="mx-auto h-12 w-12" />
+          <h1 className="mt-2 text-4xl font-extrabold text-tinta">Ligas en 5Pro Sport</h1>
           <p className="mt-2 text-tenue">Estadísticas, calendario y resultados de cada liga.</p>
           {!modoApp && (
             <Link href="/quinteto" className="mt-3 inline-flex min-h-11 items-center font-bold text-orange-700 underline">
-              ¿Qué es Quinteto Pro?
+              ¿Qué es 5Pro Sport?
             </Link>
           )}
         </header>
@@ -58,7 +59,7 @@ export default async function LigasPage() {
         {!modoApp && (
           <div className="mt-12 text-center">
             <Boton href="/registro" tamano="lg" className="max-w-full bg-orange-700! leading-snug text-white! hover:bg-orange-800!">
-              ¿Organizas una liga? Súmala a Quinteto Pro
+              ¿Organizas una liga? Súmala a 5Pro Sport
             </Boton>
           </div>
         )}

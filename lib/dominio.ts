@@ -1,7 +1,7 @@
-// Subdominios por liga (libavime.quintetopro.com). Sin dependencias de
+// Subdominios por liga (libavime.5prosport.com). Sin dependencias de
 // servidor: sirve en el proxy, el servidor y el navegador.
 //
-// Interruptor: NEXT_PUBLIC_DOMINIO_BASE (p. ej. "quintetopro.com"; en pruebas
+// Interruptor: NEXT_PUBLIC_DOMINIO_BASE (p. ej. "5prosport.com"; en pruebas
 // locales "localhost:3931", con puerto). Si no está definida, todo funciona
 // como siempre (libavime.vercel.app/libavime).
 import { SITIO } from "./sitio";

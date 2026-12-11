@@ -9,7 +9,7 @@ export const runtime = "nodejs";
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 const texto = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 
-/** Formulario público: una liga solicita su cuenta en Quinteto Pro. */
+/** Formulario público: una liga solicita su cuenta en 5Pro Sport. */
 export async function POST(request: Request) {
   try {
     const cuerpo = await request.json().catch(() => ({}));
@@ -80,7 +80,7 @@ export async function POST(request: Request) {
       await avisarPlataforma({
         asunto: `Nueva solicitud de liga: ${solicitud.nombre_liga}`,
         lineas: [
-          `La liga «${solicitud.nombre_liga}» pidió su cuenta en Quinteto Pro.`,
+          `La liga «${solicitud.nombre_liga}» pidió su cuenta en 5Pro Sport.`,
           `Plan deseado: ${solicitud.plan_deseado ? NOMBRE_PLAN_CORREO[solicitud.plan_deseado] ?? solicitud.plan_deseado : "sin elegir"}.`,
           "Los datos de contacto están en el panel de la plataforma.",
         ],

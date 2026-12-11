@@ -13,7 +13,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const datos = await obtenerLiga((await params).liga);
-  if (!datos) return { title: "Liga no encontrada · Quinteto Pro" };
+  if (!datos) return { title: "Liga no encontrada · 5Pro Sport" };
 
   const nombre = nombreCortoLiga(datos.liga);
   const descripcion =
@@ -40,7 +40,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     openGraph: {
       title: nombre,
       description: descripcion,
-      siteName: "Quinteto Pro",
+      siteName: "5Pro Sport",
       locale: "es_DO",
       type: "website",
     },

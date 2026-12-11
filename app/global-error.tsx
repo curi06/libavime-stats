@@ -12,7 +12,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   return (
     <html lang="es">
       <head>
-        <title>Algo salió mal · Quinteto Pro</title>
+        <title>Algo salió mal · 5Pro Sport</title>
       </head>
       <body className="min-h-full flex flex-col bg-fondo">
         <main className="flex min-h-screen items-center justify-center bg-fondo p-4">

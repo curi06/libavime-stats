@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import PaginaLegal, { CORREO_CONTACTO, RESPONSABLE } from "@/app/components/plataforma/PaginaLegal";
 
 export const metadata: Metadata = {
-  title: "Política de privacidad · Quinteto Pro",
-  description: "Qué datos guarda Quinteto Pro, para qué y cómo pedir que se corrijan o borren.",
+  title: "Política de privacidad · 5Pro Sport",
+  description: "Qué datos guarda 5Pro Sport, para qué y cómo pedir que se corrijan o borren.",
 };
 
 export default function PrivacidadPage() {
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizado="26 de noviembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizado="10 de diciembre de 2026">
       <p>
-        Esta política explica qué datos personales guarda Quinteto Pro, para qué se usan y qué derechos tienes,
+        Esta política explica qué datos personales guarda 5Pro Sport (antes Quinteto Pro), para qué se usan y qué derechos tienes,
         conforme a la Ley 172-13 de la República Dominicana sobre protección de datos personales. La responsable
         es <strong>{RESPONSABLE}</strong> (<a href={`mailto:${CORREO_CONTACTO}`} className="font-bold underline">{CORREO_CONTACTO}</a>).
       </p>
@@ -46,7 +46,7 @@ export default function PrivacidadPage() {
       <h2>3. Quién es responsable de los datos de los jugadores</h2>
       <p>
         Cada liga decide qué publica de sus jugadores y debe tener su permiso (o el de su madre, padre o tutor si
-        es menor de edad). Quinteto Pro guarda y muestra esa información por encargo de la liga.
+        es menor de edad). 5Pro Sport guarda y muestra esa información por encargo de la liga.
       </p>
 
       <h2>4. Dónde se guardan</h2>

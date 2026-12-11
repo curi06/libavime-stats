@@ -18,7 +18,7 @@ export default function EnlaceInvitacion({
   telefono?: string | null;
 }) {
   const [copiado, setCopiado] = useState(false);
-  const mensaje = `Hola ${nombre}, te invito a administrar ${liga} en Quinteto Pro 🏀. Entra a este enlace para crear tu contraseña: ${enlace}`;
+  const mensaje = `Hola ${nombre}, te invito a administrar ${liga} en 5Pro Sport 🏀. Entra a este enlace para crear tu contraseña: ${enlace}`;
   const numero = (telefono ?? "").replace(/\D/g, "");
   const whatsapp = `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
 

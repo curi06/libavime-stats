@@ -4,7 +4,7 @@ import { crearSupabaseServidor } from "@/lib/supabase-server";
 export const dynamic = "force-dynamic";
 
 /**
- * El panel de la plataforma es solo para la administración de Quinteto Pro.
+ * El panel de la plataforma es solo para la administración de 5Pro Sport.
  * Los datos ya los protege la API (403); aquí además nadie más ve la pantalla:
  * sin sesión va al login y una cuenta de liga vuelve a su propia cuenta.
  */

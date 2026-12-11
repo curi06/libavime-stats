@@ -70,7 +70,7 @@ function metadatosCompartir(titulo: string, ligaNombre: string, descripcion: str
   return {
     title: { absolute: completo },
     description: descripcion,
-    openGraph: { title: completo, description: descripcion, siteName: "Quinteto Pro", locale: "es_DO", type: "website", images: [imagen] },
+    openGraph: { title: completo, description: descripcion, siteName: "5Pro Sport", locale: "es_DO", type: "website", images: [imagen] },
     twitter: { card: "summary_large_image", title: completo, description: descripcion, images: [imagen] },
   };
 }

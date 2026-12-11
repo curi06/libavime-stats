@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Aviso, Balon, Boton, Campo } from "@/app/components/ui";
+import { Aviso, Boton, Campo } from "@/app/components/ui";
 import { supabase } from "@/lib/supabase";
 import { formatoPrecio } from "@/lib/planes";
 import type { PlanBD } from "@/lib/tipos-db";
@@ -55,8 +55,9 @@ export default function RegistroPage() {
     <main className="min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-orange-950 px-4 py-12">
       <div className="mx-auto max-w-2xl">
         <div className="text-center text-white">
-          <Balon className="mx-auto h-12 w-12 text-orange-400" />
-          <h1 className="mt-3 text-4xl font-black">Quinteto Pro</h1>
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo SVG estático */}
+          <img src="/logos/5pro-sport.svg" alt="" className="mx-auto h-12 w-12" />
+          <h1 className="mt-3 text-4xl font-black">5Pro Sport</h1>
           <p className="mt-3 text-lg text-slate-300">
             Estadísticas, calendario, planilla en vivo y diseños para redes sociales
             para tu liga de baloncesto.
@@ -72,7 +73,7 @@ export default function RegistroPage() {
                 Revisaremos los datos de tu liga y te escribiremos a <strong>{f.contacto_correo}</strong>.
               </p>
               <Link href="/ligas" className="mt-6 inline-block font-bold text-orange-700 underline">
-                Ver las ligas en Quinteto Pro
+                Ver las ligas en 5Pro Sport
               </Link>
             </div>
           ) : (

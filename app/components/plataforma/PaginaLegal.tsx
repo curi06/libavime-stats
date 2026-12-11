@@ -14,7 +14,7 @@ export default function PaginaLegal({
     <main className="min-h-screen bg-fondo px-4 py-10">
       <article className="mx-auto max-w-3xl rounded-2xl border border-linea bg-superficie p-6 md:p-10">
         <Link href="/quinteto" className="inline-flex min-h-11 items-center text-sm font-bold text-orange-700">
-          ← Quinteto Pro
+          ← 5Pro Sport
         </Link>
         <h1 className="mt-3 text-3xl font-extrabold text-tinta md:text-4xl">{titulo}</h1>
         <p className="mt-1 text-sm text-tenue">Última actualización: {actualizado}</p>

@@ -94,7 +94,7 @@ export default function LoginPage() {
         <h1 className="text-2xl md:text-3xl font-extrabold text-tinta mb-1">
           Iniciar sesión
         </h1>
-        <p className="text-tenue mb-6">Quinteto Pro</p>
+        <p className="text-tenue mb-6">5Pro Sport</p>
 
         <form onSubmit={iniciarSesion} className="space-y-4">
           <Campo

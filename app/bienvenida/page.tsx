@@ -69,7 +69,7 @@ export default function BienvenidaPage() {
     <main className="flex min-h-screen items-center justify-center bg-fondo p-4">
       <div className="w-full max-w-md bg-superficie border border-linea rounded-2xl p-6 md:p-8">
         <h1 className="text-2xl md:text-3xl font-extrabold text-tinta">
-          Bienvenido a Quinteto Pro
+          Bienvenido a 5Pro Sport
         </h1>
 
         {estado === "verificando" && <p className="mt-6 text-tenue">Verificando tu invitación…</p>}

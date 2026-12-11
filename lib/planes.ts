@@ -163,7 +163,7 @@ const TEXTOS_PAGO: [string, string][] = [
   ["SUSCRIPCION_VENCIMIENTO_NO_VALIDO", "La fecha de vencimiento no es válida: debe ser posterior al inicio y solo la cortesía no vence."],
   ["SUSCRIPCION_NO_EXISTE", "Esa liga no tiene suscripción."],
   ["SUSCRIPCION_", "No se pudo ajustar la suscripción. Revisa el plan, el ciclo y las fechas."],
-  ["SOLO_PLATAFORMA", "Esta acción es solo para la administración de Quinteto Pro."],
+  ["SOLO_PLATAFORMA", "Esta acción es solo para la administración de 5Pro Sport."],
 ];
 
 /** Traduce los errores de pagos y suscripciones; si no se reconoce, devuelve el mensaje original. */

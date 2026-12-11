@@ -20,9 +20,9 @@ const marcador = Big_Shoulders({
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
-  openGraph: { siteName: "Quinteto Pro", locale: "es_DO", type: "website" },
+  openGraph: { siteName: "5Pro Sport", locale: "es_DO", type: "website" },
   twitter: { card: "summary_large_image" },
-  title: "Quinteto Pro",
+  title: "5Pro Sport",
   description: "Plataforma de estadísticas para ligas de baloncesto",
   icons: {
     icon: [

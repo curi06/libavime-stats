@@ -5,7 +5,7 @@ import { subdominiosActivos } from "./dominio";
  * Liga que se muestra en la portada del dominio ("/") y a la que se
  * redirigen las direcciones antiguas sin liga (/estadisticas…).
  * NEXT_PUBLIC_LIGA_PRINCIPAL=ninguna → la portada es la presentación de
- * Quinteto Pro (para cuando la plataforma tenga dominio propio).
+ * 5Pro Sport (para cuando la plataforma tenga dominio propio).
  */
 const ligaPrincipalConfigurada = process.env.NEXT_PUBLIC_LIGA_PRINCIPAL?.trim();
 export const LIGA_PRINCIPAL =
@@ -77,7 +77,7 @@ export function estiloDeEquipo(hex: string) {
 
 /** Quién aparece como autor en pies de página y diseños: Emmi en LIBAVIME, la plataforma en las demás. */
 export function autorLiga(slug: string) {
-  return slug === LIGA_HISTORICA ? "Emmi De La Cruz" : "Quinteto Pro";
+  return slug === LIGA_HISTORICA ? "Emmi De La Cruz" : "5Pro Sport";
 }
 
 // Secciones de cada liga. Las direcciones antiguas sin liga (por ejemplo

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Balon } from "@/app/components/ui";
 import { logoLiga, nombreCortoLiga, type Liga } from "@/lib/liga";
 import { enlaceLiga, enlacePlataforma } from "@/lib/dominio";
 import { useFavoritas } from "@/lib/favoritas";
@@ -69,8 +68,9 @@ export default function InicioApp({
     <main className="min-h-screen bg-fondo px-4 py-8">
       <div className="mx-auto max-w-3xl">
         <header className="text-center">
-          <Balon className="mx-auto h-12 w-12 text-orange-600" />
-          <h1 className="mt-2 text-3xl font-extrabold text-tinta">Quinteto Pro</h1>
+          {/* eslint-disable-next-line @next/next/no-img-element -- logo SVG estático */}
+          <img src="/logos/5pro-sport.svg" alt="" className="mx-auto h-12 w-12" />
+          <h1 className="mt-2 text-3xl font-extrabold text-tinta">5Pro Sport</h1>
           <a
             href={enlacePlataforma("/cuenta")}
             className="mt-4 inline-flex min-h-11 items-center justify-center rounded-xl border border-linea bg-superficie px-5 font-bold text-tinta transition hover:bg-fondo focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"

@@ -5,7 +5,7 @@ import { enlaceLiga } from "@/lib/dominio";
 import { favoritasServidor, ultimaLigaServidor } from "@/lib/favoritas-servidor";
 import InicioApp, { type LigaApp } from "@/app/components/app/InicioApp";
 
-export const metadata: Metadata = { title: "Quinteto Pro" };
+export const metadata: Metadata = { title: "5Pro Sport" };
 export const dynamic = "force-dynamic";
 
 /** Inicio de la app móvil: buscador y ligas favoritas. */
