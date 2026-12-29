@@ -17,6 +17,12 @@ const nextConfig = {
     ],
   },
 
+  // La presentación se llamaba /quinteto (marca anterior): los enlaces
+  // compartidos siguen funcionando.
+  async redirects() {
+    return [{ source: "/quinteto", destination: "/conoce", permanent: true }];
+  },
+
   // Cabeceras de seguridad para todas las respuestas.
   async headers() {
     return [

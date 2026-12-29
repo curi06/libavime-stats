@@ -10,7 +10,7 @@ export default function PrivacidadPage() {
   return (
     <PaginaLegal titulo="Política de privacidad" actualizado="10 de diciembre de 2026">
       <p>
-        Esta política explica qué datos personales guarda 5Pro Sport (antes Quinteto Pro), para qué se usan y qué derechos tienes,
+        Esta política explica qué datos personales guarda 5Pro Sport, para qué se usan y qué derechos tienes,
         conforme a la Ley 172-13 de la República Dominicana sobre protección de datos personales. La responsable
         es <strong>{RESPONSABLE}</strong> (<a href={`mailto:${CORREO_CONTACTO}`} className="font-bold underline">{CORREO_CONTACTO}</a>).
       </p>

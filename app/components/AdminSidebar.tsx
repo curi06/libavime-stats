@@ -259,7 +259,7 @@ export function ContenidoPanel({
   if (sinInstagram && enInstagram) {
     return (
       <Aviso tipo="info">
-        {modoApp ? "Tu plan no incluye el editor de Instagram." : "Tu plan no incluye el editor de Instagram. Está disponible en Quinteto Liga y Liga Pro."}{" "}
+        {modoApp ? "Tu plan no incluye el editor de Instagram." : "Tu plan no incluye el editor de Instagram. Está disponible en los planes Liga y Liga Pro."}{" "}
         <Link href={ruta("/admin/plan")} className="font-bold underline">
           Ver mi plan
         </Link>

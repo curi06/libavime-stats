@@ -11,7 +11,7 @@ export default function TerminosPage() {
   return (
     <PaginaLegal titulo="Términos de uso" actualizado="10 de diciembre de 2026">
       <p>
-        5Pro Sport (antes Quinteto Pro) es una plataforma para que ligas de baloncesto publiquen calendario, resultados y
+        5Pro Sport es una plataforma para que ligas de baloncesto publiquen calendario, resultados y
         estadísticas, anoten sus partidos en vivo y creen diseños para redes sociales. La administra{" "}
         <strong>{RESPONSABLE}</strong>, en la República Dominicana. Al usar la plataforma aceptas estos términos.
       </p>

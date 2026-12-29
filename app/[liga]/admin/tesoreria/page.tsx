@@ -149,7 +149,7 @@ export default function TesoreriaPage() {
         <Aviso tipo="info">
           {modoApp
             ? `Tu cuenta no tiene un rol de tesorería en ${nombreLiga}, o el plan de la liga no la incluye.`
-            : `La tesorería es una función de Quinteto Liga Pro, o tu cuenta no tiene un rol de tesorería en ${nombreLiga}.`}
+            : `La tesorería es una función de Liga Pro, o tu cuenta no tiene un rol de tesorería en ${nombreLiga}.`}
           {esAdministrador && (
             <>
               {" "}

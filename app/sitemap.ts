@@ -7,7 +7,7 @@ export const revalidate = 3600;
 
 type FilaLiga = { slug: string; creada_en: string | null; aprobada_en: string | null };
 
-const RAIZ = ["/ligas", "/quinteto", "/terminos", "/privacidad", "/registro"];
+const RAIZ = ["/ligas", "/conoce", "/terminos", "/privacidad", "/registro"];
 
 const SECCIONES: { ruta: string; frecuencia: "daily" | "weekly" }[] = [
   { ruta: "calendario", frecuencia: "weekly" },

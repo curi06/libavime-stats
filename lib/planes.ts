@@ -114,7 +114,7 @@ export function traducirErrorPlan(error: unknown): string {
         return `Tu plan permite ${n} ${uno ? "anotador" : "anotadores"}. Quita alguno o cambia de plan en Mi plan.`;
       case "entrenadores":
         return n === "0"
-          ? "Tu plan no incluye entrenadores. Están disponibles en Quinteto Liga Pro."
+          ? "Tu plan no incluye entrenadores. Están disponibles en Liga Pro."
           : `Tu plan permite ${n} ${uno ? "entrenador" : "entrenadores"}. Quita alguno o cambia de plan en Mi plan.`;
       default:
         return `Alcanzaste el límite de tu plan (${n}). Cambia de plan en Mi plan.`;

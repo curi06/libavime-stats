@@ -9,7 +9,7 @@ export const metadata: Metadata = {
     "Estadísticas automáticas, planilla en vivo y diseños para redes sociales para tu liga de baloncesto. Gratis durante el lanzamiento.",
 };
 
-export default async function QuintetoPage() {
+export default async function ConocePage() {
   if (await esModoAppServidor()) redirect("/app");
   return <Presentacion />;
 }

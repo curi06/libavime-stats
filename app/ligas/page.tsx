@@ -30,7 +30,7 @@ export default async function LigasPage() {
           <h1 className="mt-2 text-4xl font-extrabold text-tinta">Ligas en 5Pro Sport</h1>
           <p className="mt-2 text-tenue">Estadísticas, calendario y resultados de cada liga.</p>
           {!modoApp && (
-            <Link href="/quinteto" className="mt-3 inline-flex min-h-11 items-center font-bold text-orange-700 underline">
+            <Link href="/conoce" className="mt-3 inline-flex min-h-11 items-center font-bold text-orange-700 underline">
               ¿Qué es 5Pro Sport?
             </Link>
           )}

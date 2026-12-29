@@ -21,7 +21,7 @@ export const protocolo = DOMINIO_BASE.startsWith("localhost") ? "http" : "https"
 export const SLUGS_RESERVADOS: ReadonlySet<string> = new Set([
   // Migración 005
   "admin", "api", "login", "logout", "registro", "plataforma", "ligas",
-  "bienvenida", "cuenta", "quinteto", "quinteto-pro",
+  "bienvenida", "cuenta", "quinteto", "quinteto-pro", "conoce",
   "planilla", "calendario", "clasificacion", "equipos", "estadisticas",
   "jugadores", "mvp", "partidos", "resultados", "galeria", "ayuda",
   "precios", "contacto", "terminos", "privacidad", "static", "public",

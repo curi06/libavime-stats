@@ -160,7 +160,7 @@ export default function RegistroPage() {
               </Boton>
               <p className="text-center text-sm text-tenue">
                 Gratis durante el lanzamiento ·{" "}
-                <Link href="/quinteto" className="font-bold text-orange-700 underline">¿Qué incluye?</Link>
+                <Link href="/conoce" className="font-bold text-orange-700 underline">¿Qué incluye?</Link>
               </p>
               <p className="text-center text-xs text-tenue">
                 Al enviar la solicitud aceptas los{" "}

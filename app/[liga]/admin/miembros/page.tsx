@@ -160,7 +160,7 @@ export default function MiembrosPage() {
   const opcionesRol = (r: string) => (
     <option key={r} value={r} disabled={rolNoDisponible(r)}>
       {nombreRol(r)}
-      {rolNoDisponible(r) ? " (Disponible en Quinteto Liga Pro)" : ""}
+      {rolNoDisponible(r) ? " (Disponible en Liga Pro)" : ""}
     </option>
   );
 
@@ -215,8 +215,8 @@ export default function MiembrosPage() {
           )}
         </div>
         <p className="mt-2 text-sm text-tenue">{DESCRIPCION_ROL[nuevo.rol]}</p>
-        {!incluyeEntrenadores && <p className="mt-1 text-sm text-tenue">Entrenador: disponible en Quinteto Liga Pro.</p>}
-        {!incluyeTesoreria && <p className="mt-1 text-sm text-tenue">Tesorero y Asistencia: disponibles en Quinteto Liga Pro.</p>}
+        {!incluyeEntrenadores && <p className="mt-1 text-sm text-tenue">Entrenador: disponible en Liga Pro.</p>}
+        {!incluyeTesoreria && <p className="mt-1 text-sm text-tenue">Tesorero y Asistencia: disponibles en Liga Pro.</p>}
         <Boton type="submit" cargando={enviando} textoCargando="Enviando…" className="mt-4">
           Invitar
         </Boton>
