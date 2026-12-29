@@ -7,6 +7,7 @@ import { esSlugReservado } from "@/lib/dominio";
 export const runtime = "nodejs";
 
 const CORREO = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+const MAX_SOLICITUDES_POR_HORA = 30;
 const texto = (v: unknown, max: number) => String(v ?? "").trim().slice(0, max);
 
 /** Formulario público: una liga solicita su cuenta en 5Pro Sport. */
@@ -61,6 +62,27 @@ export async function POST(request: Request) {
     if ((count ?? 0) >= 3) {
       return NextResponse.json(
         { error: "Ya recibimos tus solicitudes. Te contactaremos pronto." },
+        { status: 429 }
+      );
+    }
+
+    // Tope global por hora: un ataque que rote correos no puede llenar la tabla.
+    // (Un límite en memoria no sirve en Vercel: cada instancia tiene la suya.)
+    const haceUnaHora = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { count: ultimaHora, error: errorHora } = await servicio
+      .from("solicitudes_liga")
+      .select("id", { count: "exact", head: true })
+      .gte("creada_en", haceUnaHora);
+    if (errorHora) {
+      console.error("Error verificando el tope por hora de solicitudes:", errorHora);
+      return NextResponse.json(
+        { error: "No se pudo verificar el límite de solicitudes. Inténtalo más tarde." },
+        { status: 503 }
+      );
+    }
+    if ((ultimaHora ?? 0) >= MAX_SOLICITUDES_POR_HORA) {
+      return NextResponse.json(
+        { error: "Estamos recibiendo muchas solicitudes. Inténtalo de nuevo en una hora." },
         { status: 429 }
       );
     }

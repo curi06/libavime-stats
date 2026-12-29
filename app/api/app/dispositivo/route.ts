@@ -15,7 +15,14 @@ async function cuerpo(request: Request): Promise<Record<string, unknown> | null>
   }
 }
 
-const tokenValido = (t: unknown): t is string => typeof t === "string" && t.length >= 20 && t.length <= 4096;
+// Tokens de Firebase/APNs: letras, números y _ : - . (nada de espacios ni símbolos).
+const tokenValido = (t: unknown): t is string =>
+  typeof t === "string" && t.length >= 20 && t.length <= 4096 && /^[A-Za-z0-9_:.-]+$/.test(t);
+
+// Tope global de teléfonos NUEVOS por hora (los ya registrados siempre pueden
+// actualizarse). Evita que un abuso llene la tabla; un límite en memoria no
+// sirve en Vercel porque cada instancia tiene el suyo.
+const MAX_NUEVOS_POR_HORA = 500;
 
 /** Registra o actualiza un teléfono y las ligas que sigue (sin sesión). */
 export async function POST(request: Request) {
@@ -43,6 +50,24 @@ export async function POST(request: Request) {
       return error("No se pudo guardar. Intenta de nuevo.", 500);
     }
     ids = (data ?? []).map((l) => l.id as string);
+  }
+
+  const existente = await db.from("dispositivos_app").select("id").eq("token", token).maybeSingle();
+  if (existente.error) {
+    console.error("Error buscando dispositivo:", existente.error.message);
+    return error("No se pudo guardar. Intenta de nuevo.", 500);
+  }
+  if (!existente.data) {
+    const haceUnaHora = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { count, error: falloConteo } = await db
+      .from("dispositivos_app")
+      .select("id", { count: "exact", head: true })
+      .gte("creado_en", haceUnaHora);
+    if (falloConteo) {
+      console.error("Error contando dispositivos nuevos:", falloConteo.message);
+      return error("No se pudo guardar. Intenta de nuevo.", 500);
+    }
+    if ((count ?? 0) >= MAX_NUEVOS_POR_HORA) return error("Demasiados registros. Intenta más tarde.", 429);
   }
 
   const { error: fallo } = await db.from("dispositivos_app").upsert(
