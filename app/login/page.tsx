@@ -5,6 +5,22 @@ import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { Aviso, Boton, Campo } from "@/app/components/ui";
 
+/**
+ * Destino tras iniciar sesión: solo una ruta de este mismo sitio. Se valida
+ * con el analizador de URL del navegador, que descarta tabuladores y saltos
+ * de línea (p. ej. "/\t/otro-sitio" acabaría en "//otro-sitio").
+ */
+function rutaLocalSegura(destino: string | null): string {
+  if (!destino || !destino.startsWith("/") || /[\u0000-\u001f\\]/.test(destino)) return "/cuenta";
+  try {
+    const url = new URL(destino, window.location.origin);
+    if (url.origin !== window.location.origin) return "/cuenta";
+    return `${url.pathname}${url.search}${url.hash}`;
+  } catch {
+    return "/cuenta";
+  }
+}
+
 export default function LoginPage() {
   const router = useRouter();
 
@@ -36,14 +52,9 @@ export default function LoginPage() {
 
       // Si la persona llegó a una sección protegida, regresarla a esa ruta
       // después de iniciar sesión. Solo se permiten rutas locales.
-      const destinoSolicitado = new URLSearchParams(window.location.search).get("next");
-      const destinoSeguro =
-        destinoSolicitado &&
-        destinoSolicitado.startsWith("/") &&
-        !destinoSolicitado.startsWith("//") &&
-        !destinoSolicitado.includes("\\")
-          ? destinoSolicitado
-          : "/cuenta"; // lleva a la liga de la persona (o le deja elegir)
+      const destinoSeguro = rutaLocalSegura(
+        new URLSearchParams(window.location.search).get("next")
+      ); // sin destino válido: /cuenta lleva a la liga de la persona
 
       router.push(destinoSeguro);
       router.refresh();

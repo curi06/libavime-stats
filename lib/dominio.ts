@@ -30,6 +30,8 @@ export const SLUGS_RESERVADOS: ReadonlySet<string> = new Set([
   "soporte", "support", "status", "dashboard", "panel", "sitemap", "robots",
   "icons", "logos", "backgrounds", "vercel", "test", "pruebas", "staging",
   "dev", "avisos", "reset-password",
+  // Recursos que el proxy sirve por ruta (proxy.ts)
+  "icono", "opengraph-image", "manifest.webmanifest",
 ]);
 export const SUBDOMINIOS_RESERVADOS = SLUGS_RESERVADOS;
 

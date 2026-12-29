@@ -1,1 +1,2 @@
-export const jugadores: any[] = [];
+// Sin uso: los jugadores se cargan desde Supabase.
+export const jugadores: unknown[] = [];

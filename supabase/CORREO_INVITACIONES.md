@@ -1,4 +1,4 @@
-# Quinteto Pro · Correo de invitaciones
+# 5Pro Sport · Correo de invitaciones
 
 Sin configurar nada, **las invitaciones ya funcionan**: si el correo no se
 puede enviar, el panel muestra un enlace para copiar o mandar por WhatsApp
@@ -27,7 +27,7 @@ persona con un **dominio propio verificado**. Mientras la plataforma use
 | Campo | Valor |
 |---|---|
 | Sender email | la cuenta de Gmail del paso 1 |
-| Sender name | `Quinteto Pro` |
+| Sender name | `5Pro Sport` |
 | Host | `smtp.gmail.com` |
 | Port | `465` |
 | Username | la cuenta de Gmail completa |
@@ -46,6 +46,9 @@ persona con un **dominio propio verificado**. Mientras la plataforma use
 
 - **Site URL**: `https://libavime.vercel.app`
 - **Redirect URLs** → agregar: `https://libavime.vercel.app/bienvenida**`
+- **Al activar el dominio 5prosport.com**: Site URL `https://5prosport.com` y
+  Redirect URLs `https://5prosport.com/**` y `https://*.5prosport.com/**`
+  (invitaciones, recuperación de contraseña y subdominios de cada liga).
 
 Sin esto, al abrir la invitación Supabase no lleva a la página para crear
 la contraseña.
@@ -54,11 +57,11 @@ la contraseña.
 
 **Authentication → Emails → Templates → Invite user**
 
-- Subject: `Te invitaron a Quinteto Pro 🏀`
+- Subject: `Te invitaron a 5Pro Sport 🏀`
 - Message body:
 
 ```html
-<h2>¡Bienvenido a Quinteto Pro!</h2>
+<h2>¡Bienvenido a 5Pro Sport!</h2>
 <p>Te invitaron a formar parte del equipo de una liga de baloncesto.</p>
 <p><a href="{{ .ConfirmationURL }}">Crear mi contraseña</a></p>
 <p>Si no esperabas esta invitación, ignora este correo.</p>
