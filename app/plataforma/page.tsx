@@ -218,7 +218,12 @@ export default function PlataformaPage() {
   return (
     <main className="min-h-screen bg-fondo px-4 py-10">
       <div className="mx-auto max-w-5xl">
-        <h1 className="text-2xl md:text-3xl font-extrabold text-tinta">5Pro Sport · Plataforma</h1>
+        <div className="flex flex-wrap items-center justify-between gap-x-4">
+          <h1 className="text-2xl md:text-3xl font-extrabold text-tinta">5Pro Sport · Plataforma</h1>
+          <Link href="/cuenta?ver=1" className="inline-flex min-h-11 items-center font-bold text-orange-700 hover:underline">
+            Mi cuenta y mis ligas
+          </Link>
+        </div>
         <p className="mt-1 text-tenue">Solicitudes de ligas nuevas y estado de las ligas.</p>
 
         <VencimientosSemana pagosPendientes={pagosPendientes.length} />

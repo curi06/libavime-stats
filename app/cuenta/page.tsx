@@ -17,8 +17,8 @@ type Destino = { href: string; titulo: string; detalle: string; logo?: string; c
 
 /**
  * A dónde ir después de iniciar sesión: si la persona pertenece a una sola
- * liga, entra directo a su panel; si tiene varias (o es administradora de la
- * plataforma), elige aquí.
+ * liga, entra directo a su panel; si administra la plataforma, al panel de
+ * 5Pro Sport; si tiene varias ligas, elige aquí.
  */
 export default async function CuentaPage({ searchParams }: { searchParams: Promise<{ ver?: string; liga?: string }> }) {
   const { ver, liga: ligaPedida } = await searchParams;
@@ -67,7 +67,10 @@ export default async function CuentaPage({ searchParams }: { searchParams: Promi
     // Desde la página de una liga a la que pertenece: directo a esa liga.
     const deOrigen = ligaOrigen ? destinos.find((d) => d.slug === ligaOrigen) : undefined;
     if (deOrigen) redirect(deOrigen.href);
-    // Una sola liga (o solo la plataforma): directo, sin elegir.
+    // La administración de 5Pro Sport entra directo a su panel (desde allí,
+    // "Mi cuenta" abre esta página con ?ver=1 para elegir una liga).
+    if (esAdminPlataforma) redirect("/plataforma");
+    // Una sola liga: directo, sin elegir.
     if (destinos.length === 1) redirect(destinos[0].href);
   }
 
