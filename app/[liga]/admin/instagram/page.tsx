@@ -4,6 +4,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type { InputHTMLAttributes } from "react";
 import { toJpeg, toPng } from "html-to-image";
+import { estiloFotoAutomatica, fotoJugadorDiseno } from "@/lib/fotos-jugadores";
 import { guardarArchivo } from "@/lib/guardar-archivo";
 import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
@@ -73,101 +74,45 @@ type Encuadre = {
   zoom: number;
   post?: AjusteFormato;
   historia?: AjusteFormato;
+  /** 2 = parte del encuadre automático (2026-12-30); sin v = fórmula antigua. */
+  v?: number;
 };
 
+/**
+ * Tamaño de letra (px) para que un título quepa en una línea del diseño (el
+ * lienzo mide 360 px de ancho). Solo reduce cuando el texto es largo, y nunca
+ * por debajo del 60 % del tamaño base: si aun así no cabe, pasa a dos líneas.
+ * factor ≈ ancho medio de una letra mayúscula en negrita, en "em".
+ */
+function tamanoTitulo(texto: string, base: number, ancho = 320, factor = 0.72) {
+  const largo = Math.max(texto.trim().length, 1);
+  const cabe = Math.floor(ancho / (largo * factor));
+  return Math.max(Math.round(base * 0.6), Math.min(base, cabe));
+}
 
-const FOTOS_LOCALES: Record<string, string> = {
-  "albert heredia": "Albert heredia_noBackground.png",
-  "alvaro ruiz": "Alvaro ruiz_noBackground.png",
-  "aris mendez": "Aris mendez_noBackground.png",
-  "carlos dotel": "Carlos dotel_noBackground.png",
-  "cesar jimenez": "Cesar jimenez_noBackground.png",
-  "cristian lorenzo": "Cristian lorenzo_noBackground.png",
-  "cristina lorenzo": "Cristina lorenzo_noBackground.png",
-  "eddy minaya": "Eddy minaya_noBackground.png",
-  "edric rosario": "Edric rosario_noBackground.png",
-  "edrick rosario": "Edrick rosario_noBackground.png",
-  "edward sanchez": "Edward sanchez_noBackground.png",
-  "elias de jesus": "Elias de jesus_noBackground.png",
-  "elias martinez": "Elias martinez_noBackground.png",
-  "eliceo de jesus": "Eliceo de jesus_noBackground.png",
-  "eliceo martinez": "Eliceo martinez_noBackground.png",
-  "emmi de la cruz": "Emmi de la cruz_noBackground.png",
-  "engel ramirez": "Engel ramirez_noBackground.png",
-  "engels ramirez": "Engels ramirez_noBackground.png",
-  "enmanuel hernandez": "Enmanuel hernandez_noBackground.png",
-  "fabio baez": "Fabio baez_noBackground.png",
-  "felix santiago": "Felix santiago_noBackground.png",
-  "fernando valenzuela": "Fernando valenzuela_noBackground.png",
-  "francisco damian": "Francisco damian_noBackground.png",
-  "frank albert": "Frank albert_noBackground.png",
-  "gabriel matos": "Gabriel matos_noBackground.png",
-  "gregory valdez": "Gregory Valdez_noBackground.png",
-  "hender martinez": "Hender martinez_noBackground.png",
-  "jacob santana": "Jacob santana_noBackground.png",
-  "jhomar perez": "Jhomar perez_noBackground.png",
-  "jhonny sepulveda": "Jhonny sepulveda_noBackground.png",
-  "johnny sepulveda": "Johnny sepulveda_noBackground.png",
-  "jose luis": "Jose luis_noBackground.png",
-  "juan mendez": "Juan mendez_noBackground.png",
-  "julio rincon": "Julio rincon_noBackground.png",
-  "manuel severino": "Manuel Severino_noBackground.png",
-  "misael medrano": "Misael Medrano_noBackground.png",
-  "moises nunez": "moises nunez_noBackground.png",
-  "omar minaya": "Omar minaya_noBackground.png",
-  "pedro martinez": "Pedro martinez_noBackground.png",
-  "rey fernandez": "Rey fernandez_noBackground.png",
-  "ricardo rodriguez": "Ricardo rodriguez_noBackground.png",
-  "ricki mendez": "Ricki mendez_noBackground.png",
-  "ricky guzman": "Ricky guzman_noBackground.png",
-  "ricky mendez": "Ricky mendez_noBackground.png",
-  "vicente valenzuela": "Vicente valenzuela_noBackground.png",
-  "victor leonardo": "Victor leonardo_noBackground.png",
-  "victor manuel": "Victor manuel_noBackground.png",
-  "welmert de los santos": "Welmert de los santos_noBackground.png",
-  "wilmer pacheco": "Wilmer pacheco_noBackground.png",
-  "diomedes del villar": "diomedes del villar_noBackground.png",
-  "diraeli de los santos": "diraeli de los santos_noBackground.png",
-  "disraeli de los santos": "disraeli de los santos_noBackground.png",
-  "manuel heredia": "manuel heredia_noBackground.png"
-};
+/** Encuadre guardado con la fórmula antigua: se respeta tal cual. */
+const esEncuadreAntiguo = (e?: Encuadre | null) => Boolean(e) && e?.v !== 2;
+
+/** Encuadre automático más el ajuste fino del administrador (encuadres nuevos). */
+function estiloFotoConAjuste(ruta: string, anchoFigura: number, ajuste: AjusteFormato, unidad: "px" | "%" = "px"): React.CSSProperties {
+  return {
+    ...estiloFotoAutomatica(ruta, anchoFigura),
+    transform: `translate(${ajuste.x}${unidad}, ${ajuste.y}${unidad}) scale(${ajuste.zoom})`,
+    transformOrigin: "center top",
+  };
+}
+
+
 
 // Fotos recortadas propias de la liga principal (public/backgrounds).
 // Colores de la paleta original que los diseños tiñen con los de la liga.
 const COLORES_DISENO = ["020617", "030712", "050b17", "061326", "070d19", "07152e", "08172f", "0b1730", "0b1b36", "101c35", "101d38", "102342", "111d34", "142b4b", "172b4d", "243653", "261d0b", "263957", "3b82f6", "704900", "93c5fd", "94a3b8", "a87908", "a96b12", "b45309", "b8860b", "d49a25", "dc2626", "ef4444", "f87171", "d4af37", "e2e8f0", "f59e0b", "f5d263", "f5d77a", "f8d66d", "fbbf24", "fde047", "ffd75a", "ffe58a", "fff0a6", "fff2a6", "fff6c7", "fff8ce", "fff8d6"];
 
-function obtenerRutaFotoInstagram(nombreJugador: string, slugLiga: string) {
-  if (slugLiga !== LIGA_HISTORICA) return "";
-  const nombre = nombreJugador
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, " ");
-
-  const archivo = FOTOS_LOCALES[nombre];
-  if (archivo) {
-    return `/backgrounds/jugadores/${encodeURIComponent(archivo)}`;
-  }
-
-  if (nombre === "alvaro ruiz") {
-    return "/backgrounds/alvaro-recortado.png";
-  }
-
-  return "";
-}
 
 function normalizar(valor: unknown) {
   return String(valor ?? "").trim().toLocaleLowerCase();
 }
 
-function fotoValida(foto?: string | null) {
-  if (!foto) return "";
-  const valor = foto.trim();
-  return valor.startsWith("/") || valor.startsWith("https://") || valor.startsWith("http://")
-    ? valor
-    : "";
-}
 
 export default function InstagramPage() {
   const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, logo: LOGO } = useLiga();
@@ -188,6 +133,13 @@ export default function InstagramPage() {
   const [formato, setFormato] = useState<Formato>("post");
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
   const [encuadres, setEncuadres] = useState<Record<string, Encuadre>>({});
+  // Quita el encuadre guardado (antiguo o manual) del jugador: vuelve al centrado automático en los dos formatos.
+  const centrarAutomatico = (id: string) =>
+    setEncuadres((actual) => {
+      const resto = { ...actual };
+      delete resto[id];
+      return resto;
+    });
   const arteRef = useRef<HTMLDivElement>(null);
   const copiaVistaRef = useRef<HTMLDivElement>(null);
 useEffect(() => {
@@ -554,6 +506,7 @@ setEstadisticasJornada(estadisticas);
   : { x: 0, y: 0, zoom: 1 };
 
 const zoomBase = formato === "post" ? 72 : 100;
+const hayEncuadreJugador = esEncuadreAntiguo(jugador ? encuadres[String(jugador.id)] : null);
 const destacadosJornada = useMemo(() => {
   const partidosDeFecha = partidosJornada.filter(
     (p) =>
@@ -676,7 +629,7 @@ const destacadosPorEquipo = useMemo(() => {
       const anterior = actual[jugadorEncuadreId] ?? {
         x: 0,
         y: 0,
-        zoom: 1,
+        zoom: 1, v: 2
       };
       const anteriorFormato = anterior[formato] ?? {
         x: anterior.x ?? 0,
@@ -1454,7 +1407,7 @@ if (!respuesta.ok) {
             actual[jugadorIndividualEncuadreId] ?? {
               x: 0,
               y: 0,
-              zoom: 1,
+              zoom: 1, v: 2
             };
 
           const anteriorFormato =
@@ -1502,6 +1455,8 @@ if (!respuesta.ok) {
             value={ajuste.zoom}
             onChange={(e) => actualizarAjuste("zoom", Number(e.target.value))}
           />
+
+          <Boton type="button" variante="secundario" className="w-full" onClick={() => centrarAutomatico(jugadorIndividualEncuadreId)}>Centrar automáticamente</Boton>
 
           {esAdministrador && (<Boton
             type="button"
@@ -1579,7 +1534,7 @@ if (!respuesta.ok) {
 
       const actualizar = (campo: "x" | "y" | "zoom", valor: number) => {
         setEncuadres((actual) => {
-          const anterior = actual[liderEncuadreId] ?? { x: 0, y: 0, zoom: 1 };
+          const anterior = actual[liderEncuadreId] ?? { x: 0, y: 0, zoom: 1, v: 2 };
           const anteriorFormato = formato === "post"
             ? anterior.post ?? { x: anterior.x ?? 0, y: anterior.y ?? 0, zoom: anterior.zoom ?? 1 }
             : anterior.historia ?? { x: anterior.x ?? 0, y: anterior.y ?? 0, zoom: anterior.zoom ?? 1 };
@@ -1619,6 +1574,8 @@ if (!respuesta.ok) {
             value={ajuste.zoom}
             onChange={(e) => actualizar("zoom", Number(e.target.value))}
           />
+
+          <Boton type="button" variante="secundario" className="w-full" onClick={() => centrarAutomatico(liderEncuadreId)}>Centrar automáticamente</Boton>
 
           {esAdministrador && (<Boton type="button" className="w-full" cargando={guardandoEncuadre} textoCargando="Guardando..." disabled={guardandoEncuadre}
             onClick={async () => {
@@ -1730,7 +1687,7 @@ if (!respuesta.ok) {
           const anterior = actual[jugadorEncuadreId] ?? {
             x: 0,
             y: 0,
-            zoom: 1,
+            zoom: 1, v: 2
           };
 
           const ajusteActual = formato === "post"
@@ -1804,6 +1761,8 @@ if (!respuesta.ok) {
             <Crosshair size={18} aria-hidden="true" />
             Centrar foto
           </Boton>
+
+          <Boton type="button" variante="secundario" className="w-full" onClick={() => centrarAutomatico(jugadorEncuadreId)}>Centrar automáticamente</Boton>
 
           {esAdministrador && (<Boton
             type="button"
@@ -1904,7 +1863,7 @@ if (!respuesta.ok) {
       ) {
         setEncuadres((actual) => {
           const anterior = actual[jugadorEncuadreId] ?? {
-            x: 0, y: 0, zoom: 1,
+            x: 0, y: 0, zoom: 1, v: 2
           };
           const anteriorFormato = anterior[formato] ?? {
             x: anterior.x ?? 0,
@@ -1950,6 +1909,8 @@ if (!respuesta.ok) {
             value={ajuste.zoom}
             onChange={(e) => actualizarAjuste("zoom", Number(e.target.value))}
           />
+
+          <Boton type="button" variante="secundario" className="w-full" onClick={() => centrarAutomatico(jugadorEncuadreId)}>Centrar automáticamente</Boton>
 
           {esAdministrador && (<Boton
             type="button"
@@ -2032,7 +1993,7 @@ if (!respuesta.ok) {
       const anterior = actual[claveEncuadre] ?? {
         x: 0,
         y: 0,
-        zoom: 1,
+        zoom: 1, v: 2
       };
 
       const anteriorFormato = anterior[formato] ?? {
@@ -2094,6 +2055,8 @@ if (!respuesta.ok) {
           onChange={(e) => actualizarAjuste("zoom", Number(e.target.value))}
         />
       </div>
+
+      <Boton type="button" variante="secundario" className="w-full" onClick={() => centrarAutomatico(claveEncuadre)}>Centrar automáticamente</Boton>
 
       {esAdministrador && (<Boton
         type="button"
@@ -2395,7 +2358,7 @@ if (!respuesta.ok) {
 
 
 
-<header className="relative -mt-5 flex shrink-0 items-center justify-center gap-0 border-b-2 border-red-600/70 pb-2">
+<header className={`relative flex shrink-0 items-center justify-center gap-0 border-b-2 border-red-600/70 pb-2 ${formato === "post" ? "-mt-4" : "mt-1"}`}>
   <img
     src={LOGO}
     alt={`Logo ${nombreLiga}`}
@@ -2407,7 +2370,10 @@ if (!respuesta.ok) {
       LIGA DE BALONCESTO
     </p>
 
-    <h1 className="text-2xl font-black italic leading-none tracking-tight text-white">
+    <h1
+      className="text-2xl font-black italic leading-none tracking-tight text-white"
+      style={{ fontSize: tamanoTitulo(`${nombreLiga} ${temporada}`, 24, 250, 0.62) }}
+    >
   {nombreLiga} <span className="text-red-500">{temporada}</span>
 </h1>
 
@@ -2420,7 +2386,7 @@ if (!respuesta.ok) {
 
 
 {tipo === "jugador" && jugador && (
-  <div className="relative z-10 flex flex-col">
+  <div className="relative z-10 flex min-h-0 flex-1 flex-col">
     <p
       className={`mt-1 text-center font-black tracking-[0.2em] text-red-400 ${
         formato === "post" ? "text-[10px]" : "text-xs"
@@ -2434,6 +2400,7 @@ if (!respuesta.ok) {
       className={`mt-0 text-center font-black uppercase leading-tight ${
         formato === "post" ? "text-2xl" : "text-3xl"
       }`}
+      style={{ fontSize: tamanoTitulo(jugador.nombre, formato === "post" ? 24 : 30) }}
     >
       {jugador.nombre}
     </h2>
@@ -2445,17 +2412,17 @@ if (!respuesta.ok) {
 
 
 <div
-  className={`relative mx-auto mt-1 w-full shrink-0 overflow-hidden rounded-[20px] bg-transparent ${
-    formato === "post" ? "h-[100px]" : "h-[220px]"
+  className={`relative mx-auto mt-1 w-full min-h-0 flex-1 overflow-hidden rounded-[20px] bg-transparent ${
+    formato === "post" ? "min-h-[110px]" : "min-h-[220px]"
   }`}
 >
 
 
 
-{obtenerRutaFotoInstagram(jugador.nombre, liga.slug) ? (
+{fotoJugadorDiseno(jugador, liga.slug) ? (
 
 <img
-  src={obtenerRutaFotoInstagram(jugador.nombre, liga.slug)}
+  src={fotoJugadorDiseno(jugador, liga.slug)}
   alt={jugador.nombre}
   onError={(e) => {
     console.error(
@@ -2464,18 +2431,26 @@ if (!respuesta.ok) {
       e.currentTarget.src
     );
   }}
-  style={{
-    display: "block",
-    position: "absolute",
-    width: `${zoomBase * encuadreJugador.zoom}%`,
-    height: "auto",
-    maxWidth: "none",
-    left: `calc(50% + ${encuadreJugador.x}%)`,
-    top: `calc(80% + ${encuadreJugador.y}%)`,
-    transform: "translate(-50%, -50%)",
-    transformOrigin: "center center",
-    filter: "contrast(1.08) saturate(1.08)",
-  }}
+  style={
+    hayEncuadreJugador
+      ? {
+          display: "block",
+          position: "absolute",
+          width: `${zoomBase * encuadreJugador.zoom}%`,
+          height: "auto",
+          maxWidth: "none",
+          left: `calc(50% + ${encuadreJugador.x}%)`,
+          top: `calc(80% + ${encuadreJugador.y}%)`,
+          transform: "translate(-50%, -50%)",
+          transformOrigin: "center center",
+          filter: "contrast(1.08) saturate(1.08)",
+        }
+      : {
+          display: "block",
+          ...estiloFotoConAjuste(fotoJugadorDiseno(jugador, liga.slug), 0.5, encuadreJugador, "%"),
+          filter: "contrast(1.08) saturate(1.08)",
+        }
+  }
 />
 
 ) : (
@@ -2582,7 +2557,7 @@ if (!respuesta.ok) {
                     y: guardado?.y ?? 0,
                     zoom: guardado?.zoom ?? 1,
                   };
-                  const foto = obtenerRutaFotoInstagram(ganador.nombre, liga.slug);
+                  const foto = fotoJugadorDiseno(ganador, liga.slug);
 
                   return (
                     <div className="relative z-10 -mt-1 flex min-h-0 flex-1 flex-col items-center gap-0">
@@ -2601,9 +2576,12 @@ if (!respuesta.ok) {
                         {configuracion.titulo}
                       </h2>
 
-                      <h3 className={`mt-1 w-full px-1 text-center font-black uppercase leading-tight tracking-wide text-white ${
-                        formato === "post" ? "text-[19px]" : "text-[29px]"
-                      }`}>
+                      <h3
+                        className={`mt-1 w-full px-1 text-center font-black uppercase leading-tight tracking-wide text-white ${
+                          formato === "post" ? "text-[19px]" : "text-[29px]"
+                        }`}
+                        style={{ fontSize: tamanoTitulo(ganador.nombre, formato === "post" ? 19 : 29, 320, 0.76) }}
+                      >
                         {ganador.nombre}
                       </h3>
 
@@ -2656,16 +2634,24 @@ if (!respuesta.ok) {
                             src={foto}
                             alt={ganador.nombre}
                             className="absolute max-w-none"
-                            style={{
-                              display: "block",
-                              width: `${100 * ajusteFoto.zoom}%`,
-                              height: "auto",
-                              left: `calc(50% + ${ajusteFoto.x}px)`,
-                              top: `calc(50% + ${ajusteFoto.y}px)`,
-                              transform: "translate(-50%, -50%)",
-                              transformOrigin: "center center",
-                              filter: "contrast(1.15) saturate(1.12) brightness(1.04)",
-                            }}
+                            style={
+                              esEncuadreAntiguo(guardado)
+                                ? {
+                                    display: "block",
+                                    width: `${100 * ajusteFoto.zoom}%`,
+                                    height: "auto",
+                                    left: `calc(50% + ${ajusteFoto.x}px)`,
+                                    top: `calc(50% + ${ajusteFoto.y}px)`,
+                                    transform: "translate(-50%, -50%)",
+                                    transformOrigin: "center center",
+                                    filter: "contrast(1.15) saturate(1.12) brightness(1.04)",
+                                  }
+                                : {
+                                    display: "block",
+                                    ...estiloFotoConAjuste(foto, 0.5, ajusteFoto),
+                                    filter: "contrast(1.15) saturate(1.12) brightness(1.04)",
+                                  }
+                            }
                           />
                         ) : (
                           <div className="flex h-full items-center justify-center text-sm font-bold text-white">
@@ -2746,7 +2732,7 @@ if (!respuesta.ok) {
 
 
 <div
-  className={`overflow-hidden rounded-xl border border-white/10 bg-[#000000] ${
+  className={`overflow-hidden rounded-xl border border-white/10 bg-[#000000] ${formato === "historia" ? "my-auto" : ""} ${
     formato === "post" ? "mt-2" : "mt-10"
   }`}
 >
@@ -2961,7 +2947,7 @@ i === 0
   const ajusteFoto = formato === "post"
     ? guardado?.post ?? { x: guardado?.x ?? 0, y: guardado?.y ?? 0, zoom: guardado?.zoom ?? 1 }
     : guardado?.historia ?? { x: guardado?.x ?? 0, y: guardado?.y ?? 0, zoom: guardado?.zoom ?? 1 };
-  const foto = obtenerRutaFotoInstagram(jugador.nombre, liga.slug) || fotoValida(jugador.foto);
+  const foto = fotoJugadorDiseno(jugador, liga.slug);
 
   return (
     <div
@@ -3004,6 +2990,7 @@ i === 0
       <div
         className={`relative mx-auto mt-1 w-full shrink-0 overflow-hidden rounded-2xl border bg-[var(--ig-061326,#061326)]/50 ${formato === "post" ? "h-[165px]" : "h-[270px]"}`}
         style={{ borderColor: color.borde, touchAction: "none", cursor: "grab" }}
+        // eslint-disable-next-line react-hooks/refs -- manejador de evento: el ref solo se lee al tocar la foto, no al dibujar
         onPointerDown={(evento) => iniciarArrastreFoto(evento, ajusteFoto)}
         onPointerMove={moverArrastreFoto}
         onPointerUp={terminarArrastreFoto}
@@ -3015,14 +3002,18 @@ i === 0
             src={foto}
             alt={jugador.nombre}
             draggable={false}
-            className="pointer-events-none absolute left-1/2 top-1/2 max-w-none select-none"
-            style={{
-              width: `${86 * ajusteFoto.zoom}%`,
-              height: "auto",
-              top: `calc(42% + ${ajusteFoto.y}px)`,
-              transform: `translate(calc(-50% + ${ajusteFoto.x}px), -50%)`,
-              transformOrigin: "center center",
-            }}
+            className={`pointer-events-none max-w-none select-none ${esEncuadreAntiguo(guardado) ? "absolute left-1/2 top-1/2" : "block"}`}
+            style={
+              esEncuadreAntiguo(guardado)
+                ? {
+                    width: `${86 * ajusteFoto.zoom}%`,
+                    height: "auto",
+                    top: `calc(42% + ${ajusteFoto.y}px)`,
+                    transform: `translate(calc(-50% + ${ajusteFoto.x}px), -50%)`,
+                    transformOrigin: "center center",
+                  }
+                : estiloFotoConAjuste(foto, 0.5, ajusteFoto)
+            }
           />
         ) : (
           <div className="flex h-full items-center justify-center text-xs font-bold text-slate-300">
@@ -3045,6 +3036,7 @@ i === 0
         <h2
           className={`mt-0.5 w-full px-1 text-center font-black uppercase leading-tight tracking-[0.12em] ${formato === "post" ? "text-[18px]" : "text-[25px]"}`}
           style={{
+            fontSize: tamanoTitulo(jugador.nombre, formato === "post" ? 18 : 25, 320, 0.84),
             fontFamily: "Arial, Helvetica, sans-serif",
             background:
               "linear-gradient(180deg, var(--ig-fff6c7,#fff6c7) 0%, var(--ig-f8d66d,#f8d66d) 25%, var(--ig-d49a25,#d49a25) 55%, var(--ig-fff0a6,#fff0a6) 78%, var(--ig-a96b12,#a96b12) 100%)",
@@ -3116,7 +3108,7 @@ const ajusteFoto =
         zoom: encuadreGuardado?.zoom ?? 1,
       };
 
-          const fotoRecortada = obtenerRutaFotoInstagram(j.nombre, liga.slug);
+          const fotoRecortada = fotoJugadorDiseno(j, liga.slug);
 
           return (
             <div
@@ -3128,15 +3120,19 @@ const ajusteFoto =
     formato === "historia" ? "h-[125px]" : "h-[140px]"
   }`}
 >
-  {obtenerRutaFotoInstagram(j.nombre, liga.slug) ? (
+  {fotoRecortada ? (
     <img
       src={fotoRecortada}
       alt={j.nombre}
-      className="absolute left-1/2 top-0 h-full w-full max-w-none object-contain object-top"
-      style={{
-        transform: `translate(calc(-50% + ${ajusteFoto.x}px), ${ajusteFoto.y}px) scale(${ajusteFoto.zoom})`,
-        transformOrigin: "top center",
-      }}
+      className={esEncuadreAntiguo(encuadreGuardado) ? "absolute left-1/2 top-0 h-full w-full max-w-none object-contain object-top" : "block"}
+      style={
+        esEncuadreAntiguo(encuadreGuardado)
+          ? {
+              transform: `translate(calc(-50% + ${ajusteFoto.x}px), ${ajusteFoto.y}px) scale(${ajusteFoto.zoom})`,
+              transformOrigin: "top center",
+            }
+          : estiloFotoConAjuste(fotoRecortada, formato === "historia" ? 0.32 : 0.6, ajusteFoto)
+      }
       onError={(e) => {
         console.error(
           "Error cargando foto del destacado:",
@@ -3233,6 +3229,7 @@ const ajusteFoto =
     formato === "post" ? "text-[20px]" : "text-[29px]"
   }`}
   style={{
+    fontSize: tamanoTitulo(candidatosMVP[candidatoMVPIndex]?.nombre ?? "SIN CANDIDATO", formato === "post" ? 20 : 29, 320, 0.84),
     fontFamily: "Arial, Helvetica, sans-serif",
     background: "linear-gradient(180deg, var(--ig-fff6c7,#fff6c7) 0%, var(--ig-f8d66d,#f8d66d) 25%, var(--ig-d49a25,#d49a25) 55%, var(--ig-fff0a6,#fff0a6) 78%, var(--ig-a96b12,#a96b12) 100%)",
     WebkitBackgroundClip: "text",
@@ -3262,7 +3259,7 @@ const ajusteFoto =
     zoom: guardado?.zoom ?? 1,
   };
 
-  const foto = obtenerRutaFotoInstagram(candidato.nombre, liga.slug);
+  const foto = fotoJugadorDiseno(candidato, liga.slug);
 
   return (
     <div
@@ -3289,16 +3286,24 @@ const ajusteFoto =
           src={foto}
           alt={candidato.nombre}
           className="absolute max-w-none"
-          style={{
-            display: "block",
-            width: `${100 * ajuste.zoom}%`,
-            height: "auto",
-            left: `calc(50% + ${ajuste.x}px)`,
-            top: `calc(50% + ${ajuste.y}px)`,
-            transform: "translate(-50%, -50%)",
-            transformOrigin: "center center",
-            filter: "contrast(1.15) saturate(1.12) brightness(1.04)",
-          }}
+          style={
+            esEncuadreAntiguo(guardado)
+              ? {
+                  display: "block",
+                  width: `${100 * ajuste.zoom}%`,
+                  height: "auto",
+                  left: `calc(50% + ${ajuste.x}px)`,
+                  top: `calc(50% + ${ajuste.y}px)`,
+                  transform: "translate(-50%, -50%)",
+                  transformOrigin: "center center",
+                  filter: "contrast(1.15) saturate(1.12) brightness(1.04)",
+                }
+              : {
+                  display: "block",
+                  ...estiloFotoConAjuste(foto, 0.5, ajuste),
+                  filter: "contrast(1.15) saturate(1.12) brightness(1.04)",
+                }
+          }
         />
       ) : (
 
