@@ -79,8 +79,11 @@ async function proxySubdominios(request: NextRequest) {
   }
 
   // 3) Cualquier otro host (libavime.vercel.app, despliegues…): al dominio nuevo.
+  // La portada va a la liga principal si la hay; si no (NEXT_PUBLIC_LIGA_PRINCIPAL
+  // =ninguna), a la presentación de 5Pro Sport. Las secciones antiguas sin liga
+  // (/estadisticas…) siguen yendo a LIBAVIME para no romper enlaces compartidos.
   const principal = LIGA_PRINCIPAL || LIGA_HISTORICA;
-  if (!primero) return redirigir(urlLiga(principal, `/${search}`));
+  if (!primero) return redirigir(LIGA_PRINCIPAL ? urlLiga(LIGA_PRINCIPAL, `/${search}`) : urlPlataforma(`/${search}`));
   if (PAGINAS_PLATAFORMA.has(primero) || PAGINAS_COMPARTIDAS.has(primero) || ARCHIVOS_RAIZ.has(primero)) {
     return redirigir(urlPlataforma(`${pathname}${search}`));
   }
