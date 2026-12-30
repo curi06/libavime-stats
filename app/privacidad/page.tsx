@@ -8,7 +8,7 @@ export const metadata: Metadata = {
 
 export default function PrivacidadPage() {
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizado="10 de diciembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizado="30 de diciembre de 2026">
       <p>
         Esta política explica qué datos personales guarda 5Pro Sport, para qué se usan y qué derechos tienes,
         conforme a la Ley 172-13 de la República Dominicana sobre protección de datos personales. La responsable

@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function TerminosPage() {
   return (
-    <PaginaLegal titulo="Términos de uso" actualizado="10 de diciembre de 2026">
+    <PaginaLegal titulo="Términos de uso" actualizado="30 de diciembre de 2026">
       <p>
         5Pro Sport es una plataforma para que ligas de baloncesto publiquen calendario, resultados y
         estadísticas, anoten sus partidos en vivo y creen diseños para redes sociales. La administra{" "}

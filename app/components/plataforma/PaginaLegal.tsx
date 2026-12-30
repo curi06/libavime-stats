@@ -31,5 +31,5 @@ export default function PaginaLegal({
   );
 }
 
-export const CORREO_CONTACTO = "quintetoprord@gmail.com";
+export const CORREO_CONTACTO = "5prosportrd@gmail.com";
 export const RESPONSABLE = "Emmi De La Cruz";
