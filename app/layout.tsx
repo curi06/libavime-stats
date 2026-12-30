@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Archivo, Big_Shoulders } from "next/font/google";
 import "./globals.css";
 import { SITIO } from "@/lib/sitio";
+import { LIGA_HISTORICA, LIGA_PRINCIPAL } from "@/lib/liga";
 
 const archivo = Archivo({
   variable: "--font-archivo",
@@ -18,6 +19,13 @@ const marcador = Big_Shoulders({
 // Dirección pública del sitio (lib/sitio.ts), para armar enlaces e imágenes
 // absolutos al compartir (WhatsApp, Instagram…).
 
+// Iconos del sitio general (pestaña, buscadores, pantalla de inicio). Mientras
+// la portada sea LIBAVIME se conservan los suyos; si no, el logo de 5Pro Sport.
+// Cada liga define los suyos en app/[liga]/layout.tsx.
+const ICONOS = LIGA_PRINCIPAL === LIGA_HISTORICA
+  ? { i192: "/icons/icon-192.png", i512: "/icons/icon-512.png", apple: "/icons/apple-touch-icon.png" }
+  : { i192: "/icons/5pro-192.png", i512: "/icons/5pro-512.png", apple: "/icons/5pro-180.png" };
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
   openGraph: { siteName: "5Pro Sport", locale: "es_DO", type: "website" },
@@ -26,16 +34,10 @@ export const metadata: Metadata = {
   description: "Plataforma de estadísticas para ligas de baloncesto",
   icons: {
     icon: [
-      {
-        url: "/icons/icon-192.png",
-        type: "image/png",
-      },
-      {
-        url: "/icons/icon-512.png",
-        type: "image/png",
-      },
+      { url: ICONOS.i192, sizes: "192x192", type: "image/png" },
+      { url: ICONOS.i512, sizes: "512x512", type: "image/png" },
     ],
-    apple: "/icons/apple-touch-icon.png",
+    apple: ICONOS.apple,
   },
 };
 

@@ -31,6 +31,10 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#ffffff",
     theme_color: "#0f172a",
     orientation: "portrait",
-    icons: [{ src: "/logos/5pro-sport.svg", sizes: "any", type: "image/svg+xml" }],
+    icons: [
+      { src: "/icons/5pro-192.png", sizes: "192x192", type: "image/png" },
+      { src: "/icons/5pro-512.png", sizes: "512x512", type: "image/png" },
+      { src: "/logos/5pro-sport.svg", sizes: "any", type: "image/svg+xml" },
+    ],
   };
 }
