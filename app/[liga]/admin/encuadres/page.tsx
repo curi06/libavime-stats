@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLiga } from "@/app/components/LigaContext";
-import { fotoJugadorDiseno } from "@/lib/fotos-jugadores";
+import { estiloFotoConAjuste, fotoJugadorDiseno, separarEncuadres } from "@/lib/fotos-jugadores";
 import { Aviso, Boton, Campo, Tarjeta, TituloPagina } from "@/app/components/ui";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 
@@ -23,6 +23,8 @@ type Encuadre = {
   x: number;
   y: number;
   zoom: number;
+  /** 2 = encuadre sobre el centrado automático (los antiguos ya no se aplican). */
+  v?: number;
   post?: AjusteFormato;
   historia?: AjusteFormato;
 };
@@ -53,6 +55,7 @@ export default function EncuadresPage() {
   const [arrastrando, setArrastrando] = useState(false);
 
   const marcoRef = useRef<HTMLDivElement>(null);
+  const encuadresAntiguosRef = useRef<Record<string, Encuadre>>({});
   const arrastreRef = useRef({
     x: 0,
     y: 0,
@@ -102,7 +105,11 @@ const encuadre = {
         const lista: Jugador[] = datosJugadores.jugadores ?? [];
 
         setJugadores(lista);
-        setEncuadres(datosEncuadres.jugadores ?? {});
+        // Igual que en el editor de Instagram: los encuadres antiguos no se
+        // aplican, pero se conservan al guardar.
+        const { nuevos, antiguos } = separarEncuadres<Encuadre>(datosEncuadres.jugadores);
+        encuadresAntiguosRef.current = antiguos;
+        setEncuadres(nuevos);
 
         if (lista.length) {
           setJugadorId(String(lista[0].id));
@@ -146,6 +153,7 @@ const encuadre = {
         ...actuales,
         [id]: {
           ...anterior,
+          v: 2,
           [formato]: {
             ...(formato === "post" ? basePost : baseHistoria),
             ...cambios,
@@ -175,15 +183,18 @@ const encuadre = {
   function moverFoto(e: React.PointerEvent<HTMLDivElement>) {
     if (!arrastrando || !marcoRef.current) return;
 
-    const rect = marcoRef.current.getBoundingClientRect();
+    // El ajuste se aplica con translate(%), que se mide sobre la propia foto.
+    const foto = marcoRef.current.querySelector("img");
+    const ancho = foto?.offsetWidth || marcoRef.current.offsetWidth;
+    const alto = foto?.offsetHeight || marcoRef.current.offsetHeight;
 
     actualizarEncuadre({
       x:
         arrastreRef.current.origenX +
-        ((e.clientX - arrastreRef.current.x) / rect.width) * 100,
+        ((e.clientX - arrastreRef.current.x) / ancho) * 100,
       y:
         arrastreRef.current.origenY +
-        ((e.clientY - arrastreRef.current.y) / rect.height) * 100,
+        ((e.clientY - arrastreRef.current.y) / alto) * 100,
     });
   }
 
@@ -197,7 +208,7 @@ const encuadre = {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           version: 1,
-          jugadores: encuadres,
+          jugadores: { ...encuadresAntiguosRef.current, ...encuadres },
         }),
       });
 
@@ -341,16 +352,8 @@ const encuadre = {
                     src={fotoJugadorDiseno(jugador, liga.slug)}
                     alt={jugador.nombre}
                     draggable={false}
-                    className="pointer-events-none absolute left-1/2 top-1/2 max-w-none select-none"
-                    style={{
-  position: "absolute",
-  width: `${100 * encuadre.zoom}%`,
-  height: "auto",
-  maxWidth: "none",
-  left: `calc(50% + ${encuadre.x}%)`,
-  top: `calc(50% + ${encuadre.y}%)`,
-  transform: "translate(-50%, -50%)",
-}}
+                    className="pointer-events-none max-w-none select-none"
+                    style={estiloFotoConAjuste(fotoJugadorDiseno(jugador, liga.slug), 0.5, encuadre, "%")}
                   />
                 ) : (
                   <p className="p-5 text-tenue">

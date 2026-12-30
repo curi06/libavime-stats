@@ -203,3 +203,29 @@ export function estiloFotoAutomatica(ruta: string, anchoFigura = 0.5, margenArri
     marginTop: `${-medida.arriba * medida.proporcion * ancho}%`,
   };
 }
+
+export type AjusteEncuadre = { x: number; y: number; zoom: number };
+
+/** Centrado automático más el ajuste fino que guarda el administrador. */
+export function estiloFotoConAjuste(ruta: string, anchoFigura: number, ajuste: AjusteEncuadre, unidad: "px" | "%" = "px"): CSSProperties {
+  return {
+    ...estiloFotoAutomatica(ruta, anchoFigura),
+    transform: `translate(${ajuste.x}${unidad}, ${ajuste.y}${unidad}) scale(${ajuste.zoom})`,
+    transformOrigin: "center top",
+  };
+}
+
+/**
+ * Separa los encuadres guardados: los nuevos (v: 2, pensados para el centrado
+ * automático) y los antiguos (fórmula anterior). Los antiguos ya no se aplican,
+ * pero se devuelven para conservarlos tal cual al guardar.
+ */
+export function separarEncuadres<T extends { v?: number }>(todos: Record<string, T> | null | undefined) {
+  const nuevos: Record<string, T> = {};
+  const antiguos: Record<string, T> = {};
+  for (const [clave, valor] of Object.entries(todos ?? {})) {
+    if (valor && typeof valor === "object" && valor.v === 2) nuevos[clave] = valor;
+    else antiguos[clave] = valor;
+  }
+  return { nuevos, antiguos };
+}
