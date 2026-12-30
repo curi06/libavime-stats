@@ -101,8 +101,8 @@ export default function Presentacion() {
               style={{ maskImage: "linear-gradient(#000 86%, transparent)", WebkitMaskImage: "linear-gradient(#000 86%, transparent)" }}
             >
               <Image
-                src="/presentacion/libavime-protagonistas.jpg"
-                alt="Máximo anotador del partido en la página de LIBAVIME"
+                src="/presentacion/libavime-jugador.jpg"
+                alt="Perfil de un jugador de LIBAVIME con sus estadísticas"
                 width={640}
                 height={1385}
                 priority
