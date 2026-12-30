@@ -17,7 +17,7 @@ function escapar(texto: string) {
 }
 
 export const NOMBRE_PLAN_CORREO: Record<string, string> = {
-  free_trial: "Free Trial",
+  free_trial: "Prueba gratis",
   basico: "Básico",
   liga: "Liga",
   liga_pro: "Liga Pro",
