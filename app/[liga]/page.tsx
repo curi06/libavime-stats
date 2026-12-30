@@ -546,8 +546,8 @@ useEffect(() => {
             Number(b.rebotesPartido) - Number(a.rebotesPartido)
         )[0] ?? null;
 
-    // Marcador oficial del partido: suma directa de los PTS registrados
-    // en la Planilla en Vivo para cada equipo.
+    // Suma de los PTS registrados por jugador. Solo es el respaldo del
+    // marcador guardado (ver abajo).
     const puntosLocalCalculados = jugadoresPartido
       .filter(
         (jugador) =>
@@ -568,11 +568,20 @@ useEffect(() => {
         0
       );
 
-    const partidoOficial: Partido = {
-      ...partido,
-      puntosLocal: puntosLocalCalculados,
-      puntosVisitante: puntosVisitanteCalculados,
-    };
+    // Marcador oficial: el guardado en el partido, igual que en Resultados y
+    // Clasificación. Si falta (o quedó 0-0), se usa la suma de los jugadores.
+    const tieneMarcadorGuardado =
+      partido.puntosLocal !== null &&
+      partido.puntosVisitante !== null &&
+      partido.puntosLocal + partido.puntosVisitante > 0;
+
+    const partidoOficial: Partido = tieneMarcadorGuardado
+      ? partido
+      : {
+          ...partido,
+          puntosLocal: puntosLocalCalculados,
+          puntosVisitante: puntosVisitanteCalculados,
+        };
 
     return {
       partido: partidoOficial,
@@ -1130,7 +1139,7 @@ const resultadosFinales = resumenesPartidosFinales
     </div>
 
     {partidoResumen && (
-      <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-black text-green-700">
+      <span className="rounded-full bg-green-100 px-3 py-1 text-xs font-black text-green-800">
         PARTIDO FINALIZADO
       </span>
     )}
@@ -1227,7 +1236,7 @@ const resultadosFinales = resumenesPartidosFinales
           href={maximoAsistidor?.slug ? ruta(`/jugadores/${maximoAsistidor.slug}`) : "#"}
           className="group rounded-2xl border border-green-100 bg-green-50 p-4 text-center transition hover:-translate-y-1 hover:shadow-lg"
         >
-          <div className="rounded-xl bg-green-600 px-2 py-2 text-xs font-black text-white">
+          <div className="rounded-xl bg-green-700 px-2 py-2 text-xs font-black text-white">
             <Target size={16} aria-hidden="true" className="mr-1.5 inline-block align-[-0.125em]" />MÁXIMO ASISTIDOR
           </div>
 
@@ -1334,7 +1343,7 @@ const resultadosFinales = resumenesPartidosFinales
 </div>
 
           <div className="text-center">
-            <div className="bg-green-100 text-green-700 px-4 py-2 rounded-full font-black">
+            <div className="bg-green-100 text-green-800 px-4 py-2 rounded-full font-black">
              FINAL
             </div>
           </div>
@@ -1423,7 +1432,7 @@ const resultadosFinales = resumenesPartidosFinales
 
         <h2 className="text-2xl sm:text-3xl md:text-4xl font-extrabold tracking-tight text-tinta">
           JUGADORES{" "}
-          <span className="text-yellow-500">
+          <span className="text-yellow-800">
             DESTACADOS
           </span>
         </h2>
@@ -2235,7 +2244,7 @@ const resultadosFinales = resumenesPartidosFinales
                 </p>
               </div>
 
-              <p className="text-yellow-600 font-black">
+              <p className="text-yellow-700 font-black">
                 {jugador.asistenciasTotales} AST
               </p>
 

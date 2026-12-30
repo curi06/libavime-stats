@@ -123,7 +123,7 @@ export default async function ResultadosPage({
 
       <header className="bg-arena text-white">
         <div className="px-4 py-10 text-center md:py-14">
-          <p className="text-sm font-black uppercase tracking-[0.25em] text-liga-2">
+          <p className="text-sm font-black uppercase tracking-[0.25em] text-arena-tenue">
             {nombreLiga} {temporada}
           </p>
           <h1 className="mt-2 font-marcador font-black uppercase leading-none" style={{ fontSize: "clamp(2.5rem, 8vw, 4.5rem)" }}>

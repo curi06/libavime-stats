@@ -41,6 +41,10 @@ export default function AdminEstadisticasPage() {
     Record<number, Estadistica>
   >({});
 
+  // Jugadores tocados desde la última carga: solo ellos se guardan. Así nadie
+  // queda como "jugó" con 0-0-0 sin que alguien lo haya indicado.
+  const [editados, setEditados] = useState<Set<number>>(new Set());
+
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState("");
@@ -111,6 +115,7 @@ export default function AdminEstadisticasPage() {
     setPartidoSeleccionado(partidoId);
     setMensaje("");
     setEstadisticas({});
+    setEditados(new Set());
 
     if (!partidoId) {
       return;
@@ -195,6 +200,10 @@ export default function AdminEstadisticasPage() {
       })
     : [];
 
+  function marcarEditado(jugadorId: number) {
+    setEditados((actual) => new Set(actual).add(jugadorId));
+  }
+
   function actualizarEstadistica(
   jugadorId: number,
   campo: "puntos" | "rebotes" | "asistencias",
@@ -203,6 +212,7 @@ export default function AdminEstadisticasPage() {
   const numero =
     valor === "" ? 0 : Number(valor);
 
+  marcarEditado(jugadorId);
   setEstadisticas((actual) => ({
     ...actual,
 
@@ -234,6 +244,7 @@ export default function AdminEstadisticasPage() {
   jugadorId: number,
   estado: "jugó" | "no_jugo" | "lesionado"
 ) {
+  marcarEditado(jugadorId);
   setEstadisticas((actual) => ({
     ...actual,
     [jugadorId]: {
@@ -259,6 +270,15 @@ export default function AdminEstadisticasPage() {
       return;
     }
 
+    const jugadoresEditados = jugadoresDelPartido.filter((jugador) =>
+      editados.has(jugador.id)
+    );
+
+    if (jugadoresEditados.length === 0) {
+      setMensaje("No hay cambios que guardar.");
+      return;
+    }
+
     setGuardando(true);
     setMensaje("");
 
@@ -270,7 +290,7 @@ export default function AdminEstadisticasPage() {
         return;
       }
 
-      const datos = jugadoresDelPartido.map((jugador) => ({
+      const datos = jugadoresEditados.map((jugador) => ({
         partido_id: partidoId,
         jugador_id: jugador.id,
         puntos: Math.max(
@@ -345,11 +365,12 @@ export default function AdminEstadisticasPage() {
       });
 
       setEstadisticas(estadisticasVerificadas);
+      setEditados(new Set());
 
       setMensaje(
         `¡Estadísticas guardadas correctamente! ${
-          verificadas?.length ?? 0
-        } registros guardados.`
+          datos.length
+        } ${datos.length === 1 ? "jugador guardado" : "jugadores guardados"}.`
       );
     } catch (error) {
       console.error("ERROR INESPERADO AL GUARDAR:", error);
@@ -594,7 +615,7 @@ export default function AdminEstadisticasPage() {
                             <td className="p-3 text-center">
                               <select
                                 value={
-                                  estadisticas[jugador.id]?.estado ?? "jugó"
+                                  estadisticas[jugador.id]?.estado ?? ""
                                 }
                                 onChange={(e) =>
                                   actualizarEstado(
@@ -607,6 +628,7 @@ export default function AdminEstadisticasPage() {
                                 }
                                 className="border rounded-lg p-2 font-bold"
                               >
+                                <option value="" disabled>Sin registrar</option>
                                 <option value="jugó">🟢 Jugó</option>
                                 <option value="no_jugo">⚪ No jugó</option>
                                 <option value="lesionado">🔴 Lesionado</option>

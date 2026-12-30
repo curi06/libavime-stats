@@ -278,7 +278,7 @@ export default async function ClasificacionPage({
                       </td>
 
                       <td className="px-3 py-3 text-right font-semibold text-tinta">{equipo.pj}</td>
-                      <td className="px-3 py-3 text-right font-bold text-exito">{equipo.pg}</td>
+                      <td className="px-3 py-3 text-right font-bold text-green-800">{equipo.pg}</td>
                       <td className="px-3 py-3 text-right font-semibold text-error">{equipo.pp}</td>
                       <td className="px-3 py-3 text-right font-semibold text-tinta">{equipo.pf}</td>
                       <td className="px-3 py-3 text-right font-semibold text-tinta">{equipo.pc}</td>
@@ -286,7 +286,7 @@ export default async function ClasificacionPage({
                       <td
                         className={`px-3 py-3 text-right font-bold ${
                           equipo.dif > 0
-                            ? "text-exito"
+                            ? "text-green-800"
                             : equipo.dif < 0
                               ? "text-error"
                               : "text-tenue"

@@ -460,9 +460,9 @@ return {
 
   const medallas = ["🥇", "🥈", "🥉"];
   const gradientes = [
-    "from-yellow-400 to-yellow-600",
-    "from-slate-400 to-slate-600",
-    "from-orange-400 to-orange-600",
+    "bg-gradient-to-r from-yellow-400 to-yellow-600 text-tinta",
+    "bg-gradient-to-r from-slate-300 to-slate-400 text-tinta",
+    "bg-gradient-to-r from-orange-400 to-orange-600 text-tinta",
   ];
 
   return (
@@ -498,9 +498,9 @@ return {
                     }`}
                   >
                     <div
-                      className={`bg-gradient-to-r ${gradientes[index]} text-white text-center py-4 px-4`}
+                      className={`${gradientes[index] ?? "bg-arena text-white"} text-center py-4 px-4`}
                     >
-                      <p className="text-4xl" aria-hidden="true">{medallas[index]}</p>
+                      {medallas[index] && <p className="text-4xl" aria-hidden="true">{medallas[index]}</p>}
                       <p className="font-black text-xl">
                         CANDIDATO #{index + 1}
                       </p>

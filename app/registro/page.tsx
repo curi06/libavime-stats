@@ -40,15 +40,20 @@ export default function RegistroPage() {
     e.preventDefault();
     setError("");
     setEnviando(true);
-    const respuesta = await fetch("/api/solicitudes", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ...f, plan_deseado: plan }),
-    });
-    const datos = await respuesta.json().catch(() => ({}));
-    setEnviando(false);
-    if (!respuesta.ok) return setError(datos.error ?? "No se pudo enviar la solicitud.");
-    setEnviado(true);
+    try {
+      const respuesta = await fetch("/api/solicitudes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...f, plan_deseado: plan }),
+      });
+      const datos = await respuesta.json().catch(() => ({}));
+      if (!respuesta.ok) return setError(datos.error ?? "No se pudo enviar la solicitud.");
+      setEnviado(true);
+    } catch {
+      setError("No se pudo enviar la solicitud. Revisa tu conexión e inténtalo de nuevo.");
+    } finally {
+      setEnviando(false);
+    }
   }
 
   return (
