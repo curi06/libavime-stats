@@ -19,12 +19,13 @@ const marcador = Big_Shoulders({
 // Dirección pública del sitio (lib/sitio.ts), para armar enlaces e imágenes
 // absolutos al compartir (WhatsApp, Instagram…).
 
-// Iconos del sitio general (pestaña, buscadores, pantalla de inicio). Mientras
-// la portada sea LIBAVIME se conservan los suyos; si no, el logo de 5Pro Sport.
-// Cada liga define los suyos en app/[liga]/layout.tsx.
+// Iconos del sitio general. Mientras la portada sea LIBAVIME se conservan los
+// suyos; si no, los de 5Pro Sport: en pestañas y buscadores la versión
+// simplificada del logo (5pro-favicon-*, se lee en tamaño pequeño) y en el
+// iPhone el logo A6 completo. Cada liga define los suyos en app/[liga]/layout.tsx.
 const ICONOS = LIGA_PRINCIPAL === LIGA_HISTORICA
   ? { i192: "/icons/icon-192.png", i512: "/icons/icon-512.png", apple: "/icons/apple-touch-icon.png" }
-  : { i192: "/icons/5pro-192.png", i512: "/icons/5pro-512.png", apple: "/icons/5pro-180.png" };
+  : { i192: "/icons/5pro-favicon-192.png", i512: "/icons/5pro-favicon-512.png", apple: "/icons/5pro-180.png" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITIO),
