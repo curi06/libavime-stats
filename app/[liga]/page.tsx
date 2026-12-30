@@ -664,19 +664,24 @@ useEffect(() => {
           Number(b.rebotesPartido) - Number(a.rebotesPartido)
       )[0] ?? null;
 
+  // 0 = sin número de jornada: falta la fecha de inicio de la temporada o la
+  // del partido, o el partido es anterior al inicio.
   const numeroJornadaResumen = (() => {
-  if (!partidoResumen) return 0;
+  if (!partidoResumen || !inicioTemporadaVista) return 0;
 
   const fechaPartido = String(partidoResumen.fecha ?? "").trim();
 
   if (!fechaPartido) return 0;
 
-  const inicio = new Date(`${inicioTemporadaVista ?? "1970-01-01"}T00:00:00`);
+  const inicio = new Date(`${inicioTemporadaVista}T00:00:00`);
   const fecha = new Date(`${fechaPartido}T00:00:00`);
 
   const diferenciaDias = Math.floor(
     (fecha.getTime() - inicio.getTime()) / 86400000
   );
+
+  // Fecha ilegible (NaN) o anterior al inicio.
+  if (!(diferenciaDias >= 0)) return 0;
 
   return Math.floor(diferenciaDias / 7) + 1;
 })();
@@ -1440,7 +1445,7 @@ const resultadosFinales = resumenesPartidosFinales
 
       <p className="mt-3 text-sm sm:text-base md:text-lg font-bold text-tenue">
   {partidoResumen
-    ? `Jornada ${numeroJornadaResumen} · Último partido finalizado`
+    ? `${numeroJornadaResumen > 0 ? `Jornada ${numeroJornadaResumen} · ` : ""}Último partido finalizado`
     : "Serie Regular · Pendiente"}
 </p>
 
