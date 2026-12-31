@@ -9,6 +9,7 @@ import { useLiga } from "@/app/components/LigaContext";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import CargaMasivaJugadores from "@/app/components/admin/CargaMasivaJugadores";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
+import { contarPartidosDeJugador, textoPartidos } from "@/lib/historial";
 import { ACCEPT_IMAGEN, extensionDeTipo, validarImagen } from "@/lib/imagenes";
 
 type Jugador = {
@@ -55,6 +56,12 @@ export default function AdminJugadores() {
     if (tipo === "exito") {
       temporizadorAviso.current = setTimeout(() => setAviso(null), 4000);
     }
+  }
+
+  // Bloqueo por historial: se sube al inicio para que el aviso se vea desde la lista.
+  function mostrarBloqueo(texto: string) {
+    mostrarAviso("error", texto);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   useEffect(() => {
@@ -306,14 +313,26 @@ export default function AdminJugadores() {
   }
 
   async function eliminarJugador(jugador: Jugador) {
-    const confirmar = confirm(
-      `¿Eliminar a ${jugador.nombre}? Esta acción no se puede deshacer.`
-    );
-
-    if (!confirmar) return;
-
     setEliminandoId(jugador.id);
     try {
+      try {
+        const partidos = await contarPartidosDeJugador(liga.id, jugador.id);
+        if (partidos > 0) {
+          mostrarBloqueo(`No se puede eliminar a ${jugador.nombre}: tiene estadísticas en ${textoPartidos(partidos)} y se borrarían.${jugador.activo === false ? " Ya está inactivo: no ocupa cupo del plan." : " Usa «Desactivar» para conservarlas sin que ocupe cupo del plan."}`);
+          return;
+        }
+      } catch (e) {
+        console.error("Error al revisar el historial del jugador:", e);
+        mostrarBloqueo(`No se pudo comprobar si ${jugador.nombre} tiene estadísticas, así que no se eliminó. Revisa tu conexión e inténtalo de nuevo.`);
+        return;
+      }
+
+      const confirmar = confirm(
+        `¿Eliminar a ${jugador.nombre}? Esta acción no se puede deshacer.`
+      );
+
+      if (!confirmar) return;
+
       const { error } = await supabase
         .from("jugadores")
         .delete()

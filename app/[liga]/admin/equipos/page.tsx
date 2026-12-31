@@ -8,6 +8,7 @@ import { useLiga } from "@/app/components/LigaContext";
 import { colorDeEquipo } from "@/lib/liga";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
+import { contarPartidosDeEquipo, idsJugadoresDeEquipo, textoPartidos } from "@/lib/historial";
 import { ACCEPT_IMAGEN, extensionDeTipo, validarImagen } from "@/lib/imagenes";
 
 type EquipoFila = {
@@ -51,6 +52,12 @@ export default function AdminEquipos() {
     if (tipo === "exito") {
       temporizadorAviso.current = setTimeout(() => setAviso(null), 4000);
     }
+  }
+
+  // Bloqueo por historial: se sube al inicio para que el aviso se vea desde la lista.
+  function mostrarBloqueo(texto: string) {
+    mostrarAviso("error", texto);
+    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   useEffect(() => {
@@ -137,6 +144,25 @@ async function subirLogo(
     setGuardando(true);
     try {
       if (editandoId) {
+        // Partidos y jugadores guardan el NOMBRE del equipo: cambiarlo los desconecta.
+        const nombreAnterior = equipos.find((e) => e.id === editandoId)?.nombre ?? "";
+        const cambiaNombre = nombre !== nombreAnterior;
+        let jugadoresDelEquipo: number[] = [];
+        if (cambiaNombre) {
+          try {
+            const partidos = await contarPartidosDeEquipo(liga.id, nombreAnterior);
+            if (partidos > 0) {
+              mostrarBloqueo(`No se puede cambiar el nombre de ${nombreAnterior}: ya tiene ${textoPartidos(partidos)} y perdería su historial. No se guardó ningún cambio. Vuelve a escribir el nombre ${nombreAnterior} para guardar los demás datos.`);
+              return;
+            }
+            jugadoresDelEquipo = await idsJugadoresDeEquipo(liga.id, nombreAnterior);
+          } catch (e) {
+            console.error("Error al revisar el historial del equipo:", e);
+            mostrarBloqueo("No se pudo comprobar si el equipo tiene historial, así que no se guardó ningún cambio. Revisa tu conexión e inténtalo de nuevo.");
+            return;
+          }
+        }
+
         const { error } = await supabase
           .from("equipos")
           .update({
@@ -157,7 +183,23 @@ async function subirLogo(
           return;
         }
 
-        mostrarAviso("exito", `Se actualizó el equipo ${nombre}.`);
+        // Sin partidos todavía: sus jugadores pasan al nombre nuevo.
+        let errorJugadores = false;
+        if (jugadoresDelEquipo.length > 0) {
+          const { error: fallo } = await supabase
+            .from("jugadores")
+            .update({ equipo: nombre })
+            .eq("liga_id", liga.id)
+            .in("id", jugadoresDelEquipo);
+          if (fallo) console.error("Error al mover los jugadores al nombre nuevo:", fallo);
+          errorJugadores = Boolean(fallo);
+        }
+
+        if (errorJugadores) {
+          mostrarBloqueo(`El equipo ya se llama ${nombre}, pero sus jugadores siguen con el nombre ${nombreAnterior}. Edítalos en Jugadores y elige el equipo ${nombre}.`);
+        } else {
+          mostrarAviso("exito", `Se actualizó el equipo ${nombre}.`);
+        }
 
         setEditandoId(null);
         limpiarFormulario();
@@ -230,14 +272,26 @@ async function cambiarActivo(equipo: EquipoFila) {
 }
 
 async function eliminarEquipo(equipo: EquipoFila) {
-  const confirmar = confirm(
-    `¿Eliminar el equipo ${equipo.nombre}? Esta acción no se puede deshacer.`
-  );
-
-  if (!confirmar) return;
-
   setEliminandoId(equipo.id);
   try {
+    try {
+      const partidos = await contarPartidosDeEquipo(liga.id, equipo.nombre);
+      if (partidos > 0) {
+        mostrarBloqueo(`No se puede eliminar ${equipo.nombre}: tiene ${textoPartidos(partidos)} en su historial.${equipo.activo === false ? " Ya está inactivo: no ocupa cupo del plan." : " Usa «Desactivar» para conservarlo sin que ocupe cupo del plan."}`);
+        return;
+      }
+    } catch (e) {
+      console.error("Error al revisar el historial del equipo:", e);
+      mostrarBloqueo(`No se pudo comprobar si ${equipo.nombre} tiene historial, así que no se eliminó. Revisa tu conexión e inténtalo de nuevo.`);
+      return;
+    }
+
+    const confirmar = confirm(
+      `¿Eliminar el equipo ${equipo.nombre}? Esta acción no se puede deshacer.`
+    );
+
+    if (!confirmar) return;
+
     const { error } = await supabase
       .from("equipos")
       .delete()
