@@ -335,7 +335,8 @@ async function publicarBorrador(diseno: Diseno) {
     }
   }
 
-  async function eliminarDiseno(diseno: Diseno) {
+  async function eliminarDiseno(diseno: Diseno, esBorrador = false) {
+    const mostrarError = esBorrador ? setErrorBorradores : setError;
     const confirmado = window.confirm(
       `¿Seguro que deseas eliminar "${diseno.titulo}"? Esta acción no se puede deshacer.`
     );
@@ -344,7 +345,7 @@ async function publicarBorrador(diseno: Diseno) {
 
     setEliminando(diseno.id);
     setMensaje("");
-    setError("");
+    mostrarError("");
 
     try {
       const respuesta = await fetch(
@@ -360,15 +361,16 @@ async function publicarBorrador(diseno: Diseno) {
         );
       }
 
-      setDisenos((actuales) =>
-        actuales.filter((item) => item.id !== diseno.id)
-      );
-      setMensaje("La publicación se eliminó correctamente.");
+      const quitar = (actuales: Diseno[]) =>
+        actuales.filter((item) => item.id !== diseno.id);
+      if (esBorrador) setBorradores(quitar);
+      else setDisenos(quitar);
+      setMensaje(`${esBorrador ? "El borrador" : "La publicación"} se eliminó correctamente.`);
     } catch (err) {
-      setError(
+      mostrarError(
         err instanceof Error
           ? err.message
-          : "No se pudo eliminar la publicación."
+          : `No se pudo eliminar ${esBorrador ? "el borrador" : "la publicación"}.`
       );
     } finally {
       setEliminando(null);
@@ -597,12 +599,21 @@ async function publicarBorrador(diseno: Diseno) {
 <button
   type="button"
   onClick={() => publicarBorrador(diseno)}
-  disabled={publicandoBorrador !== null}
+  disabled={publicandoBorrador !== null || eliminando !== null}
   className="mt-3 flex w-full items-center justify-center rounded-xl bg-exito px-4 py-3 text-center font-black text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
 >
   {publicandoBorrador === diseno.id
     ? "Publicando..."
     : "Publicar diseño"}
+</button>
+
+<button
+  type="button"
+  onClick={() => eliminarDiseno(diseno, true)}
+  disabled={publicandoBorrador !== null || eliminando !== null}
+  className="mt-3 flex w-full items-center justify-center rounded-xl border border-error/30 bg-superficie px-4 py-3 text-center font-bold text-error transition hover:bg-error/5 disabled:cursor-not-allowed disabled:opacity-50"
+>
+  {eliminando === diseno.id ? "Eliminando..." : "Eliminar borrador"}
 </button>
 
               </div>
