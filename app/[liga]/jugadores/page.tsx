@@ -9,6 +9,8 @@ import { supabase } from "@/lib/supabase";
 import { useLiga } from "@/app/components/LigaContext";
 import { TituloPagina } from "@/app/components/ui";
 import { traerTodo } from "@/lib/paginar";
+import { cargarEquiposDeTemporada, plantillaDeTemporada } from "@/lib/equipo-temporada";
+import { esTemporadaAnterior } from "@/lib/liga";
 import type { JugadorBD } from "@/lib/tipos-db";
 
 type JugadorConEstadisticas = Omit<JugadorBD, "nombre" | "ppg" | "rpg" | "apg"> & {
@@ -20,7 +22,7 @@ type JugadorConEstadisticas = Omit<JugadorBD, "nombre" | "ppg" | "rpg" | "apg"> 
 };
 
 export default function Jugadores() {
-  const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, temporadaId } = useLiga();
+  const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, temporadaId, temporadas } = useLiga();
   const { logo: logoDeLiga } = useLiga();
   const [jugadores, setJugadores] = useState<JugadorConEstadisticas[]>([]);
   const [cargando, setCargando] = useState(true);
@@ -52,8 +54,14 @@ export default function Jugadores() {
     console.log("ESTADISTICAS:", estadisticasData);
     console.log("ERROR ESTADISTICAS:", estadisticasError);
 
+    // En una temporada anterior, los jugadores de entonces con su equipo.
+    const { equipos: equiposTemporada, error: errorTemporada } = !esTemporadaAnterior(temporadas, temporadaId)
+      ? { equipos: null, error: null }
+      : await cargarEquiposDeTemporada(liga.id, temporadaId);
+    if (errorTemporada) console.error("Error cargando los equipos de la temporada:", errorTemporada);
+
     if (jugadoresData) {
-      const jugadoresCompletos = jugadoresData.map((jugador) => {
+      const jugadoresCompletos = plantillaDeTemporada(jugadoresData, equiposTemporada).map((jugador) => {
         const estadisticas = estadisticasData?.find(
           (estadistica) => estadistica.jugador_id === jugador.id
         );

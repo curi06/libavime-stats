@@ -9,11 +9,12 @@ import Navbar from "@/app/components/Navbar";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
-import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga } from "@/lib/liga";
+import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, esTemporadaAnterior, temporadaLiga, type EquipoLiga } from "@/lib/liga";
 import { imagenCompartirLiga } from "@/lib/dominio";
 import { SITIO } from "@/lib/sitio";
 import { traerTodo } from "@/lib/paginar";
 import { equipoDelPartido, jugoConEquipo } from "@/lib/equipo-partido";
+import { cargarEquiposDeTemporada, plantillaDeTemporada } from "@/lib/equipo-temporada";
 
 type Partido = {
   id: number;
@@ -127,7 +128,9 @@ export default async function PartidoPage({
   const datosLiga = await obtenerLiga(slugLiga);
   if (!datosLiga) notFound();
   const { liga, equipos } = datosLiga;
-  const ruta = (r: string) => rutaLiga(liga.slug, r);
+  // Si el partido es de una temporada anterior, los enlaces siguen en ella.
+  let temporadaAnterior: number | null = null;
+  const ruta = (r: string) => rutaLiga(liga.slug, r, temporadaAnterior);
   const nombreLiga = nombreCortoLiga(liga);
   const temporada = temporadaLiga(liga);
   void ruta; void nombreLiga; void temporada; void equipos;
@@ -150,7 +153,7 @@ export default async function PartidoPage({
     supabase
       .from("partidos")
       .select(
-        "id, equipo_local, equipo_visitante, fecha, hora, cancha, puntos_local, puntos_visitante, estado"
+        "id, equipo_local, equipo_visitante, fecha, hora, cancha, puntos_local, puntos_visitante, estado, temporada_id"
       )
       .eq("liga_id", liga.id)
       .eq("id", partidoId)
@@ -231,7 +234,14 @@ export default async function PartidoPage({
 
   const localEquipo = obtenerEquipo(equipos, partido.equipo_local);
   const visitanteEquipo = obtenerEquipo(equipos, partido.equipo_visitante);
-  const jugadores = (jugadoresData ?? []) as Jugador[];
+  const temporadaPartido = Number(partidoData?.temporada_id) || null;
+  if (esTemporadaAnterior(datosLiga.temporadas, temporadaPartido)) temporadaAnterior = temporadaPartido;
+  // Temporada anterior: quien hoy está en estos equipos pero entonces no, no aparece.
+  const { equipos: equiposTemporada, error: errorTemporada } = temporadaAnterior
+    ? await cargarEquiposDeTemporada(liga.id, temporadaAnterior)
+    : { equipos: null, error: null };
+  if (errorTemporada) console.error("Error cargando los equipos de la temporada:", errorTemporada);
+  const jugadores = plantillaDeTemporada((jugadoresData ?? []) as Jugador[], equiposTemporada);
   const estadisticas = (estadisticasData ?? []) as Estadistica[];
   const statsMap = new Map<number, Estadistica>();
   estadisticas.forEach((stat) => statsMap.set(Number(stat.jugador_id), stat));

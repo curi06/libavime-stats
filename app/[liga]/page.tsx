@@ -8,6 +8,8 @@ import { BarChart3, CalendarDays, CircleDot, Clock, Crown, Dumbbell, Flame, Hour
 import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
 import { equipoDelPartido } from "@/lib/equipo-partido";
+import { equiposDeTemporada, plantillaDeTemporada } from "@/lib/equipo-temporada";
+import { esTemporadaAnterior } from "@/lib/liga";
 import GaleriaDisenos from "@/app/components/GaleriaDisenos";
 import PortadaFinales from "@/app/components/PortadaFinales";
 import Navbar from "@/app/components/Navbar";
@@ -64,7 +66,7 @@ type JugadorDePartido = JugadorLiga & {
 };
 
 export default function Home() {
-  const { liga, equipos, ruta, nombre: nombreLiga, temporada, logo: logoDeLiga, temporadaId, temporadaSeleccionada, esTemporadaActiva } = useLiga();
+  const { liga, equipos, ruta, nombre: nombreLiga, temporada, logo: logoDeLiga, temporadaId, temporadaSeleccionada, esTemporadaActiva, temporadas } = useLiga();
   const config = liga.configuracion;
   // Inicio de la temporada que se está viendo (activa o una anterior).
   const inicioTemporadaVista = esTemporadaActiva
@@ -86,7 +88,7 @@ export default function Home() {
 useEffect(() => {
   const cargarDatos = async () => {
     const [
-      { data: jugadoresData, error: jugadoresError },
+      { data: jugadoresActuales, error: jugadoresError },
       { data: estadisticasData, error: estadisticasError },
       { data: partidosData, error: partidosError },
     ] = await Promise.all([
@@ -133,6 +135,12 @@ useEffect(() => {
       console.error("Error partidos:", partidosError);
       return;
     }
+
+    // En una temporada anterior, cada jugador con su equipo de entonces.
+    const jugadoresData = plantillaDeTemporada<JugadorLiga>(
+      jugadoresActuales ?? [],
+      !esTemporadaAnterior(temporadas, temporadaId) ? null : equiposDeTemporada(estadisticasData ?? [], partidosData ?? [])
+    );
 
     // LIDERATOS OFICIALES: misma lógica que /estadisticas.
     // Se calculan sumando las estadísticas de cada partido finalizado.
@@ -194,7 +202,7 @@ useEffect(() => {
       acumulado.asistencias += Number(registro.asistencias) || 0;
     });
 
-    const jugadoresConEstadisticas = (jugadoresData ?? [])
+    const jugadoresConEstadisticas = jugadoresData
       .filter((jugador: JugadorLiga) => acumuladosPorJugador.has(Number(jugador.id)))
       .filter((jugador: JugadorLiga) => finalistas.has(normalizarNombre(jugador.equipo)))
       .map((jugador: JugadorLiga): JugadorConEstadisticas => {
@@ -252,7 +260,7 @@ useEffect(() => {
     );
 
     setJugadores(jugadoresConEstadisticas);
-    setTodosLosJugadores(jugadoresData ?? []);
+    setTodosLosJugadores(jugadoresData);
     setDatosCargados(true);
     setPartidosActuales(partidosConFormato);
     setEstadisticasPartido(

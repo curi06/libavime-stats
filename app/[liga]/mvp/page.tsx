@@ -1,13 +1,14 @@
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
-import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe } from "@/lib/liga";
+import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe, esTemporadaAnterior } from "@/lib/liga";
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
 import Link from "next/link";
 import { BarChart3, CircleDot, Dumbbell, Target, Trophy } from "lucide-react";
 import { TituloPagina } from "@/app/components/ui";
 import { traerTodo } from "@/lib/paginar";
+import { equiposDeTemporada, plantillaDeTemporada } from "@/lib/equipo-temporada";
 export const dynamic = "force-dynamic";
 
 type Jugador = {
@@ -25,6 +26,7 @@ type EstadisticaPartido = {
   rebotes: number | null;
   asistencias: number | null;
   estado: string | null;
+  equipo: string | null;
 };
 
 type Partido = {
@@ -112,7 +114,8 @@ export const metadata = { title: "Candidatos a MVP" };
   puntos,
   rebotes,
   asistencias,
-  estado
+  estado,
+  equipo
 `)
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
@@ -121,7 +124,7 @@ export const metadata = { title: "Candidatos a MVP" };
     traerTodo((desde, hasta) => supabase
       .from("partidos")
 .select(
-  "id, equipo_local, equipo_visitante, puntos_local, puntos_visitante, estado"
+  "id, fecha, equipo_local, equipo_visitante, puntos_local, puntos_visitante, estado"
 )
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
@@ -277,7 +280,13 @@ const acumuladosPorJugador = new Map<
     posicionPorEquipo.set(normalizar(equipo.nombre), equipo.posicion);
   });
 
-  const jugadores = (jugadoresData as Jugador[]).map((jugador) => {
+  // En una temporada anterior, cada jugador con su equipo de entonces.
+  const jugadoresTemporada = plantillaDeTemporada(
+    jugadoresData as Jugador[],
+    esTemporadaAnterior(datosLiga.temporadas, temporadaId) ? equiposDeTemporada(estadisticasData ?? [], partidosData ?? []) : null
+  );
+
+  const jugadores = jugadoresTemporada.map((jugador) => {
   const acumulado = acumuladosPorJugador.get(Number(jugador.id));
 
   const partidosJugados = acumulado?.partidos.size ?? 0;

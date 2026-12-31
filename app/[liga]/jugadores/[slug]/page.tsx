@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
-import { LIGA_HISTORICA, LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe } from "@/lib/liga";
+import { LIGA_HISTORICA, LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe, esTemporadaAnterior } from "@/lib/liga";
 import { imagenCompartirLiga } from "@/lib/dominio";
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
@@ -10,6 +10,7 @@ import Link from "next/link";
 import { BarChart3, CalendarDays } from "lucide-react";
 import GraficaPartidos from "@/app/components/graficas/GraficaPartidos";
 import { equipoDelPartido, normalizarNombreEquipo } from "@/lib/equipo-partido";
+import { equiposDeTemporada } from "@/lib/equipo-temporada";
 
 type Jugador = {
   id: number;
@@ -166,6 +167,10 @@ export default async function JugadorPage({
   const partidosRegistrados = new Set((registradosData ?? []).map((r) => Number(r.partido_id)));
   const partidosPorId = new Map((partidosData ?? []).map((p) => [Number(p.id), p as PartidoJugador]));
 
+  // En una temporada anterior se muestra su equipo de entonces.
+  const equipoVisto: string | null =
+    (esTemporadaAnterior(datosLiga.temporadas, temporadaId) && equiposDeTemporada(registros, partidosData ?? []).get(Number(jugador.id))) || jugador.equipo;
+
   // Mismas reglas que las estadísticas oficiales: solo partidos finalizados
   // y solo los que el jugador jugó (no "no jugó" ni "lesionado").
   const juegos = registros
@@ -197,7 +202,7 @@ export default async function JugadorPage({
     jugador.foto && (jugador.foto.startsWith("http") || jugador.foto.startsWith("/")) ? jugador.foto : LOGO_POR_DEFECTO;
 
   // COLOR DEL EQUIPO: LIBAVIME conserva sus colores de siempre; las demás ligas usan el de cada equipo.
-  const equipoNormalizado = jugador.equipo?.trim().toLowerCase();
+  const equipoNormalizado = equipoVisto?.trim().toLowerCase();
   const COLORES_LIBAVIME: Record<string, string> = {
     vikingos: "#6B21A8",
     gladiadores: "#15803D",
@@ -260,7 +265,7 @@ export default async function JugadorPage({
                 />
               </div>
               <h1 className="text-4xl md:text-5xl font-black mt-6">{jugador.nombre}</h1>
-              <p className="text-xl md:text-2xl mt-3">{jugador.equipo ?? "Sin equipo"}</p>
+              <p className="text-xl md:text-2xl mt-3">{equipoVisto ?? "Sin equipo"}</p>
               {jugador.numero !== null && <p className="text-lg mt-2">#{jugador.numero}</p>}
               {jugador.posicion && <p className="text-lg mt-1">{jugador.posicion}</p>}
             </div>

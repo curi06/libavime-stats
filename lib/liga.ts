@@ -180,6 +180,20 @@ export function resolverTemporada(temporadas: TemporadaLiga[], parametro: unknow
   return temporadas.find((t) => t.id === id) ?? temporadaActivaDe(temporadas);
 }
 
+/**
+ * ¿Es una temporada anterior a la activa? Una futura (creada pero sin activar)
+ * no lo es: ahí todavía vale el equipo actual de cada jugador.
+ */
+export function esTemporadaAnterior(temporadas: TemporadaLiga[], id: number | null | undefined) {
+  const activa = temporadaActivaDe(temporadas);
+  const temporada = temporadas.find((t) => t.id === id);
+  if (!activa || !temporada || temporada.id === activa.id) return false;
+  if (temporada.fecha_inicio && activa.fecha_inicio && temporada.fecha_inicio !== activa.fecha_inicio) {
+    return temporada.fecha_inicio < activa.fecha_inicio;
+  }
+  return temporada.id < activa.id;
+}
+
 /** Id de temporada para filtrar consultas (-1 si la liga no tiene: no muestra nada). */
 export const idTemporada = (t: TemporadaLiga | null) => t?.id ?? -1;
 

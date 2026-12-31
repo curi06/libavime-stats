@@ -16,6 +16,9 @@ import { useLiga } from "@/app/components/LigaContext";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 import type { EstadisticaPartidoBD, PartidoBD } from "@/lib/tipos-db";
 import { equipoDelPartido } from "@/lib/equipo-partido";
+import { equiposDeTemporada, plantillaDeTemporada } from "@/lib/equipo-temporada";
+import { esTemporadaAnterior } from "@/lib/liga";
+import SelectorTemporada from "@/app/components/SelectorTemporada";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import { ChevronLeft, ChevronRight, Crosshair } from "lucide-react";
 
@@ -105,7 +108,7 @@ function normalizar(valor: unknown) {
 
 
 export default function InstagramPage() {
-  const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, logo: LOGO } = useLiga();
+  const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, logo: LOGO, temporadaId, temporadas } = useLiga();
   const { esAdministrador } = useRol();
   const NOMBRES_EQUIPOS = useMemo(() => equiposLiga.map((e) => e.nombre), [equiposLiga]);
   // LIBAVIME conserva su azul y dorado; las demás ligas usan sus colores
@@ -228,7 +231,7 @@ const [partidosJornada, setPartidosJornada] = useState<PartidoJornada[]>([]);
       )
       .eq("liga_id", liga.id)
       .eq("fase", "finales")
-      .eq("liga_id", liga.id)
+      .eq("temporada_id", temporadaId)
       .then(({ data, error: errorFinales }) => {
         if (!activo) return;
         if (errorFinales) {
@@ -301,6 +304,7 @@ const [partidosJornada, setPartidosJornada] = useState<PartidoJornada[]>([]);
           .from("estadisticas_partido")
           .select("jugador_id, partido_id, puntos, rebotes, asistencias, estado, equipo")
       .eq("liga_id", liga.id)
+      .eq("temporada_id", temporadaId)
       .order("id").range(desde, hasta)),
         traerTodo((desde, hasta) => supabase
   .from("partidos")
@@ -308,6 +312,7 @@ const [partidosJornada, setPartidosJornada] = useState<PartidoJornada[]>([]);
     "id, fecha, equipo_local, equipo_visitante, puntos_local, puntos_visitante, estado"
   )
       .eq("liga_id", liga.id)
+      .eq("temporada_id", temporadaId)
   .eq("estado", "Finalizado")
   .order("id").range(desde, hasta)),
       ]);
@@ -351,7 +356,11 @@ console.log("Fechas de los partidos:", fechasDisponibles);
       const estadisticas = estadisticasResp.data ?? [];
       setPartidosJornada(partidos);
 setEstadisticasJornada(estadisticas);
-      const jugadoresOriginales = jugadoresResp.data ?? [];
+      // En una temporada anterior, cada jugador con su equipo de entonces.
+      const jugadoresOriginales = plantillaDeTemporada(
+        jugadoresResp.data ?? [],
+        !esTemporadaAnterior(temporadas, temporadaId) ? null : equiposDeTemporada(estadisticas, partidos)
+      );
       const partidosFinalizados = new Set(
         partidos.map((p) => String(p.id))
       );
@@ -1281,6 +1290,10 @@ if (!respuesta.ok) {
         <TituloPagina subtitulo="Crea diseños con fotos y estadísticas de Supabase.">
           Generador de contenido para Instagram
         </TituloPagina>
+
+        <div className="mb-4 empty:hidden">
+          <SelectorTemporada />
+        </div>
 
         <SoloLectura />
 

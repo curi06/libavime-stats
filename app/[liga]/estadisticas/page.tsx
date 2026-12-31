@@ -16,6 +16,8 @@ import type { CellHookData, UserOptions } from "jspdf-autotable";
 import { guardarArchivo } from "@/lib/guardar-archivo";
 import TopQuintetosPromedios from "@/app/components/estadisticas/TopQuintetosPromedios";
 import { equipoDelPartido } from "@/lib/equipo-partido";
+import { equiposDeTemporada, plantillaDeTemporada } from "@/lib/equipo-temporada";
+import { esTemporadaAnterior } from "@/lib/liga";
 
 type EstadisticaFila = Pick<
   EstadisticaPartidoBD,
@@ -63,7 +65,7 @@ type JornadaDestacados = {
 };
 
 export default function Estadisticas() {
-  const { liga, equipos, ruta, nombre: nombreLiga, temporada, logo: logoDeLiga, temporadaId } = useLiga();
+  const { liga, equipos, ruta, nombre: nombreLiga, temporada, logo: logoDeLiga, temporadaId, temporadas } = useLiga();
   // Prefijo para nombres de archivos exportados (PDF / imágenes).
   const prefijoArchivo = `${nombreLiga}_${temporada}`.replace(/[^a-zA-Z0-9]+/g, "_");
   const [jugadores, setJugadores] = useState<ResumenJugador[]>([]);
@@ -160,7 +162,7 @@ export default function Estadisticas() {
 
   async function cargarJugadores() {
     const [
-      { data: jugadoresData, error: jugadoresError },
+      { data: jugadoresActuales, error: jugadoresError },
       { data: estadisticasData, error: estadisticasError },
       { data: partidosData, error: partidosError },
     ] = await Promise.all([
@@ -212,6 +214,12 @@ export default function Estadisticas() {
       console.error("Error cargando partidos:", partidosError);
       return;
     }
+
+    // En una temporada anterior, cada jugador con su equipo de entonces.
+    const jugadoresData = plantillaDeTemporada<JugadorBD>(
+      jugadoresActuales ?? [],
+      !esTemporadaAnterior(temporadas, temporadaId) ? null : equiposDeTemporada(estadisticasData ?? [], partidosData ?? [])
+    );
 
     const partidosFinalizados = new Set(
       (partidosData ?? []).map((partido) => Number(partido.id))
@@ -309,7 +317,7 @@ export default function Estadisticas() {
 });
 
     const jugadoresConEstadisticas =
-      (jugadoresData ?? []).filter((jugador) => acumuladosPorJugador.has(Number(jugador.id))).map((jugador): ResumenJugador => {
+      jugadoresData.filter((jugador) => acumuladosPorJugador.has(Number(jugador.id))).map((jugador): ResumenJugador => {
         const acumulado = acumuladosPorJugador.get(Number(jugador.id));
 
         const partidosJugados = acumulado?.partidos.size ?? 0;
@@ -377,7 +385,7 @@ export default function Estadisticas() {
     setPartidosPorEquipo(partidosPorEquipoCalculados);
 
     const jugadoresPorId = new Map(
-      (jugadoresData ?? []).map((jugador) => [String(jugador.id), jugador] as const)
+      jugadoresData.map((jugador) => [String(jugador.id), jugador] as const)
     );
 
     const estadisticasPorPartido = new Map<string, EstadisticaFila[]>();

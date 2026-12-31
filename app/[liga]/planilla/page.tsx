@@ -26,6 +26,8 @@ import { lideresPorEquipo, textoResultado } from "@/lib/compartir";
 import { traerTodo } from "@/lib/paginar";
 import { esErrorDePlan, traducirErrorPlan } from "@/lib/planes";
 import { equipoDelPartido } from "@/lib/equipo-partido";
+import { cargarEquiposDeTemporada, plantillaDeTemporada, type EquiposTemporada } from "@/lib/equipo-temporada";
+import { esTemporadaAnterior } from "@/lib/liga";
 import type { EstadisticaPartidoBD, JugadorBD } from "@/lib/tipos-db";
 
 type Jugador = {
@@ -46,6 +48,7 @@ type Partido = {
   puntos_local: number | null;
   puntos_visitante: number | null;
   estado: string | null;
+  temporada_id?: number | null;
 };
 
 type Estadistica = {
@@ -116,10 +119,18 @@ function fechaPartido(fecha: string | null, hora: string | null) {
 }
 
 export default function PlanillaPage() {
-  const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
+  const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, temporadas } = useLiga();
   const modoApp = useModoApp();
   const [partidos, setPartidos] = useState<Partido[]>([]);
-  const [jugadores, setJugadores] = useState<Jugador[]>([]);
+  const [jugadoresActuales, setJugadores] = useState<Jugador[]>([]);
+  // Solo en partidos de una temporada anterior: el equipo de cada jugador
+  // entonces. La ref la lee la sincronización.
+  const [equiposTemporada, setEquiposTemporada] = useState<EquiposTemporada | null>(null);
+  const equiposTemporadaRef = useRef<EquiposTemporada | null>(null);
+  const jugadores = useMemo(
+    () => plantillaDeTemporada(jugadoresActuales, equiposTemporada),
+    [jugadoresActuales, equiposTemporada]
+  );
   const [partidoId, setPartidoId] = useState("");
   const [equipoActivo, setEquipoActivo] = useState("");
   const [estadisticas, setEstadisticas] = useState<
@@ -281,7 +292,7 @@ export default function PlanillaPage() {
         traerTodo((desde, hasta) => supabase
           .from("partidos")
           .select(
-            "id, equipo_local, equipo_visitante, fecha, hora, cancha, puntos_local, puntos_visitante, estado"
+            "id, equipo_local, equipo_visitante, fecha, hora, cancha, puntos_local, puntos_visitante, estado, temporada_id"
           )
       .eq("liga_id", liga.id)
           .order("fecha", { ascending: false })
@@ -311,7 +322,7 @@ export default function PlanillaPage() {
         // Desde el panel se llega con ?partido=<id>: se abre directo.
         const pedido = new URLSearchParams(window.location.search).get("partido");
         if (pedido && (partidosData ?? []).some((p) => String(p.id) === pedido)) {
-          void cargarEstadisticas(pedido);
+          void cargarEstadisticas(pedido, (partidosData ?? []) as Partido[]);
         }
       }
 
@@ -408,7 +419,7 @@ export default function PlanillaPage() {
       });
   }, [jugadores, partido, estadisticas]);
 
-  async function cargarEstadisticas(id: string) {
+  async function cargarEstadisticas(id: string, lista: Partido[] = partidos) {
     const sinSubir = Object.keys(pendientesRef.current).length;
     if (sinSubir > 0 && id !== partidoIdRef.current) {
       window.alert(
@@ -424,9 +435,28 @@ export default function PlanillaPage() {
     setMensaje("");
     setError("");
 
+    equiposTemporadaRef.current = null;
+    setEquiposTemporada(null);
+
     if (!id) {
       setEstadisticas({});
       return;
+    }
+
+    const temporadaPartido = lista.find((p) => String(p.id) === id)?.temporada_id;
+    if (temporadaPartido && esTemporadaAnterior(temporadas, temporadaPartido)) {
+      const { equipos, error: errorTemporada } = await cargarEquiposDeTemporada(liga.id, temporadaPartido);
+      if (partidoIdRef.current !== id) return;
+      if (errorTemporada) {
+        console.error(errorTemporada);
+        setPartidoId("");
+        partidoIdRef.current = "";
+        setEstadisticas({});
+        setError("No se pudieron cargar los equipos de esa temporada. Vuelve a elegir el partido.");
+        return;
+      }
+      equiposTemporadaRef.current = equipos;
+      setEquiposTemporada(equipos);
     }
 
     const {
@@ -770,6 +800,8 @@ export default function PlanillaPage() {
             tiros_encestados: Math.max(0, n.tiros_encestados),
             tiros_fallados: Math.max(0, n.tiros_fallados),
             estado: n.estado,
+            // Temporada anterior: el equipo de entonces, no el actual.
+            ...(equiposTemporadaRef.current ? { equipo: n.equipo ?? null } : {}),
           })),
           { onConflict: "partido_id,jugador_id" }
         );
@@ -847,7 +879,7 @@ export default function PlanillaPage() {
       tiros_fallados:
         actual?.tiros_fallados ?? 0,
       estado: actual?.estado ?? "jugó",
-      equipo: actual?.equipo,
+      equipo: actual?.equipo ?? equiposTemporada?.get(jugadorId),
     };
   }
 

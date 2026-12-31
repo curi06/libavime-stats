@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { supabase } from "@/lib/supabase";
 import { notFound } from "next/navigation";
 import { obtenerLiga } from "@/lib/liga-servidor";
-import { autorLiga, colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA, LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe } from "@/lib/liga";
+import { autorLiga, colorDeEquipo, estiloDeEquipo, LIGA_HISTORICA, LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, type EquipoLiga, idTemporada, resolverTemporada, temporadaActivaDe, esTemporadaAnterior } from "@/lib/liga";
 import { imagenCompartirLiga } from "@/lib/dominio";
 import Navbar from "@/app/components/Navbar";
 import Image from "next/image";
@@ -11,6 +11,7 @@ import type { ReactNode } from "react";
 import { BarChart3, Crosshair, Dumbbell, Flag, Target, CalendarDays, CircleDot, TrendingUp, Trophy, User } from "lucide-react";
 import { traerTodo } from "@/lib/paginar";
 import { jugoConEquipo } from "@/lib/equipo-partido";
+import { equiposDeTemporada, plantillaDeTemporada } from "@/lib/equipo-temporada";
 import type { EstadisticaJugadorVistaBD, EstadisticaPartidoBD, JugadorBD, PartidoBD } from "@/lib/tipos-db";
 
 type JugadorFila = Pick<JugadorBD, "id" | "numero" | "posicion" | "equipo" | "foto"> & {
@@ -239,21 +240,6 @@ export default async function EquipoPage({
   );
 
   /* =========================================
-     JUGADORES
-  ========================================== */
-
-  const {
-    data: jugadoresData,
-    error: jugadoresError,
-  } = await supabase
-    .from("jugadores")
-    .select(
-      "id, nombre, slug, numero, posicion, equipo, foto, activo"
-    )
-      .eq("liga_id", liga.id)
-    .ilike("equipo", nombreEquipo);
-
-  /* =========================================
      ESTADÍSTICAS
   ========================================== */
 
@@ -293,13 +279,42 @@ export default async function EquipoPage({
   } = await traerTodo((desde, hasta) => supabase
     .from("partidos")
     .select(
-      "id, equipo_local, equipo_visitante, puntos_local, puntos_visitante, estado"
+      "id, fecha, equipo_local, equipo_visitante, puntos_local, puntos_visitante, estado"
     )
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
     .eq("estado", "Finalizado")
     .order("id")
     .range(desde, hasta));
+
+  /* =========================================
+     JUGADORES
+     Temporada activa: la plantilla actual. Temporada anterior: quienes
+     terminaron esa temporada en este equipo.
+  ========================================== */
+
+  const equiposTemporada = esTemporadaAnterior(datosLiga.temporadas, temporadaId)
+    ? equiposDeTemporada(estadisticasPartidoData ?? [], partidosData ?? [])
+    : null;
+  const consultaJugadores = supabase
+    .from("jugadores")
+    .select(
+      "id, nombre, slug, numero, posicion, equipo, foto, activo"
+    )
+    .eq("liga_id", liga.id);
+
+  const {
+    data: jugadoresActuales,
+    error: jugadoresError,
+  } = equiposTemporada?.size
+    ? await consultaJugadores.in(
+        "id",
+        [...equiposTemporada]
+          .filter(([, equipo]) => normalizarEquipo(equipo) === normalizarEquipo(nombreEquipo))
+          .map(([id]) => id)
+      )
+    : await consultaJugadores.ilike("equipo", nombreEquipo);
+  const jugadoresData = plantillaDeTemporada<JugadorFila>(jugadoresActuales ?? [], equiposTemporada);
 
   if (jugadoresError) {
     console.error(
@@ -404,9 +419,7 @@ export default async function EquipoPage({
       };
   };
 
-  const jugadores: Jugador[] = (
-    jugadoresData ?? []
-  )
+  const jugadores: Jugador[] = jugadoresData
     .map(construirJugador)
     .sort((a, b) => {
       const statsA =

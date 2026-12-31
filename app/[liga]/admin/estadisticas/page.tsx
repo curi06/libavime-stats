@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
 import { traducirErrorPlan } from "@/lib/planes";
 import { equipoDelPartido } from "@/lib/equipo-partido";
+import { cargarEquiposDeTemporada, plantillaDeTemporada, type EquiposTemporada } from "@/lib/equipo-temporada";
+import { esTemporadaAnterior } from "@/lib/liga";
 import { useLiga } from "@/app/components/LigaContext";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 
@@ -20,6 +22,7 @@ type Partido = {
   equipo_local: string | null;
   equipo_visitante: string | null;
   fecha: string | null;
+  temporada_id?: number | null;
 };
 
 type Estadistica = {
@@ -33,7 +36,7 @@ type Estadistica = {
 };
 
 export default function AdminEstadisticasPage() {
-  const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada } = useLiga();
+  const { liga, equipos: equiposLiga, ruta, nombre: nombreLiga, temporada, temporadas } = useLiga();
   const { esAdministrador } = useRol();
   const [partidos, setPartidos] = useState<Partido[]>([]);
   const [jugadores, setJugadores] = useState<Jugador[]>([]);
@@ -43,6 +46,12 @@ export default function AdminEstadisticasPage() {
   const [estadisticas, setEstadisticas] = useState<
     Record<number, Estadistica>
   >({});
+
+  // Solo en partidos de una temporada anterior: el equipo de cada jugador entonces.
+  const [equiposTemporada, setEquiposTemporada] = useState<EquiposTemporada | null>(null);
+
+  // Último partido elegido: descarta respuestas de una elección anterior.
+  const partidoElegidoRef = useRef("");
 
   // Jugadores tocados desde la última carga: solo ellos se guardan. Así nadie
   // queda como "jugó" con 0-0-0 sin que alguien lo haya indicado.
@@ -61,7 +70,7 @@ export default function AdminEstadisticasPage() {
       await traerTodo((desde, hasta) => supabase
         .from("partidos")
         .select(
-          "id, equipo_local, equipo_visitante, fecha"
+          "id, equipo_local, equipo_visitante, fecha, temporada_id"
         )
       .eq("liga_id", liga.id)
         .order("fecha", { ascending: false })
@@ -116,12 +125,27 @@ export default function AdminEstadisticasPage() {
 
   async function seleccionarPartido(partidoId: string) {
     setPartidoSeleccionado(partidoId);
+    partidoElegidoRef.current = partidoId;
     setMensaje("");
     setEstadisticas({});
+    setEquiposTemporada(null);
     setEditados(new Set());
 
     if (!partidoId) {
       return;
+    }
+
+    const temporadaPartido = partidos.find((p) => p.id === Number(partidoId))?.temporada_id;
+    if (temporadaPartido && esTemporadaAnterior(temporadas, temporadaPartido)) {
+      const { equipos, error: errorTemporada } = await cargarEquiposDeTemporada(liga.id, temporadaPartido);
+      if (partidoElegidoRef.current !== partidoId) return;
+      if (errorTemporada) {
+        console.error(errorTemporada);
+        setPartidoSeleccionado("");
+        setMensaje("Error al cargar los equipos de esa temporada. Vuelve a elegir el partido.");
+        return;
+      }
+      setEquiposTemporada(equipos);
     }
 
     const { data, error } = await supabase
@@ -131,6 +155,7 @@ export default function AdminEstadisticasPage() {
 )
       .eq("liga_id", liga.id)
       .eq("partido_id", Number(partidoId));
+    if (partidoElegidoRef.current !== partidoId) return;
 
     if (error) {
       console.error(error);
@@ -179,7 +204,7 @@ export default function AdminEstadisticasPage() {
       .toLowerCase();
 
   const jugadoresDelPartido = partidoActual
-    ? jugadores
+    ? plantillaDeTemporada(jugadores, equiposTemporada)
       // Cada jugador lleva el equipo con el que jugó ESTE partido.
       .map((jugador) => ({ ...jugador, equipo: equipoDelPartido(estadisticas[jugador.id], jugador.equipo) }))
       .filter((jugador) => {
@@ -315,6 +340,8 @@ export default function AdminEstadisticasPage() {
           Number(estadisticas[jugador.id]?.asistencias ?? 0)
         ),
         estado: estadisticas[jugador.id]?.estado ?? "jugó",
+        // Temporada anterior: el equipo de entonces, no el actual del jugador.
+        ...(equiposTemporada ? { equipo: jugador.equipo } : {}),
       }));
 
       console.log("GUARDANDO ESTADISTICAS:", datos);
