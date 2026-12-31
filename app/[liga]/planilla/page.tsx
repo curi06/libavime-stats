@@ -25,6 +25,7 @@ import CompartirResultado from "@/app/components/CompartirResultado";
 import { lideresPorEquipo, textoResultado } from "@/lib/compartir";
 import { traerTodo } from "@/lib/paginar";
 import { esErrorDePlan, traducirErrorPlan } from "@/lib/planes";
+import { equipoDelPartido } from "@/lib/equipo-partido";
 import type { EstadisticaPartidoBD, JugadorBD } from "@/lib/tipos-db";
 
 type Jugador = {
@@ -57,6 +58,8 @@ type Estadistica = {
   tiros_encestados: number;
   tiros_fallados: number;
   estado: "jugó" | "no_jugo" | "lesionado";
+  /** Equipo con el que jugó este partido. Lo rellena la base: solo se lee. */
+  equipo?: string | null;
 };
 
 type Campo = keyof Pick<
@@ -379,6 +382,8 @@ export default function PlanillaPage() {
     const visitante = normalizar(partido.equipo_visitante);
 
     return jugadores
+      // Cada jugador lleva el equipo con el que jugó ESTE partido.
+      .map((jugador) => ({ ...jugador, equipo: equipoDelPartido(estadisticas[jugador.id], jugador.equipo) }))
       .filter((jugador) => {
         const equipo = normalizar(jugador.equipo);
         if (equipo !== local && equipo !== visitante) return false;
@@ -430,7 +435,7 @@ export default function PlanillaPage() {
     } = await supabase
       .from("estadisticas_partido")
       .select(
-        "jugador_id, puntos, rebotes, asistencias, faltas, flagrantes, tiros_encestados, tiros_fallados, estado"
+        "jugador_id, puntos, rebotes, asistencias, faltas, flagrantes, tiros_encestados, tiros_fallados, estado, equipo"
       )
       .eq("liga_id", liga.id)
       .eq("partido_id", Number(id));
@@ -442,7 +447,7 @@ export default function PlanillaPage() {
 
     const mapa: Record<number, Estadistica> = {};
 
-    (data ?? []).forEach((fila: Pick<EstadisticaPartidoBD, "jugador_id" | "puntos" | "rebotes" | "asistencias" | "faltas" | "flagrantes" | "tiros_encestados" | "tiros_fallados" | "estado">) => {
+    (data ?? []).forEach((fila: Pick<EstadisticaPartidoBD, "jugador_id" | "puntos" | "rebotes" | "asistencias" | "faltas" | "flagrantes" | "tiros_encestados" | "tiros_fallados" | "estado" | "equipo">) => {
       const jugadorId = Number(fila.jugador_id);
 
       mapa[jugadorId] = {
@@ -461,13 +466,17 @@ export default function PlanillaPage() {
           fila.estado === "lesionado"
             ? fila.estado
             : "jugó",
+        equipo: fila.equipo,
       };
     });
 
     // Jugadas que quedaron guardadas en esta tablet sin subir (p. ej. se
     // cerró la página sin internet): son más nuevas que lo de la base.
     const guardadas = leerPendientes(id);
-    for (const fila of Object.values(guardadas)) mapa[fila.jugador_id] = fila;
+    // Una cola antigua puede no traer el equipo: se conserva el de la base.
+    for (const fila of Object.values(guardadas)) {
+      mapa[fila.jugador_id] = { ...fila, equipo: fila.equipo ?? mapa[fila.jugador_id]?.equipo };
+    }
     pendientesRef.current = guardadas;
     actualizarPendientes();
 
@@ -515,44 +524,16 @@ export default function PlanillaPage() {
     throw new Error("No se encontró el partido.");
   }
 
-  // 2. Obtener los jugadores que pertenecen a cualquiera
-  //    de los dos equipos del partido.
+  // 2. Obtener TODAS las estadísticas del partido.
   const local = normalizar(partidoData.equipo_local);
   const visitante = normalizar(partidoData.equipo_visitante);
 
-  const {
-    data: jugadoresData,
-    error: jugadoresError,
-  } = await supabase
-    .from("jugadores")
-    .select("id, equipo")
-      .eq("liga_id", liga.id)
-    .in("equipo", [
-      partidoData.equipo_local,
-      partidoData.equipo_visitante,
-    ]);
-
-  if (jugadoresError) {
-    throw jugadoresError;
-  }
-
-  // 3. Crear un mapa jugador → equipo.
-  const equiposPorJugador = new Map<number, string>();
-
-  (jugadoresData ?? []).forEach((jugador: Pick<JugadorBD, "id" | "equipo">) => {
-    equiposPorJugador.set(
-      Number(jugador.id),
-      normalizar(jugador.equipo)
-    );
-  });
-
-  // 4. Obtener TODAS las estadísticas del partido.
   const {
     data: estadisticasData,
     error: estadisticasError,
   } = await supabase
     .from("estadisticas_partido")
-    .select("jugador_id, puntos, estado")
+    .select("jugador_id, puntos, estado, equipo")
       .eq("liga_id", liga.id)
     .eq("partido_id", id);
 
@@ -560,11 +541,33 @@ export default function PlanillaPage() {
     throw estadisticasError;
   }
 
+  // 3. Obtener el equipo actual de quienes tienen fila, estén donde estén
+  //    ahora (un traspasado sigue sumando a su equipo de ese partido).
+  const {
+    data: jugadoresData,
+    error: jugadoresError,
+  } = await supabase
+    .from("jugadores")
+    .select("id, equipo")
+      .eq("liga_id", liga.id)
+    .in("id", (estadisticasData ?? []).map((fila) => fila.jugador_id));
+
+  if (jugadoresError) {
+    throw jugadoresError;
+  }
+
+  // 4. Crear un mapa jugador → equipo actual (respaldo).
+  const equiposPorJugador = new Map<number, string | null>();
+
+  (jugadoresData ?? []).forEach((jugador: Pick<JugadorBD, "id" | "equipo">) => {
+    equiposPorJugador.set(Number(jugador.id), jugador.equipo);
+  });
+
   // 5. Calcular el marcador directamente desde Supabase.
   let puntosLocal = 0;
   let puntosVisitante = 0;
 
-  (estadisticasData ?? []).forEach((fila: Pick<EstadisticaPartidoBD, "jugador_id" | "puntos" | "estado">) => {
+  (estadisticasData ?? []).forEach((fila: Pick<EstadisticaPartidoBD, "jugador_id" | "puntos" | "estado" | "equipo">) => {
     // Jugadores que no jugaron o estaban lesionados no suman.
     if (
       fila.estado === "no_jugo" ||
@@ -574,7 +577,7 @@ export default function PlanillaPage() {
     }
 
     const jugadorId = Number(fila.jugador_id);
-    const equipo = equiposPorJugador.get(jugadorId);
+    const equipo = normalizar(equipoDelPartido(fila, equiposPorJugador.get(jugadorId)));
 
     if (!equipo) {
       return;
@@ -844,6 +847,7 @@ export default function PlanillaPage() {
       tiros_fallados:
         actual?.tiros_fallados ?? 0,
       estado: actual?.estado ?? "jugó",
+      equipo: actual?.equipo,
     };
   }
 
@@ -1362,7 +1366,7 @@ export default function PlanillaPage() {
                     lideres: lideresPorEquipo(
                       jugadores.map((j) => ({
                         nombre: j.nombre,
-                        equipo: j.equipo,
+                        equipo: equipoDelPartido(estadisticas[j.id], j.equipo),
                         puntos: estadisticas[j.id]?.estado === "jugó" ? estadisticas[j.id]?.puntos ?? 0 : 0,
                       })),
                       [partido.equipo_local ?? "", partido.equipo_visitante ?? ""]

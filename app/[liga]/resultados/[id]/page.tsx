@@ -13,6 +13,7 @@ import { LOGO_POR_DEFECTO, logoLiga, nombreCortoLiga, rutaLiga, temporadaLiga, t
 import { imagenCompartirLiga } from "@/lib/dominio";
 import { SITIO } from "@/lib/sitio";
 import { traerTodo } from "@/lib/paginar";
+import { equipoDelPartido, jugoConEquipo } from "@/lib/equipo-partido";
 
 type Partido = {
   id: number;
@@ -46,6 +47,7 @@ type Estadistica = {
   tiros_encestados: number | null;
   tiros_fallados: number | null;
   estado: string | null;
+  equipo: string | null;
 };
 
 function normalizar(valor: string | null | undefined) {
@@ -166,7 +168,7 @@ export default async function PartidoPage({
     supabase
       .from("estadisticas_partido")
       .select(
-        "jugador_id, partido_id, puntos, rebotes, asistencias, faltas, tiros_encestados, tiros_fallados, estado"
+        "jugador_id, partido_id, puntos, rebotes, asistencias, faltas, tiros_encestados, tiros_fallados, estado, equipo"
       )
       .eq("liga_id", liga.id)
       .eq("partido_id", partidoId),
@@ -236,13 +238,15 @@ export default async function PartidoPage({
 
   const construirRoster = (nombreEquipo: string | null) =>
     jugadores
-      .filter((jugador) => normalizar(jugador.equipo) === normalizar(nombreEquipo))
+      // Por el equipo de ese partido, no por el actual.
+      .filter((jugador) => jugoConEquipo(statsMap.get(Number(jugador.id)), jugador.equipo, nombreEquipo))
       .map((jugador) => {
         const stat = statsMap.get(Number(jugador.id));
         const encestados = Number(stat?.tiros_encestados) || 0;
         const fallados = Number(stat?.tiros_fallados) || 0;
         return {
           ...jugador,
+          equipo: equipoDelPartido(stat, jugador.equipo),
           // Sin fila en el partido o marcado "no jugó"/"lesionado": no suma.
           jugo: Boolean(stat) && stat?.estado !== "no_jugo" && stat?.estado !== "lesionado",
           estado: stat?.estado ?? null,

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { BarChart3, CalendarDays, CircleDot, Clock, Crown, Dumbbell, Flame, Hourglass, MapPin, Sparkles, Star, Target, Trophy } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
+import { equipoDelPartido } from "@/lib/equipo-partido";
 import GaleriaDisenos from "@/app/components/GaleriaDisenos";
 import PortadaFinales from "@/app/components/PortadaFinales";
 import Navbar from "@/app/components/Navbar";
@@ -35,6 +36,7 @@ type EstadisticaPartido = {
   rebotes: number | null;
   asistencias: number | null;
   estado?: "jugó" | "no_jugo" | "lesionado" | null;
+  equipo?: string | null;
 };
 
 // Columnas que pide la consulta de partidos; local, visitante y fecha siempre vienen con valor.
@@ -94,7 +96,7 @@ useEffect(() => {
       traerTodo((desde, hasta) => supabase
         .from("estadisticas_partido")
         .select(
-          "jugador_id, partido_id, puntos, rebotes, asistencias, estado"
+          "jugador_id, partido_id, puntos, rebotes, asistencias, estado, equipo"
         )
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
@@ -254,7 +256,7 @@ useEffect(() => {
     setDatosCargados(true);
     setPartidosActuales(partidosConFormato);
     setEstadisticasPartido(
-      (estadisticasData ?? []).map((estadistica: Pick<EstadisticaPartidoBD, "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "estado">) => ({
+      (estadisticasData ?? []).map((estadistica: Pick<EstadisticaPartidoBD, "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "estado" | "equipo">) => ({
         jugador_id: estadistica.jugador_id,
         partido_id: estadistica.partido_id,
         puntos: estadistica.puntos === null ? null : Number(estadistica.puntos),
@@ -267,6 +269,7 @@ useEffect(() => {
           estadistica.estado === "no_jugo" || estadistica.estado === "lesionado"
             ? estadistica.estado
             : "jugó",
+        equipo: estadistica.equipo,
       }))
     );
   };
@@ -489,6 +492,8 @@ useEffect(() => {
         if (!acumulado[jugadorId]) {
           acumulado[jugadorId] = {
             ...jugador,
+            // El equipo de ESTE partido, no el actual.
+            equipo: equipoDelPartido(estadistica, jugador.equipo),
             puntosPartido: 0,
             rebotesPartido: 0,
             asistenciasPartido: 0,

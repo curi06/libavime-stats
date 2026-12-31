@@ -10,6 +10,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { BarChart3, Crosshair, Dumbbell, Flag, Target, CalendarDays, CircleDot, TrendingUp, Trophy, User } from "lucide-react";
 import { traerTodo } from "@/lib/paginar";
+import { jugoConEquipo } from "@/lib/equipo-partido";
 import type { EstadisticaJugadorVistaBD, EstadisticaPartidoBD, JugadorBD, PartidoBD } from "@/lib/tipos-db";
 
 type JugadorFila = Pick<JugadorBD, "id" | "numero" | "posicion" | "equipo" | "foto"> & {
@@ -22,7 +23,7 @@ type EstadisticaVistaFila = Pick<EstadisticaJugadorVistaBD, "jugador_id" | "ppg"
 
 type EstadisticaPartidoFila = Pick<
   EstadisticaPartidoBD,
-  "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "faltas" | "tiros_encestados" | "tiros_fallados" | "estado"
+  "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "faltas" | "tiros_encestados" | "tiros_fallados" | "estado" | "equipo"
 >;
 
 // Los alias `local`, `visitante`, `puntosLocal`, `puntosVisitante` no existen en BD:
@@ -276,7 +277,7 @@ export default async function EquipoPage({
     error: estadisticasPartidoError,
   } = await traerTodo((desde, hasta) => supabase
     .from("estadisticas_partido")
-    .select("jugador_id, partido_id, puntos, rebotes, asistencias, faltas, tiros_encestados, tiros_fallados, estado")
+    .select("jugador_id, partido_id, puntos, rebotes, asistencias, faltas, tiros_encestados, tiros_fallados, estado, equipo")
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
     .order("id")
@@ -373,10 +374,7 @@ export default async function EquipoPage({
      CONSTRUIR JUGADORES
   ========================================== */
 
-  const jugadores: Jugador[] = (
-    jugadoresData ?? []
-  )
-    .map((jugador: JugadorFila) => {
+  const construirJugador = (jugador: JugadorFila): Jugador => {
       const estadistica =
         estadisticasPorJugador.get(
           String(jugador.id)
@@ -404,7 +402,12 @@ export default async function EquipoPage({
             estadistica?.partidos_jugados
           ) || 0,
       };
-    })
+  };
+
+  const jugadores: Jugador[] = (
+    jugadoresData ?? []
+  )
+    .map(construirJugador)
     .sort((a, b) => {
       const statsA =
         estadisticasAcumuladasPorJugador.get(Number(a.id)) ?? {
@@ -481,6 +484,38 @@ export default async function EquipoPage({
         String(estadistica.partido_id) === partidoSeleccionadoId
     );
 
+  // Cada registro cuenta para el equipo con el que se jugó ese partido, no
+  // para la plantilla actual (hubo traspasos).
+  const equipoActualPorId = new Map<number, string | null>(
+    jugadores.map((j) => [Number(j.id), j.equipo])
+  );
+  const jugoAqui = (e: EstadisticaPartidoFila) =>
+    jugoConEquipo(e, equipoActualPorId.get(Number(e.jugador_id)), nombreEquipo);
+
+  // Ex jugadores que jugaron el partido elegido con este equipo.
+  const idsExJugadores = estadisticasPartidoSeleccionado
+    .filter((e: EstadisticaPartidoFila) => jugoAqui(e) && !equipoActualPorId.has(Number(e.jugador_id)))
+    .map((e: EstadisticaPartidoFila) => Number(e.jugador_id));
+  const { data: exJugadoresData, error: exJugadoresError } = idsExJugadores.length
+    ? await supabase
+        .from("jugadores")
+        .select("id, nombre, slug, numero, posicion, equipo, foto, activo")
+        .eq("liga_id", liga.id)
+        .in("id", idsExJugadores)
+    : { data: [], error: null };
+  if (exJugadoresError) console.error("Error cargando ex jugadores:", exJugadoresError);
+
+  // Fuera del box score quien jugó ese partido con otro equipo.
+  const idsConOtroEquipo = new Set(
+    estadisticasPartidoSeleccionado
+      .filter((e: EstadisticaPartidoFila) => !jugoAqui(e))
+      .map((e: EstadisticaPartidoFila) => Number(e.jugador_id))
+  );
+  const jugadoresBoxscore = [
+    ...jugadores.filter((j) => !idsConOtroEquipo.has(Number(j.id))),
+    ...(exJugadoresData ?? []).map(construirJugador),
+  ];
+
   // Estadísticas de cada jugador en el partido elegido (quien no jugó no suma).
   type LineaPartido = {
     puntos: number;
@@ -509,7 +544,7 @@ export default async function EquipoPage({
     });
   });
 
-  const boxscore = jugadores
+  const boxscore = jugadoresBoxscore
     .map((jugador) => {
       const e = estadisticasDelPartidoPorJugador.get(jugador.id);
       const jugo = Boolean(e?.jugo);
@@ -565,11 +600,10 @@ export default async function EquipoPage({
     : null;
 
   // Temporada del equipo: todos sus partidos finalizados.
-  const idsJugadoresEquipo = new Set(jugadores.map((j) => Number(j.id)));
   const idsPartidosEquipo = new Set(partidosEquipo.map((p: PartidoFila) => String(p.id)));
   const temporadaEquipo = { puntos: 0, rebotes: 0, asistencias: 0, faltas: 0, encestados: 0, intentos: 0, enContra: 0 };
   (estadisticasPartidoData ?? []).forEach((e: EstadisticaPartidoFila) => {
-    if (!idsPartidosEquipo.has(String(e.partido_id)) || !idsJugadoresEquipo.has(Number(e.jugador_id))) return;
+    if (!idsPartidosEquipo.has(String(e.partido_id)) || !jugoAqui(e)) return;
     if (e.estado === "no_jugo" || e.estado === "lesionado") return;
     temporadaEquipo.rebotes += Number(e.rebotes) || 0;
     temporadaEquipo.asistencias += Number(e.asistencias) || 0;
@@ -587,7 +621,7 @@ export default async function EquipoPage({
   // por partido se promedian solo sobre ellos, no sobre toda la temporada.
   const partidosConRegistro = new Set(
     (estadisticasPartidoData ?? [])
-      .filter((e: EstadisticaPartidoFila) => idsPartidosEquipo.has(String(e.partido_id)) && idsJugadoresEquipo.has(Number(e.jugador_id)))
+      .filter((e: EstadisticaPartidoFila) => idsPartidosEquipo.has(String(e.partido_id)) && jugoAqui(e))
       .filter((e: EstadisticaPartidoFila) => (Number(e.faltas) || 0) + (Number(e.tiros_encestados) || 0) + (Number(e.tiros_fallados) || 0) > 0)
       .map((e: EstadisticaPartidoFila) => String(e.partido_id))
   ).size;

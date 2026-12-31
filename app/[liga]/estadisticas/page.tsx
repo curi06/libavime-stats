@@ -15,10 +15,11 @@ import type { JugadorBD, PartidoBD, EstadisticaPartidoBD } from "@/lib/tipos-db"
 import type { CellHookData, UserOptions } from "jspdf-autotable";
 import { guardarArchivo } from "@/lib/guardar-archivo";
 import TopQuintetosPromedios from "@/app/components/estadisticas/TopQuintetosPromedios";
+import { equipoDelPartido } from "@/lib/equipo-partido";
 
 type EstadisticaFila = Pick<
   EstadisticaPartidoBD,
-  "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "faltas" | "tiros_encestados" | "tiros_fallados" | "estado"
+  "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "faltas" | "tiros_encestados" | "tiros_fallados" | "estado" | "equipo"
 >;
 
 type ResumenJugador = JugadorBD & {
@@ -180,7 +181,8 @@ export default function Estadisticas() {
     faltas,
     tiros_encestados,
     tiros_fallados,
-    estado
+    estado,
+    equipo
   `)
       .eq("temporada_id", temporadaId)
       .eq("liga_id", liga.id)
@@ -417,6 +419,8 @@ export default function Estadisticas() {
         if (!grupo.jugadores.has(idJugador)) {
           grupo.jugadores.set(idJugador, {
             ...jugador,
+            // El equipo de ese partido, no el actual.
+            equipo: equipoDelPartido(registro, jugador.equipo),
             puntosPartido: 0,
             rebotesPartido: 0,
             asistenciasPartido: 0,

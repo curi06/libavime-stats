@@ -85,6 +85,7 @@ export type EstadisticaPartidoBD = {
   created_at: string;
   temporada_id: number;
   liga_id: string;
+  equipo: string | null;
 };
 
 export type DisenoBD = {

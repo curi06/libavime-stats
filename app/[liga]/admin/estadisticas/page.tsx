@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { traerTodo } from "@/lib/paginar";
 import { traducirErrorPlan } from "@/lib/planes";
+import { equipoDelPartido } from "@/lib/equipo-partido";
 import { useLiga } from "@/app/components/LigaContext";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 
@@ -27,6 +28,8 @@ type Estadistica = {
   rebotes: number;
   asistencias: number;
   estado: "jugó" | "no_jugo" | "lesionado";
+  /** Equipo con el que jugó este partido. Lo rellena la base: solo se lee. */
+  equipo?: string | null;
 };
 
 export default function AdminEstadisticasPage() {
@@ -124,7 +127,7 @@ export default function AdminEstadisticasPage() {
     const { data, error } = await supabase
       .from("estadisticas_partido")
       .select(
-  "jugador_id, puntos, rebotes, asistencias, estado"
+  "jugador_id, puntos, rebotes, asistencias, estado, equipo"
 )
       .eq("liga_id", liga.id)
       .eq("partido_id", Number(partidoId));
@@ -158,6 +161,7 @@ export default function AdminEstadisticasPage() {
           estadistica.estado === "lesionado"
             ? estadistica.estado
             : "jugó",
+        equipo: estadistica.equipo,
       };
     });
 
@@ -175,7 +179,10 @@ export default function AdminEstadisticasPage() {
       .toLowerCase();
 
   const jugadoresDelPartido = partidoActual
-    ? jugadores.filter((jugador) => {
+    ? jugadores
+      // Cada jugador lleva el equipo con el que jugó ESTE partido.
+      .map((jugador) => ({ ...jugador, equipo: equipoDelPartido(estadisticas[jugador.id], jugador.equipo) }))
+      .filter((jugador) => {
         const equipoJugador = normalizarTexto(
           jugador.equipo
         );
@@ -236,6 +243,7 @@ export default function AdminEstadisticasPage() {
 
       estado:
         actual[jugadorId]?.estado ?? "jugó",
+      equipo: actual[jugadorId]?.equipo,
     },
   }));
 }
@@ -253,6 +261,7 @@ export default function AdminEstadisticasPage() {
       rebotes: actual[jugadorId]?.rebotes ?? 0,
       asistencias: actual[jugadorId]?.asistencias ?? 0,
       estado,
+      equipo: actual[jugadorId]?.equipo,
     },
   }));
 }
@@ -325,7 +334,7 @@ export default function AdminEstadisticasPage() {
       const { data: verificadas, error: errorVerificacion } =
         await supabase
           .from("estadisticas_partido")
-          .select("jugador_id, puntos, rebotes, asistencias, estado")
+          .select("jugador_id, puntos, rebotes, asistencias, estado, equipo")
       .eq("liga_id", liga.id)
           .eq("partido_id", partidoId);
 
@@ -361,6 +370,7 @@ export default function AdminEstadisticasPage() {
     estadistica.estado === "lesionado"
       ? estadistica.estado
       : "jugó",
+  equipo: estadistica.equipo,
 };
       });
 

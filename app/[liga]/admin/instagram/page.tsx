@@ -15,6 +15,7 @@ import { colorPorDefecto, coloresEquipoInstagram, temaInstagram } from "@/lib/te
 import { useLiga } from "@/app/components/LigaContext";
 import { SoloLectura, useRol } from "@/app/components/admin/RolContext";
 import type { EstadisticaPartidoBD, PartidoBD } from "@/lib/tipos-db";
+import { equipoDelPartido } from "@/lib/equipo-partido";
 import { Aviso, Boton, Campo, TituloPagina } from "@/app/components/ui";
 import { ChevronLeft, ChevronRight, Crosshair } from "lucide-react";
 
@@ -42,7 +43,7 @@ type Jugador = {
   pj: number;
 };
 
-type EstadisticaJornada = Pick<EstadisticaPartidoBD, "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "estado">;
+type EstadisticaJornada = Pick<EstadisticaPartidoBD, "jugador_id" | "partido_id" | "puntos" | "rebotes" | "asistencias" | "estado" | "equipo">;
 type PartidoJornada = Pick<PartidoBD, "id" | "fecha" | "equipo_local" | "equipo_visitante" | "puntos_local" | "puntos_visitante" | "estado">;
 
 type Equipo = {
@@ -298,7 +299,7 @@ const [partidosJornada, setPartidosJornada] = useState<PartidoJornada[]>([]);
       .eq("liga_id", liga.id).order("nombre").order("id").range(desde, hasta)),
         traerTodo((desde, hasta) => supabase
           .from("estadisticas_partido")
-          .select("jugador_id, partido_id, puntos, rebotes, asistencias, estado")
+          .select("jugador_id, partido_id, puntos, rebotes, asistencias, estado, equipo")
       .eq("liga_id", liga.id)
       .order("id").range(desde, hasta)),
         traerTodo((desde, hasta) => supabase
@@ -533,6 +534,8 @@ const destacadosJornada = useMemo(() => {
     if (!estadisticasPorJugador.has(idJugador)) {
       estadisticasPorJugador.set(idJugador, {
         ...jugadorDatos,
+        // El equipo de ese partido, no el actual.
+        equipo: equipoDelPartido(registro, jugadorDatos.equipo),
         puntos: 0,
         rebotes: 0,
         asistencias: 0,

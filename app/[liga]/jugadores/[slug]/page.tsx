@@ -9,6 +9,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { BarChart3, CalendarDays } from "lucide-react";
 import GraficaPartidos from "@/app/components/graficas/GraficaPartidos";
+import { equipoDelPartido, normalizarNombreEquipo } from "@/lib/equipo-partido";
 
 type Jugador = {
   id: number;
@@ -30,6 +31,7 @@ type EstadisticaPartido = {
   tiros_fallados: number | null;
   estado: string | null;
   partido_id: number | null;
+  equipo: string | null;
 };
 
 type PartidoJugador = {
@@ -136,7 +138,7 @@ export default async function JugadorPage({
   // ESTADÍSTICAS DEL JUGADOR EN LA TEMPORADA, PARTIDO POR PARTIDO
   const { data: estadisticasData, error: estadisticasError } = await supabase
     .from("estadisticas_partido")
-    .select("jugador_id, partido_id, puntos, rebotes, asistencias, faltas, tiros_encestados, tiros_fallados, estado")
+    .select("jugador_id, partido_id, puntos, rebotes, asistencias, faltas, tiros_encestados, tiros_fallados, estado, equipo")
     .eq("temporada_id", temporadaId)
     .eq("liga_id", liga.id)
     .eq("jugador_id", jugador.id);
@@ -290,7 +292,8 @@ export default async function JugadorPage({
               <div className="mt-10">
                 <GraficaPartidos
                   datos={[...jugados].reverse().map(({ r, partido }) => {
-                    const esLocal = partido.equipo_local?.trim().toLowerCase() === equipoNormalizado;
+                    // Local o visitante según el equipo con el que jugó ese partido.
+                    const esLocal = normalizarNombreEquipo(partido.equipo_local) === normalizarNombreEquipo(equipoDelPartido(r, jugador.equipo));
                     const rival = esLocal ? partido.equipo_visitante : partido.equipo_local;
                     return {
                       etiqueta: `${esLocal ? "vs" : "@"} ${rival}${/^\d{4}-\d{2}-\d{2}/.test(partido.fecha ?? "") ? ` ${partido.fecha!.slice(8, 10)}/${partido.fecha!.slice(5, 7)}` : ""}`,
@@ -323,7 +326,7 @@ export default async function JugadorPage({
                     </thead>
                     <tbody>
                       {juegos.map(({ r, partido }) => {
-                        const esLocal = partido.equipo_local?.trim().toLowerCase() === equipoNormalizado;
+                        const esLocal = normalizarNombreEquipo(partido.equipo_local) === normalizarNombreEquipo(equipoDelPartido(r, jugador.equipo));
                         const rival = esLocal ? partido.equipo_visitante : partido.equipo_local;
                         const propios = Number(esLocal ? partido.puntos_local : partido.puntos_visitante) || 0;
                         const ajenos = Number(esLocal ? partido.puntos_visitante : partido.puntos_local) || 0;
