@@ -1,10 +1,11 @@
 
+import { BUCKET_DISENOS } from "@/lib/disenos-almacen";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 export const runtime = "nodejs";
 
-const BUCKET = "libavime-disenos";
+const BUCKET = BUCKET_DISENOS;
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 

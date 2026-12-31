@@ -4,10 +4,10 @@ import { verificarAdministrador } from "@/lib/admin-auth";
 import { ligaDeDiseno, resolverLiga } from "@/lib/liga-api";
 import { traerTodo } from "@/lib/paginar";
 import { exigirCupo, exigirEscritura, exigirFuncion, respuestaErrorPlan } from "@/lib/plan";
+import { BUCKET_BORRADORES, BUCKET_DISENOS, bucketDeDiseno, pasarAPrivado, pasarAPublico } from "@/lib/disenos-almacen";
 
 export const runtime = "nodejs";
 
-const BUCKET = "libavime-disenos";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -165,9 +165,11 @@ const id = crypto.randomUUID();
 archivoSubido = `${liga.id}/${id}.jpg`;
 
 const supabase = obtenerSupabaseAdmin();
+// Un borrador no se guarda en el contenedor público hasta que se publica.
+const bucket = bucketDeDiseno(publicado);
 
 const { error: uploadError } = await supabase.storage
-  .from(BUCKET)
+  .from(bucket)
   .upload(archivoSubido, bytes, {
     contentType: "image/jpeg",
     upsert: false,
@@ -183,8 +185,9 @@ const { error: uploadError } = await supabase.storage
       );
     }
 
+    // La url pública solo funciona cuando el diseño está publicado.
     const { data: urlData } = supabase.storage
-      .from(BUCKET)
+      .from(BUCKET_DISENOS)
       .getPublicUrl(archivoSubido);
 
     const { data, error: insertError } = await supabase
@@ -211,7 +214,7 @@ medir("Registro en la base de datos terminado");
     if (insertError) {
       console.error("Error registrando diseño:", insertError);
 
-      await supabase.storage.from(BUCKET).remove([archivoSubido]);
+      await supabase.storage.from(bucket).remove([archivoSubido]);
       archivoSubido = null;
 
       const errorPlan = respuestaErrorPlan(insertError);
@@ -223,7 +226,7 @@ medir("Registro en la base de datos terminado");
     }
     medir("Proceso completo");
 
-    return NextResponse.json({ diseno: data }, { status: 201 });
+    return NextResponse.json({ diseno: publicado ? data : { ...data, url: "" } }, { status: 201 });
   } catch (error) {
     console.error("Error publicando diseño:", error);
     return NextResponse.json(
@@ -281,6 +284,20 @@ export async function DELETE(request: Request) {
 
 
 
+    // Primero el archivo: si falla, el diseño sigue en la galería y se puede
+    // reintentar, en vez de quedar una imagen accesible que nadie ve. Se busca
+    // en los dos contenedores; borrar una ruta que no existe no es un error.
+    for (const bucket of [BUCKET_DISENOS, BUCKET_BORRADORES]) {
+      const { error: eliminarArchivoError } = await supabase.storage.from(bucket).remove([diseno.archivo]);
+      if (eliminarArchivoError) {
+        console.error("No se pudo eliminar el archivo del almacenamiento:", eliminarArchivoError);
+        return NextResponse.json(
+          { error: "No se pudo eliminar la imagen, así que el diseño sigue en la galería. Inténtalo de nuevo." },
+          { status: 500 }
+        );
+      }
+    }
+
     const { error: eliminarRegistroError } = await supabase
       .from("libavime_disenos")
       .delete()
@@ -292,28 +309,8 @@ export async function DELETE(request: Request) {
       if (errorPlan) return errorPlan;
 
       return NextResponse.json(
-        { error: "No se pudo eliminar el registro de la publicación." },
+        { error: "La imagen se eliminó, pero el diseño sigue en la lista. Inténtalo de nuevo." },
         { status: 500 }
-      );
-    }
-
-    const { error: eliminarArchivoError } = await supabase.storage
-      .from(BUCKET)
-      .remove([diseno.archivo]);
-
-    if (eliminarArchivoError) {
-      console.error(
-        "No se pudo eliminar el archivo del almacenamiento:",
-        eliminarArchivoError
-      );
-
-      return NextResponse.json(
-        {
-          eliminado: true,
-          advertencia:
-            "La publicación se eliminó de la galería, pero el archivo podría permanecer almacenado.",
-        },
-        { status: 200 }
       );
     }
 
@@ -355,6 +352,25 @@ export async function PATCH(request: Request) {
 
     const supabase = obtenerSupabaseAdmin();
 
+    const { data: borrador, error: errorBorrador } = await supabase
+      .from("libavime_disenos")
+      .select("archivo")
+      .eq("id", id)
+      .eq("publicado", false)
+      .maybeSingle();
+    if (errorBorrador) {
+      console.error("Error buscando el borrador:", errorBorrador);
+      return NextResponse.json({ error: "No se pudo publicar el borrador." }, { status: 500 });
+    }
+    if (!borrador) {
+      return NextResponse.json({ error: "El borrador no existe o ya fue publicado." }, { status: 404 });
+    }
+
+    // Primero el archivo: la galería nunca muestra un diseño que no se puede abrir.
+    if (!(await pasarAPublico(supabase, borrador.archivo))) {
+      return NextResponse.json({ error: "No se pudo publicar la imagen del borrador. Inténtalo de nuevo." }, { status: 500 });
+    }
+
     const { data, error } = await supabase
       .from("libavime_disenos")
       .update({ publicado: true })
@@ -367,6 +383,7 @@ export async function PATCH(request: Request) {
 
     if (error) {
       console.error("Error publicando borrador:", error);
+      await pasarAPrivado(supabase, borrador.archivo); // sigue siendo borrador
       const errorPlan = respuestaErrorPlan(error);
       if (errorPlan) return errorPlan;
 
@@ -382,6 +399,9 @@ export async function PATCH(request: Request) {
         { status: 404 }
       );
     }
+
+    // Por si alguien abrió la galería a la vez y devolvió el archivo al privado.
+    await pasarAPublico(supabase, data.archivo);
 
     return NextResponse.json({ diseno: data });
   } catch (error) {

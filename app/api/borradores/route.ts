@@ -5,6 +5,7 @@ import { verificarAdministrador } from "@/lib/admin-auth";
 import { resolverLiga } from "@/lib/liga-api";
 import { traerTodo } from "@/lib/paginar";
 import { exigirFuncion } from "@/lib/plan";
+import { enlacesDeBorradores } from "@/lib/disenos-almacen";
 
 export const runtime = "nodejs";
 
@@ -52,7 +53,12 @@ export async function GET(request: Request) {
       );
     }
 
-    return NextResponse.json({ borradores: data ?? [] });
+    // El archivo es privado: la url es un enlace firmado que caduca.
+    const enlaces = await enlacesDeBorradores(supabase, (data ?? []).map((d) => d.archivo));
+    return NextResponse.json(
+      { borradores: (data ?? []).map((d) => ({ ...d, url: enlaces.get(d.archivo) ?? "" })) },
+      { headers: { "Cache-Control": "private, no-store" } }
+    );
   } catch (error) {
     console.error("Error en GET de borradores:", error);
     return NextResponse.json(
